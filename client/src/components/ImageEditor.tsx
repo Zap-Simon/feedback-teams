@@ -29,7 +29,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
-  // Shape recognition functions
+  // Enhanced shape recognition with line connection
   const analyzeShape = useCallback((points: number[]): DrawingPath['shape'] => {
     if (points.length < 4) return 'freehand';
     
@@ -79,6 +79,90 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
     
     return 'freehand';
+  }, []);
+
+  // Advanced line connection system
+  const findNearbyLineEndpoints = useCallback((newLine: DrawingPath, existingDrawings: DrawingPath[]) => {
+    const connectionThreshold = 25; // pixels
+    const connections: { drawing: DrawingPath; endpoint: 'start' | 'end'; point: { x: number; y: number } }[] = [];
+    
+    const newStartX = newLine.points[0];
+    const newStartY = newLine.points[1];
+    const newEndX = newLine.points[newLine.points.length - 2];
+    const newEndY = newLine.points[newLine.points.length - 1];
+    
+    existingDrawings.forEach((drawing) => {
+      if (drawing.shape === 'line' || drawing.shape === 'arrow') {
+        const existingStartX = drawing.points[0];
+        const existingStartY = drawing.points[1];
+        const existingEndX = drawing.points[drawing.points.length - 2];
+        const existingEndY = drawing.points[drawing.points.length - 1];
+        
+        // Check all endpoint combinations
+        const distanceToExistingStart = Math.sqrt(Math.pow(newStartX - existingStartX, 2) + Math.pow(newStartY - existingStartY, 2));
+        const distanceToExistingEnd = Math.sqrt(Math.pow(newStartX - existingEndX, 2) + Math.pow(newStartY - existingEndY, 2));
+        const distanceFromEndToExistingStart = Math.sqrt(Math.pow(newEndX - existingStartX, 2) + Math.pow(newEndY - existingStartY, 2));
+        const distanceFromEndToExistingEnd = Math.sqrt(Math.pow(newEndX - existingEndX, 2) + Math.pow(newEndY - existingEndY, 2));
+        
+        if (distanceToExistingStart < connectionThreshold) {
+          connections.push({ drawing, endpoint: 'start', point: { x: existingStartX, y: existingStartY } });
+        }
+        if (distanceToExistingEnd < connectionThreshold) {
+          connections.push({ drawing, endpoint: 'end', point: { x: existingEndX, y: existingEndY } });
+        }
+        if (distanceFromEndToExistingStart < connectionThreshold) {
+          connections.push({ drawing, endpoint: 'start', point: { x: existingStartX, y: existingStartY } });
+        }
+        if (distanceFromEndToExistingEnd < connectionThreshold) {
+          connections.push({ drawing, endpoint: 'end', point: { x: existingEndX, y: existingEndY } });
+        }
+      }
+    });
+    
+    return connections;
+  }, []);
+
+  const snapLineToConnections = useCallback((line: DrawingPath, connections: any[]) => {
+    const snappedLine = { ...line };
+    
+    if (connections.length > 0) {
+      // Snap start point to nearest connection
+      const startX = line.points[0];
+      const startY = line.points[1];
+      const endX = line.points[line.points.length - 2];
+      const endY = line.points[line.points.length - 1];
+      
+      let nearestStartConnection = null;
+      let nearestEndConnection = null;
+      let minStartDistance = Infinity;
+      let minEndDistance = Infinity;
+      
+      connections.forEach(conn => {
+        const startDist = Math.sqrt(Math.pow(startX - conn.point.x, 2) + Math.pow(startY - conn.point.y, 2));
+        const endDist = Math.sqrt(Math.pow(endX - conn.point.x, 2) + Math.pow(endY - conn.point.y, 2));
+        
+        if (startDist < minStartDistance) {
+          minStartDistance = startDist;
+          nearestStartConnection = conn;
+        }
+        if (endDist < minEndDistance) {
+          minEndDistance = endDist;
+          nearestEndConnection = conn;
+        }
+      });
+      
+      // Snap to connections
+      if (nearestStartConnection && minStartDistance < 25) {
+        snappedLine.points[0] = nearestStartConnection.point.x;
+        snappedLine.points[1] = nearestStartConnection.point.y;
+      }
+      if (nearestEndConnection && minEndDistance < 25) {
+        snappedLine.points[snappedLine.points.length - 2] = nearestEndConnection.point.x;
+        snappedLine.points[snappedLine.points.length - 1] = nearestEndConnection.point.y;
+      }
+    }
+    
+    return snappedLine;
   }, []);
 
   const isClosedShape = (points: number[]): boolean => {

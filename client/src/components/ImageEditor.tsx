@@ -45,20 +45,27 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const container = canvas.parentElement;
     if (!container) return;
     
-    // For mobile fullscreen, use viewport dimensions
+    // For mobile fullscreen, use high-resolution canvas for better quality
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
+    const pixelRatio = window.devicePixelRatio || 1;
     
-    canvas.width = viewportWidth;
-    canvas.height = viewportHeight;
+    // Scale canvas for high DPI displays
+    canvas.width = viewportWidth * pixelRatio;
+    canvas.height = viewportHeight * pixelRatio;
+    canvas.style.width = viewportWidth + 'px';
+    canvas.style.height = viewportHeight + 'px';
+    
+    // Scale the context to match device pixel ratio
+    ctx.scale(pixelRatio, pixelRatio);
     
     const imgAspect = img.width / img.height;
     const canvasAspect = viewportWidth / viewportHeight;
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
-    // Leave space for floating UI (80px top, 120px bottom)
-    const availableHeight = viewportHeight - 200;
+    // Leave space for floating UI (120px top for safe area, 140px bottom)
+    const availableHeight = viewportHeight - 260;
     const availableWidth = viewportWidth - 40; // 20px margin on each side
     
     if (imgAspect > (availableWidth / availableHeight)) {
@@ -66,18 +73,22 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       drawWidth = availableWidth;
       drawHeight = drawWidth / imgAspect;
       offsetX = 20; // Left margin
-      offsetY = 100 + (availableHeight - drawHeight) / 2; // Center vertically in available space
+      offsetY = 130 + (availableHeight - drawHeight) / 2; // Center vertically in available space
     } else {
       // Image is taller - fit to available height
       drawHeight = availableHeight;
       drawWidth = drawHeight * imgAspect;
       offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
-      offsetY = 100; // Top margin for UI
+      offsetY = 130; // Top margin for UI
     }
     
     // Clear and draw with proper aspect ratio on black background
     ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Use high-quality image rendering
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
   }, []);
 
@@ -239,34 +250,33 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           </div>
 
-          {/* Floating Action Buttons - Top */}
-          <div className="absolute top-6 left-4 right-4 flex justify-between">
+          {/* Simplified Top Navigation - Safe Area */}
+          <div className="absolute top-8 left-4 right-4 flex justify-between items-center pt-8">
             <Button
               variant="secondary"
-              size="lg"
+              size="sm"
               onClick={clearDrawings}
-              className="bg-white/90 backdrop-blur-sm hover:bg-white/95"
+              className="bg-white/90 backdrop-blur-sm hover:bg-white/95 h-10 px-4"
             >
-              <Undo className="w-5 h-5 mr-2" />
+              <Undo className="w-4 h-4 mr-1" />
               Clear
             </Button>
             
             <div className="flex gap-2">
               <Button
                 variant="outline" 
-                size="lg"
+                size="sm"
                 onClick={onClose}
-                className="bg-white/90 backdrop-blur-sm hover:bg-white/95"
+                className="bg-white/90 backdrop-blur-sm hover:bg-white/95 h-10 px-4"
               >
-                <X className="w-5 h-5 mr-2" />
-                Cancel
+                <X className="w-4 h-4" />
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 onClick={handleSave}
-                className="bg-primary hover:bg-primary/90"
+                className="bg-primary hover:bg-primary/90 h-10 px-4"
               >
-                <Save className="w-5 h-5 mr-2" />
+                <Save className="w-4 h-4 mr-1" />
                 Save
               </Button>
             </div>

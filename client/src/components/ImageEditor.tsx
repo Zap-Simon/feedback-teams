@@ -26,6 +26,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
+  const [showColorPicker, setShowColorPicker] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -246,7 +247,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const container = canvas.parentElement;
     if (!container) return;
     
-    // For mobile fullscreen, use high-resolution canvas for better quality
+    // True fullscreen like Snapchat - use entire viewport
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     const pixelRatio = window.devicePixelRatio || 1;
@@ -265,27 +266,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
-    // Leave minimal space for floating UI (80px top, 100px bottom)
-    const availableHeight = viewportHeight - 180;
-    const availableWidth = viewportWidth - 20; // 10px margin on each side
-    
-    if (imgAspect > (availableWidth / availableHeight)) {
-      // Image is wider - fit to available width
-      drawWidth = availableWidth;
-      drawHeight = drawWidth / imgAspect;
-      offsetX = 10; // Minimal left margin
-      offsetY = 80 + (availableHeight - drawHeight) / 2; // Center vertically in available space
-    } else {
-      // Image is taller - fit to available height
-      drawHeight = availableHeight;
+    // Fill entire screen like Snapchat - crop image to fit viewport
+    if (imgAspect > canvasAspect) {
+      // Image is wider - fit to height, crop sides
+      drawHeight = viewportHeight;
       drawWidth = drawHeight * imgAspect;
       offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
-      offsetY = 80; // Minimal top margin for UI
+      offsetY = 0;
+    } else {
+      // Image is taller - fit to width, crop top/bottom
+      drawWidth = viewportWidth;
+      drawHeight = drawWidth / imgAspect;
+      offsetX = 0;
+      offsetY = (viewportHeight - drawHeight) / 2; // Center vertically
     }
     
-    // Clear and draw with proper aspect ratio on black background
+    // Clear and draw with true fullscreen coverage
     ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
     
     // Use high-quality image rendering
     ctx.imageSmoothingEnabled = true;
@@ -607,11 +605,17 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           />
           <canvas
             ref={canvasRef}
-            onMouseDown={startDrawing}
+            onMouseDown={(e) => {
+              setShowColorPicker(false);
+              startDrawing(e);
+            }}
             onMouseMove={draw}
             onMouseUp={stopDrawing}
             onMouseLeave={stopDrawing}
-            onTouchStart={startDrawing}
+            onTouchStart={(e) => {
+              setShowColorPicker(false);
+              startDrawing(e);
+            }}
             onTouchMove={draw}
             onTouchEnd={stopDrawing}
             className="w-full h-full cursor-crosshair touch-none"
@@ -648,21 +652,38 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           </div>
 
-          {/* Snapchat-style Color Palette - Bottom Right */}
-          <div className="absolute bottom-8 right-4 flex flex-col gap-3 z-20">
-            {colors.map((color) => (
-              <button
-                key={color}
-                onClick={() => setCurrentColor(color)}
-                className={`w-10 h-10 rounded-full border-2 transition-all duration-200 ${
-                  currentColor === color 
-                    ? 'border-white scale-110 shadow-xl' 
-                    : 'border-white/50 hover:scale-105'
-                }`}
-                style={{ backgroundColor: color }}
-              />
-            ))}
+          {/* Single Color Button - Bottom Right */}
+          <div className="absolute bottom-8 right-4 z-20">
+            <button
+              onClick={() => setShowColorPicker(!showColorPicker)}
+              onTouchStart={() => setShowColorPicker(!showColorPicker)}
+              className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg"
+              style={{ backgroundColor: currentColor }}
+            />
           </div>
+
+          {/* Color Picker Popup */}
+          {showColorPicker && (
+            <div className="absolute bottom-24 right-4 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
+              <div className="grid grid-cols-3 gap-2">
+                {colors.map((color) => (
+                  <button
+                    key={color}
+                    onClick={() => {
+                      setCurrentColor(color);
+                      setShowColorPicker(false);
+                    }}
+                    className={`w-10 h-10 rounded-full border-2 transition-all duration-200 ${
+                      currentColor === color 
+                        ? 'border-white scale-110 shadow-xl' 
+                        : 'border-white/50 hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Enhanced Shape Recognition Feedback - Positioned to avoid drawing area */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (

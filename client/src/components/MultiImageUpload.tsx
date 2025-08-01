@@ -57,7 +57,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
     const timer = setTimeout(() => {
       setEditingImage(image);
       setLongPressTimer(null);
-    }, 600); // Reduced to 600ms for better responsiveness
+    }, 350); // Much more sensitive - 350ms
     setLongPressTimer(timer);
   }, [longPressTimer]);
 

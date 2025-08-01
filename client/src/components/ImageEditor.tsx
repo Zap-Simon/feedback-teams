@@ -40,7 +40,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas size to maintain aspect ratio
+    // Full screen canvas setup
     const rect = canvas.getBoundingClientRect();
     const imgAspect = img.width / img.height;
     const canvasAspect = rect.width / rect.height;
@@ -59,12 +59,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       offsetX = (rect.width - drawWidth) / 2;
     }
     
-    canvas.width = rect.width * 2; // High DPI
-    canvas.height = rect.height * 2;
-    ctx.scale(2, 2);
+    canvas.width = rect.width;
+    canvas.height = rect.height;
     
-    // Clear and draw with proper aspect ratio
-    ctx.clearRect(0, 0, rect.width, rect.height);
+    // Clear and draw with proper aspect ratio on black background
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
   }, []);
 
@@ -85,7 +85,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const newPath: DrawingPath = {
       points: [x, y],
       color: currentColor,
-      strokeWidth: 3
+      strokeWidth: 4 // Thicker for mobile
     };
     
     setDrawings(prev => [...prev, newPath]);
@@ -114,11 +114,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       if (lastDrawing) {
         lastDrawing.points.push(x, y);
         
-        // Draw the line segment
+        // Draw the line segment with better mobile optimization
         ctx.strokeStyle = lastDrawing.color;
         ctx.lineWidth = lastDrawing.strokeWidth;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        ctx.globalCompositeOperation = 'source-over';
         
         const points = lastDrawing.points;
         if (points.length >= 4) {
@@ -159,80 +160,79 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg mx-auto p-0 overflow-hidden">
-        <DialogHeader className="p-4 pb-2">
-          <DialogTitle className="text-lg font-semibold">Edit Screenshot</DialogTitle>
-        </DialogHeader>
-        
-        <div className="p-4 pt-0">
-          {/* Canvas Container */}
-          <div className="relative mb-4 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center" style={{ height: '320px' }}>
-            <img
-              ref={imageRef}
-              src={imageSrc}
-              alt="Screenshot to edit"
-              className="absolute inset-0 opacity-0 pointer-events-none"
-              onLoad={handleImageLoad}
-            />
-            <canvas
-              ref={canvasRef}
-              onMouseDown={startDrawing}
-              onMouseMove={draw}
-              onMouseUp={stopDrawing}
-              onMouseLeave={stopDrawing}
-              onTouchStart={startDrawing}
-              onTouchMove={draw}
-              onTouchEnd={stopDrawing}
-              className="cursor-crosshair touch-none max-w-full max-h-full"
-              style={{ height: '300px', width: 'auto' }}
-            />
+      <DialogContent className="fixed inset-0 w-full h-full max-w-none p-0 m-0 bg-black">
+        {/* Full Screen Canvas */}
+        <div className="relative w-full h-full flex flex-col">
+          <img
+            ref={imageRef}
+            src={imageSrc}
+            alt="Screenshot to edit"
+            className="absolute inset-0 opacity-0 pointer-events-none"
+            onLoad={handleImageLoad}
+          />
+          <canvas
+            ref={canvasRef}
+            onMouseDown={startDrawing}
+            onMouseMove={draw}
+            onMouseUp={stopDrawing}
+            onMouseLeave={stopDrawing}
+            onTouchStart={startDrawing}
+            onTouchMove={draw}
+            onTouchEnd={stopDrawing}
+            className="flex-1 cursor-crosshair touch-none w-full"
+            style={{ background: 'black' }}
+          />
+
+          {/* Floating Toolbar - Bottom */}
+          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur-sm rounded-full px-4 py-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              {/* Color Palette */}
+              {colors.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => setCurrentColor(color)}
+                  className={`w-10 h-10 rounded-full border-3 transition-all ${
+                    currentColor === color 
+                      ? 'border-white scale-110 shadow-lg' 
+                      : 'border-gray-300 hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
           </div>
 
-          {/* Color Palette */}
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Palette className="w-4 h-4 text-gray-600" />
-            {colors.map((color) => (
-              <button
-                key={color}
-                onClick={() => setCurrentColor(color)}
-                className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                  currentColor === color 
-                    ? 'border-gray-800 scale-110' 
-                    : 'border-gray-300 hover:scale-105'
-                }`}
-                style={{ backgroundColor: color }}
-              />
-            ))}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2">
+          {/* Floating Action Buttons - Top */}
+          <div className="absolute top-6 left-4 right-4 flex justify-between">
             <Button
-              variant="outline"
-              size="sm"
+              variant="secondary"
+              size="lg"
               onClick={clearDrawings}
-              className="flex-1"
+              className="bg-white/90 backdrop-blur-sm hover:bg-white/95"
             >
-              <Undo className="w-4 h-4 mr-1" />
+              <Undo className="w-5 h-5 mr-2" />
               Clear
             </Button>
-            <Button
-              variant="outline" 
-              size="sm"
-              onClick={onClose}
-              className="flex-1"
-            >
-              <X className="w-4 h-4 mr-1" />
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleSave}
-              className="flex-1"
-            >
-              <Save className="w-4 h-4 mr-1" />
-              Save
-            </Button>
+            
+            <div className="flex gap-2">
+              <Button
+                variant="outline" 
+                size="lg"
+                onClick={onClose}
+                className="bg-white/90 backdrop-blur-sm hover:bg-white/95"
+              >
+                <X className="w-5 h-5 mr-2" />
+                Cancel
+              </Button>
+              <Button
+                size="lg"
+                onClick={handleSave}
+                className="bg-primary hover:bg-primary/90"
+              >
+                <Save className="w-5 h-5 mr-2" />
+                Save
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

@@ -404,7 +404,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           }
           
           // Show shape recognition feedback
-          setLastRecognizedShape(recognizedShape);
+          setLastRecognizedShape(recognizedShape || null);
           setTimeout(() => setLastRecognizedShape(null), 2000);
           
           // Redraw the canvas with the smart shape
@@ -464,38 +464,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const setupCanvasWithDrawings = useCallback(() => {
     setupCanvas();
-    // Redraw all existing paths after a short delay
+    // Redraw all existing paths after a short delay using smart shapes
     setTimeout(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Redraw all stored drawing paths
-      drawings.forEach((path) => {
-        if (path.points.length < 2) return;
-
-        ctx.strokeStyle = path.color;
-        ctx.lineWidth = path.strokeWidth;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.globalCompositeOperation = 'source-over';
-
-        ctx.beginPath();
-        for (let i = 0; i < path.points.length; i += 2) {
-          const x = path.points[i];
-          const y = path.points[i + 1];
-          if (i === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
-          }
-        }
-        ctx.stroke();
-      });
+      redrawAllPaths();
     }, 50);
-  }, [setupCanvas, drawings]);
+  }, [setupCanvas, redrawAllPaths]);
 
   const handleImageLoad = useCallback(() => {
     setupCanvasWithDrawings();

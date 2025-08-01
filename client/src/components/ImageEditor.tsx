@@ -40,27 +40,28 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Full screen canvas setup
-    const rect = canvas.getBoundingClientRect();
+    // Full screen canvas setup with proper viewport handling
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
     const imgAspect = img.width / img.height;
-    const canvasAspect = rect.width / rect.height;
+    const screenAspect = canvas.width / canvas.height;
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
-    if (imgAspect > canvasAspect) {
-      // Image is wider - fit to width
-      drawWidth = rect.width;
-      drawHeight = rect.width / imgAspect;
-      offsetY = (rect.height - drawHeight) / 2;
+    if (imgAspect > screenAspect) {
+      // Image is wider - fit to width with padding for UI
+      drawWidth = canvas.width * 0.9; // Leave 10% for UI margins
+      drawHeight = drawWidth / imgAspect;
+      offsetX = canvas.width * 0.05; // Center horizontally
+      offsetY = (canvas.height - drawHeight) / 2;
     } else {
-      // Image is taller - fit to height
-      drawHeight = rect.height;
-      drawWidth = rect.height * imgAspect;
-      offsetX = (rect.width - drawWidth) / 2;
+      // Image is taller - fit to height with padding for UI
+      drawHeight = canvas.height * 0.8; // Leave 20% for floating UI
+      drawWidth = drawHeight * imgAspect;
+      offsetX = (canvas.width - drawWidth) / 2;
+      offsetY = canvas.height * 0.1; // Top margin for UI
     }
-    
-    canvas.width = rect.width;
-    canvas.height = rect.height;
     
     // Clear and draw with proper aspect ratio on black background
     ctx.fillStyle = 'black';
@@ -139,8 +140,38 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const clearDrawings = useCallback(() => {
     setDrawings([]);
-    setupCanvas();
-  }, [setupCanvas]);
+    const canvas = canvasRef.current;
+    const img = imageRef.current;
+    if (canvas && img) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        // Redraw just the image without drawings
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const imgAspect = img.width / img.height;
+        const screenAspect = canvas.width / canvas.height;
+        
+        let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+        
+        if (imgAspect > screenAspect) {
+          drawWidth = canvas.width * 0.9;
+          drawHeight = drawWidth / imgAspect;
+          offsetX = canvas.width * 0.05;
+          offsetY = (canvas.height - drawHeight) / 2;
+        } else {
+          drawHeight = canvas.height * 0.8;
+          drawWidth = drawHeight * imgAspect;
+          offsetX = (canvas.width - drawWidth) / 2;
+          offsetY = canvas.height * 0.1;
+        }
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+      }
+    }
+  }, []);
 
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
@@ -179,8 +210,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             onTouchStart={startDrawing}
             onTouchMove={draw}
             onTouchEnd={stopDrawing}
-            className="flex-1 cursor-crosshair touch-none w-full"
-            style={{ background: 'black' }}
+            className="absolute inset-0 cursor-crosshair touch-none"
+            style={{ 
+              background: 'black',
+              width: '100vw',
+              height: '100vh'
+            }}
           />
 
           {/* Floating Toolbar - Bottom */}

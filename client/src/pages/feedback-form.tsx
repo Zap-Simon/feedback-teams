@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ClipboardList, MessageSquare, Settings, Send, CheckCircle, Camera, Shield, Sparkles } from "lucide-react";
+import { MessageSquare, Settings, Send, CheckCircle, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -12,12 +12,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import type { UploadResult } from "@uppy/core";
+import { SimpleImageUpload } from "@/components/SimpleImageUpload";
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [screenshotUrl, setScreenshotUrl] = useState<string>("");
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -32,7 +32,49 @@ export default function FeedbackForm() {
 
   const submitFeedback = useMutation({
     mutationFn: async (data: InsertFeedback) => {
-      const response = await apiRequest("POST", "/api/feedback", data);
+      let imageUrl = "";
+      
+      // If there's an image, upload it first
+      if (selectedImage) {
+        try {
+          // Get upload URL
+          const uploadResponse = await fetch("/api/objects/upload", {
+            method: "POST",
+          });
+          const { uploadURL } = await uploadResponse.json();
+          
+          // Upload image directly
+          const imageUploadResponse = await fetch(uploadURL, {
+            method: "PUT",
+            body: selectedImage,
+            headers: {
+              "Content-Type": selectedImage.type,
+            },
+          });
+          
+          if (imageUploadResponse.ok) {
+            // Normalize the URL
+            const normalizeResponse = await fetch("/api/feedback/normalize-screenshot", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ screenshotUrl: uploadURL }),
+            });
+            const { normalizedUrl } = await normalizeResponse.json();
+            imageUrl = normalizedUrl || uploadURL;
+          }
+        } catch (error) {
+          console.error("Image upload error:", error);
+          // Continue without image if upload fails
+        }
+      }
+      
+      // Submit feedback with or without image
+      const feedbackData = {
+        ...data,
+        screenshotUrl: imageUrl || undefined,
+      };
+      
+      const response = await apiRequest("POST", "/api/feedback", feedbackData);
       return response.json();
     },
     onSuccess: () => {
@@ -59,59 +101,26 @@ export default function FeedbackForm() {
 
   const handleSubmitAnother = () => {
     setIsSubmitted(false);
-    setScreenshotUrl("");
+    setSelectedImage(null);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      setImagePreviewUrl("");
+    }
     form.reset();
   };
 
-  const handleGetUploadParameters = async () => {
-    try {
-      const response = await fetch("/api/objects/upload", { method: "POST" });
-      const data = await response.json();
-      return {
-        method: "PUT" as const,
-        url: data.uploadURL,
-      };
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to get upload URL",
-        variant: "destructive",
-      });
-      throw error;
-    }
+  const handleImageSelect = (file: File) => {
+    setSelectedImage(file);
+    // Create preview URL
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreviewUrl(previewUrl);
   };
 
-  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful && result.successful.length > 0) {
-      const uploadedFile = result.successful[0];
-      const rawUrl = uploadedFile.uploadURL || "";
-      
-      try {
-        // Normalize the URL to use our object endpoint
-        const response = await fetch("/api/feedback/normalize-screenshot", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ screenshotUrl: rawUrl }),
-        });
-        const { normalizedUrl } = await response.json();
-        
-        const finalUrl = normalizedUrl || rawUrl;
-        setScreenshotUrl(finalUrl);
-        form.setValue("screenshotUrl", finalUrl);
-        
-        toast({
-          title: "Screenshot uploaded!",
-          description: "Your screenshot has been attached to the feedback.",
-        });
-      } catch (error) {
-        // Fallback to raw URL if normalization fails
-        setScreenshotUrl(rawUrl);
-        form.setValue("screenshotUrl", rawUrl);
-        toast({
-          title: "Screenshot uploaded!",
-          description: "Your screenshot has been attached to the feedback.",
-        });
-      }
+  const handleImageRemove = () => {
+    setSelectedImage(null);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      setImagePreviewUrl("");
     }
   };
 
@@ -130,25 +139,22 @@ export default function FeedbackForm() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      {/* Compact Header */}
-      <header className="field-header sticky top-0 z-50 text-white">
-        <div className="flex items-center justify-between p-2">
-          <div className="flex items-center space-x-2 flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-white truncate">AroFlo Feedback</h1>
-          </div>
-          <div className="flex items-center space-x-2 text-white/80">
-            <Shield className="w-3 h-3" />
-            <span className="text-xs">Anonymous</span>
-          </div>
-        </div>
-      </header>
+      {/* Simple Top Bar */}
+      <div className="flex justify-between items-center p-3 bg-white/80 backdrop-blur-sm border-b border-gray-200">
+        <h1 className="text-lg font-bold text-gray-800">AroFlo Feedback</h1>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/admin">
+            <Settings className="w-4 h-4 mr-1" />
+            Admin
+          </Link>
+        </Button>
+      </div>
 
-      <div className="max-w-md mx-auto p-4 h-[calc(100vh-60px)] flex flex-col">
+      <div className="max-w-md mx-auto p-4 h-[calc(100vh-70px)] flex flex-col">
         {!isSubmitted ? (
           <>
-            {/* Compact Context */}
-            <div className="text-center space-y-3 mb-6">
-              <h2 className="text-2xl font-bold gradient-text">Field Feedback</h2>
+            {/* Context */}
+            <div className="text-center space-y-2 mb-4">
               <p className="text-sm text-gray-600 leading-relaxed">
                 We're giving you time during the day to tell us how AroFlo is going. This helps us improve things fast — whether it's a training gap, a bug, or a great idea.
               </p>
@@ -202,35 +208,15 @@ export default function FeedbackForm() {
                       )}
                     />
 
-                    {/* Photo Upload - Compact */}
+                    {/* Simple Photo Upload */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700">Photo (optional)</label>
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={5242880}
-                        onGetUploadParameters={handleGetUploadParameters}
-                        onComplete={handleUploadComplete}
-                        buttonClassName="w-full border-2 border-dashed border-primary/30 hover:border-primary/50 bg-primary/5 hover:bg-primary/10 transition-all duration-200 rounded-lg"
-                      >
-                        <div className="flex items-center justify-center space-x-2 py-3">
-                          <Camera className="w-5 h-5 text-primary" />
-                          <span className="text-sm font-medium text-gray-700">
-                            {screenshotUrl ? "Photo Added ✓" : "Add Photo"}
-                          </span>
-                        </div>
-                      </ObjectUploader>
-                      {screenshotUrl && (
-                        <div className="relative">
-                          <img 
-                            src={screenshotUrl} 
-                            alt="Uploaded photo" 
-                            className="w-full h-24 object-cover rounded-lg border border-primary/20"
-                          />
-                          <div className="absolute top-1 right-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">
-                            ✓
-                          </div>
-                        </div>
-                      )}
+                      <SimpleImageUpload
+                        onImageSelect={handleImageSelect}
+                        onImageRemove={handleImageRemove}
+                        imageUrl={imagePreviewUrl}
+                        className="w-full"
+                      />
                     </div>
 
                     {/* Submit Button */}

@@ -77,6 +77,31 @@
   background-clip: text;
 }
 
+/* Fullscreen Image Editor Dialog Overrides */
+.fullscreen-editor-dialog {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  left: 0 !important;
+  top: 0 !important;
+  z-index: 100 !important;
+}
+
+/* Ensure mobile viewport handling */
+@supports (-webkit-touch-callout: none) {
+  .fullscreen-editor-dialog {
+    height: -webkit-fill-available !important;
+  }
+}
+
 .floating-card {
   box-shadow: 0 4px 12px -2px rgba(0, 128, 255, 0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

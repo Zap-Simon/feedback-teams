@@ -1,7 +1,8 @@
-import { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X, Undo, Save, Palette } from "lucide-react";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface DrawingPath {
   points: number[];
@@ -40,22 +41,25 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Get the actual container dimensions
+    // Get the actual container dimensions - use viewport dimensions for fullscreen
     const container = canvas.parentElement;
     if (!container) return;
     
-    const rect = container.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
+    // For mobile fullscreen, use viewport dimensions
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    
+    canvas.width = viewportWidth;
+    canvas.height = viewportHeight;
     
     const imgAspect = img.width / img.height;
-    const canvasAspect = rect.width / rect.height;
+    const canvasAspect = viewportWidth / viewportHeight;
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
     // Leave space for floating UI (80px top, 120px bottom)
-    const availableHeight = rect.height - 200;
-    const availableWidth = rect.width - 40; // 20px margin on each side
+    const availableHeight = viewportHeight - 200;
+    const availableWidth = viewportWidth - 40; // 20px margin on each side
     
     if (imgAspect > (availableWidth / availableHeight)) {
       // Image is wider - fit to available width
@@ -67,7 +71,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       // Image is taller - fit to available height
       drawHeight = availableHeight;
       drawWidth = drawHeight * imgAspect;
-      offsetX = (rect.width - drawWidth) / 2; // Center horizontally
+      offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
       offsetY = 100; // Top margin for UI
     }
     
@@ -167,9 +171,33 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     setupCanvas();
   }, [setupCanvas]);
 
+  // Handle window resize for mobile orientation changes
+  const handleResize = useCallback(() => {
+    if (isOpen) {
+      setupCanvas();
+    }
+  }, [isOpen, setupCanvas]);
+
+  // Set up resize listener
+  React.useEffect(() => {
+    if (isOpen) {
+      window.addEventListener('resize', handleResize);
+      window.addEventListener('orientationchange', handleResize);
+      return () => {
+        window.removeEventListener('resize', handleResize);
+        window.removeEventListener('orientationchange', handleResize);
+      };
+    }
+  }, [isOpen, handleResize]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="fixed inset-0 w-full h-full max-w-none p-0 m-0 bg-black">
+      <DialogContent className="fullscreen-editor-dialog bg-black">
+        <VisuallyHidden>
+          <DialogHeader>
+            <DialogTitle>Image Editor</DialogTitle>
+          </DialogHeader>
+        </VisuallyHidden>
         {/* Full Screen Canvas */}
         <div className="relative w-full h-full">
           <img

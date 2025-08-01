@@ -132,20 +132,20 @@ export default function FeedbackForm() {
     <div className="min-h-screen bg-gray-50">
       {/* Mobile Navigation Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="flex items-center justify-between p-4">
-          <div className="flex items-center space-x-2">
-            <ClipboardList className="w-6 h-6 text-primary" />
-            <h1 className="text-lg font-semibold text-gray-900">AroFlo Field Feedback</h1>
+        <div className="flex items-center justify-between p-3 sm:p-4">
+          <div className="flex items-center space-x-2 flex-1 min-w-0">
+            <ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+            <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">AroFlo Field Feedback</h1>
           </div>
-          <div className="flex space-x-2">
-            <Button size="sm" className="text-sm px-3 py-1.5">
-              <MessageSquare className="w-4 h-4 mr-1" />
+          <div className="flex space-x-1 sm:space-x-2 flex-shrink-0">
+            <Button size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 hidden sm:flex">
+              <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
               Submit
             </Button>
-            <Button variant="outline" size="sm" className="text-sm px-3 py-1.5" asChild>
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3" asChild>
               <Link href="/admin">
-                <Settings className="w-4 h-4 mr-1" />
-                Admin
+                <Settings className="w-3 h-3 sm:w-4 sm:h-4 mr-0 sm:mr-1" />
+                <span className="hidden sm:inline">Admin</span>
               </Link>
             </Button>
           </div>

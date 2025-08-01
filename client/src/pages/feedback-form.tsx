@@ -138,19 +138,34 @@ export default function FeedbackForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      {/* Simple Top Bar */}
-      <div className="flex justify-between items-center p-3 bg-white/80 backdrop-blur-sm border-b border-gray-200">
-        <h1 className="text-lg font-bold text-gray-800">AroFlo Feedback</h1>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/admin">
-            <Settings className="w-4 h-4 mr-1" />
-            Admin
-          </Link>
-        </Button>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+      {/* Impressive Blue Header */}
+      <header className="relative bg-gradient-to-r from-primary via-blue-600 to-primary backdrop-blur-md border-b border-white/20 shadow-xl">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/90 via-blue-600/90 to-primary/90"></div>
+        <div className="relative max-w-md mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-white/20 rounded-xl backdrop-blur-sm flex items-center justify-center">
+                <MessageSquare className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-white">AroFlo</h1>
+                <p className="text-sm text-white/80">Field Feedback</p>
+              </div>
+            </div>
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20" asChild>
+              <Link href="/admin">
+                <Settings className="w-4 h-4 mr-1" />
+                <span className="text-sm">Admin</span>
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </header>
 
-      <div className="max-w-md mx-auto p-4 h-[calc(100vh-70px)] flex flex-col">
+      {/* Main Content Area */}
+      <div className="min-h-[calc(100vh-88px)] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+        <div className="max-w-md mx-auto p-4 h-[calc(100vh-88px)] flex flex-col">
         {!isSubmitted ? (
           <>
             {/* Context */}
@@ -264,6 +279,7 @@ export default function FeedbackForm() {
             </Button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

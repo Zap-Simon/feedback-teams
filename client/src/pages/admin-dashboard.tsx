@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Feedback } from "@shared/schema";
 
 export default function AdminDashboard() {
-  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/feedback/stats"],
@@ -31,7 +31,7 @@ export default function AdminDashboard() {
     queryKey: ["/api/feedback", categoryFilter],
     queryFn: async () => {
       const response = await fetch(
-        categoryFilter 
+        categoryFilter && categoryFilter !== "all"
           ? `/api/feedback?category=${categoryFilter}`
           : "/api/feedback"
       );
@@ -70,12 +70,12 @@ export default function AdminDashboard() {
     if (!feedback) return;
     
     const csvContent = [
-      ["Timestamp", "Category", "Message", "Location"],
+      ["Timestamp", "Category", "Message", "Screenshot"],
       ...feedback.map(item => [
         format(new Date(item.submittedAt), "yyyy-MM-dd HH:mm:ss"),
         item.category,
         `"${item.message.replace(/"/g, '""')}"`,
-        item.location || "Not specified"
+        item.screenshotUrl || "No screenshot"
       ])
     ].map(row => row.join(",")).join("\n");
 
@@ -94,8 +94,8 @@ export default function AdminDashboard() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center space-x-2">
-            <ClipboardList className="w-6 h-6 text-blue-600" />
-            <h1 className="text-lg font-semibold text-gray-900">Glazier Feedback</h1>
+            <ClipboardList className="w-6 h-6 text-primary" />
+            <h1 className="text-lg font-semibold text-gray-900">AroFlo Field Feedback</h1>
           </div>
           <div className="flex space-x-2">
             <Button variant="outline" size="sm" className="text-sm px-3 py-1.5" asChild>
@@ -127,7 +127,7 @@ export default function AdminDashboard() {
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Categories</SelectItem>
+                <SelectItem value="all">All Categories</SelectItem>
                 <SelectItem value="ideas">Ideas & Suggestions</SelectItem>
                 <SelectItem value="confusion">Questions & Confusion</SelectItem>
                 <SelectItem value="issues">Issues & Problems</SelectItem>
@@ -236,9 +236,15 @@ export default function AdminDashboard() {
                         </span>
                       </div>
                       <p className="text-gray-900">{item.message}</p>
-                      <p className="text-sm text-gray-500">
-                        {item.location || "Not specified"}
-                      </p>
+                      {item.screenshotUrl && (
+                        <div className="mt-2">
+                          <img 
+                            src={item.screenshotUrl} 
+                            alt="Screenshot" 
+                            className="max-w-full h-32 object-cover rounded border"
+                          />
+                        </div>
+                      )}
                     </div>
                     <div className="flex space-x-2">
                       <Button variant="outline" size="sm">

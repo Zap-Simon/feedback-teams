@@ -3,19 +3,21 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ClipboardList, MessageSquare, Settings, Send, CheckCircle } from "lucide-react";
+import { ClipboardList, MessageSquare, Settings, Send, CheckCircle, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [screenshotUrl, setScreenshotUrl] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -24,7 +26,7 @@ export default function FeedbackForm() {
     defaultValues: {
       category: "",
       message: "",
-      location: "",
+      screenshotUrl: "",
     },
   });
 
@@ -57,7 +59,60 @@ export default function FeedbackForm() {
 
   const handleSubmitAnother = () => {
     setIsSubmitted(false);
+    setScreenshotUrl("");
     form.reset();
+  };
+
+  const handleGetUploadParameters = async () => {
+    try {
+      const response = await fetch("/api/objects/upload", { method: "POST" });
+      const data = await response.json();
+      return {
+        method: "PUT" as const,
+        url: data.uploadURL,
+      };
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to get upload URL",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const rawUrl = uploadedFile.uploadURL || "";
+      
+      try {
+        // Normalize the URL to use our object endpoint
+        const response = await fetch("/api/feedback/normalize-screenshot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ screenshotUrl: rawUrl }),
+        });
+        const { normalizedUrl } = await response.json();
+        
+        const finalUrl = normalizedUrl || rawUrl;
+        setScreenshotUrl(finalUrl);
+        form.setValue("screenshotUrl", finalUrl);
+        
+        toast({
+          title: "Screenshot uploaded!",
+          description: "Your screenshot has been attached to the feedback.",
+        });
+      } catch (error) {
+        // Fallback to raw URL if normalization fails
+        setScreenshotUrl(rawUrl);
+        form.setValue("screenshotUrl", rawUrl);
+        toast({
+          title: "Screenshot uploaded!",
+          description: "Your screenshot has been attached to the feedback.",
+        });
+      }
+    }
   };
 
   const getCategoryLabel = (category: string) => {
@@ -79,8 +134,8 @@ export default function FeedbackForm() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center space-x-2">
-            <ClipboardList className="w-6 h-6 text-blue-600" />
-            <h1 className="text-lg font-semibold text-gray-900">Glazier Feedback</h1>
+            <ClipboardList className="w-6 h-6 text-primary" />
+            <h1 className="text-lg font-semibold text-gray-900">AroFlo Field Feedback</h1>
           </div>
           <div className="flex space-x-2">
             <Button size="sm" className="text-sm px-3 py-1.5">
@@ -102,8 +157,8 @@ export default function FeedbackForm() {
           <>
             {/* Welcome Message */}
             <div className="text-center space-y-2 mt-6">
-              <h2 className="text-2xl font-semibold text-gray-900">Share Your Feedback</h2>
-              <p className="text-gray-600">Help us improve by sharing your ideas, questions, or concerns. No login required.</p>
+              <h2 className="text-2xl font-semibold text-gray-900">Share Your Field Feedback</h2>
+              <p className="text-gray-600">Help us improve AroFlo by sharing your ideas, questions, or issues from the field. Anonymous and secure.</p>
             </div>
 
             {/* Feedback Form */}
@@ -153,23 +208,34 @@ export default function FeedbackForm() {
                   )}
                 />
 
-                {/* Location (Optional) */}
-                <FormField
-                  control={form.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Job site or location (optional)</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g., Downtown office building, Residential complex..."
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                {/* Screenshot Upload (Optional) */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Add Screenshot (optional)
+                  </label>
+                  <ObjectUploader
+                    onGetUploadParameters={handleGetUploadParameters}
+                    onComplete={handleUploadComplete}
+                    buttonClassName="w-full border border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100"
+                  >
+                    <div className="flex items-center justify-center space-x-2 py-6">
+                      <Camera className="w-5 h-5 text-gray-500" />
+                      <span className="text-gray-600">
+                        {screenshotUrl ? "Screenshot Added ✓" : "Tap to Add Screenshot"}
+                      </span>
+                    </div>
+                  </ObjectUploader>
+                  {screenshotUrl && (
+                    <div className="mt-2">
+                      <img 
+                        src={screenshotUrl} 
+                        alt="Uploaded screenshot" 
+                        className="w-full max-w-xs h-32 object-cover rounded border"
+                      />
+                    </div>
                   )}
-                />
+                  <p className="text-xs text-gray-500">Upload a screenshot to help explain your feedback</p>
+                </div>
 
                 {/* Submit Button */}
                 <Button

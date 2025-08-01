@@ -1,8 +1,8 @@
-# Feedback Management System
+# AroFlo Field Feedback System
 
 ## Overview
 
-A full-stack web application for collecting and managing user feedback. Built with React frontend and Express backend, featuring a modern UI with shadcn/ui components. The system allows users to submit categorized feedback (ideas, confusion, issues) through a clean form interface, while administrators can view submissions and statistics through a dedicated dashboard.
+A mobile-first feedback collection app for AroFlo field glaziers with anonymous submissions and admin dashboard. Built with React frontend and Express backend, featuring AroFlo's branding and screenshot upload functionality. The system allows glaziers to submit categorized feedback (ideas, confusion, issues) with optional screenshots through a mobile-optimized interface, while administrators can view submissions and statistics through a desktop dashboard.
 
 ## User Preferences
 
@@ -30,7 +30,7 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL with Neon serverless integration
 - **Schema**: Centralized schema definitions in shared directory
 - **Migrations**: Drizzle Kit for database migrations
-- **Models**: Feedback table with categories (ideas, confusion, issues), messages, optional location, and timestamps
+- **Models**: Feedback table with categories (ideas, confusion, issues), messages, optional screenshot URLs, and timestamps
 
 ### API Design
 - **REST Endpoints**: 

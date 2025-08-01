@@ -506,14 +506,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="fullscreen-editor-dialog bg-black">
+      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden">
         <VisuallyHidden>
           <DialogHeader>
             <DialogTitle>Image Editor</DialogTitle>
           </DialogHeader>
         </VisuallyHidden>
         {/* Full Screen Canvas */}
-        <div className="relative w-full h-full">
+        <div className="relative w-full h-full" style={{ width: '100vw', height: '100vh' }}>
           <img
             ref={imageRef}
             src={imageSrc}
@@ -535,7 +535,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           />
 
           {/* Snapchat-style Right Side Toolbar */}
-          <div className="absolute right-4 top-1/2 transform -translate-y-1/2 flex flex-col gap-4 z-20">
+          <div className="absolute right-4 top-20 flex flex-col gap-6 z-20">
             {/* Drawing Tool Icon */}
             <div className="flex flex-col items-center">
               <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
@@ -565,7 +565,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           </div>
 
           {/* Snapchat-style Color Palette - Bottom Right */}
-          <div className="absolute bottom-20 right-4 flex flex-col gap-2 z-20">
+          <div className="absolute bottom-8 right-4 flex flex-col gap-3 z-20">
             {colors.map((color) => (
               <button
                 key={color}

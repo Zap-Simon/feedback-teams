@@ -156,3 +156,13 @@
   border-color: hsl(210, 96%, 51%);
   box-shadow: 0 0 0 1px hsl(210, 96%, 51%), 0 8px 25px -5px rgba(0, 128, 255, 0.25);
 }
+
+/* Prevent text selection during long press interactions */
+.long-press-container {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}

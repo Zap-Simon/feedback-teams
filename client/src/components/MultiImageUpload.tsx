@@ -128,7 +128,13 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
           {images.map((image) => (
             <div key={image.id} className="relative bg-gray-50 rounded-lg overflow-hidden">
               <div 
-                className="w-full h-32 cursor-pointer relative"
+                className="w-full h-32 cursor-pointer relative select-none long-press-container"
+                style={{ 
+                  WebkitUserSelect: 'none',
+                  userSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   handleLongPressStart(image);
@@ -137,15 +143,29 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
                 onMouseLeave={handleLongPressEnd}
                 onTouchStart={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
                   handleLongPressStart(image);
                 }}
-                onTouchEnd={handleLongPressEnd}
-                onTouchCancel={handleLongPressEnd}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  handleLongPressEnd();
+                }}
+                onTouchCancel={(e) => {
+                  e.preventDefault();
+                  handleLongPressEnd();
+                }}
+                onContextMenu={(e) => e.preventDefault()}
               >
                 <img
                   src={image.preview}
                   alt="Screenshot"
-                  className="w-full h-full object-cover pointer-events-none"
+                  className="w-full h-full object-cover pointer-events-none select-none"
+                  style={{ 
+                    WebkitUserSelect: 'none',
+                    userSelect: 'none',
+                    WebkitTouchCallout: 'none'
+                  }}
+                  draggable={false}
                 />
                 {longPressTimer && (
                   <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">

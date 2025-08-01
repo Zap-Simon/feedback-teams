@@ -64,22 +64,22 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
-    // Leave space for floating UI (120px top for safe area, 140px bottom)
-    const availableHeight = viewportHeight - 260;
-    const availableWidth = viewportWidth - 40; // 20px margin on each side
+    // Leave minimal space for floating UI (80px top, 100px bottom)
+    const availableHeight = viewportHeight - 180;
+    const availableWidth = viewportWidth - 20; // 10px margin on each side
     
     if (imgAspect > (availableWidth / availableHeight)) {
       // Image is wider - fit to available width
       drawWidth = availableWidth;
       drawHeight = drawWidth / imgAspect;
-      offsetX = 20; // Left margin
-      offsetY = 130 + (availableHeight - drawHeight) / 2; // Center vertically in available space
+      offsetX = 10; // Minimal left margin
+      offsetY = 80 + (availableHeight - drawHeight) / 2; // Center vertically in available space
     } else {
       // Image is taller - fit to available height
       drawHeight = availableHeight;
       drawWidth = drawHeight * imgAspect;
       offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
-      offsetY = 130; // Top margin for UI
+      offsetY = 80; // Minimal top margin for UI
     }
     
     // Clear and draw with proper aspect ratio on black background
@@ -305,14 +305,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           />
 
           {/* Floating Toolbar - Bottom */}
-          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur-sm rounded-full px-4 py-3 shadow-lg">
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-2 shadow-lg">
             <div className="flex items-center gap-3">
               {/* Color Palette */}
               {colors.map((color) => (
                 <button
                   key={color}
                   onClick={() => setCurrentColor(color)}
-                  className={`w-10 h-10 rounded-full border-3 transition-all ${
+                  className={`w-8 h-8 rounded-full border-2 transition-all ${
                     currentColor === color 
                       ? 'border-white scale-110 shadow-lg' 
                       : 'border-gray-300 hover:scale-105'
@@ -323,8 +323,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           </div>
 
-          {/* Simplified Top Navigation - Safe Area */}
-          <div className="absolute top-8 left-4 right-4 flex justify-between items-center pt-8">
+          {/* Simplified Top Navigation - Compact */}
+          <div className="absolute top-4 left-2 right-2 flex justify-between items-center pt-4">
             <Button
               variant="secondary"
               size="sm"

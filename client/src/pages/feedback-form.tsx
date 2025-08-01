@@ -187,7 +187,7 @@ export default function FeedbackForm() {
                           <FormLabel className="text-sm font-medium text-gray-700">Category</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-11 border-2 hover:border-primary/50 focus:border-primary transition-colors">
+                              <SelectTrigger className="h-11 border hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors">
                                 <SelectValue placeholder="Choose type..." />
                               </SelectTrigger>
                             </FormControl>
@@ -212,7 +212,7 @@ export default function FeedbackForm() {
                           <FormControl className="flex-1">
                             <Textarea
                               placeholder="Tell us what's working, what's not, or what could be better..."
-                              className="flex-1 min-h-[100px] border-2 hover:border-primary/50 focus:border-primary transition-colors resize-none"
+                              className="flex-1 min-h-[100px] border hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors resize-none"
                               {...field}
                             />
                           </FormControl>

@@ -40,27 +40,35 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Full screen canvas setup with proper viewport handling
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    // Get the actual container dimensions
+    const container = canvas.parentElement;
+    if (!container) return;
+    
+    const rect = container.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
     
     const imgAspect = img.width / img.height;
-    const screenAspect = canvas.width / canvas.height;
+    const canvasAspect = rect.width / rect.height;
     
     let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
     
-    if (imgAspect > screenAspect) {
-      // Image is wider - fit to width with padding for UI
-      drawWidth = canvas.width * 0.9; // Leave 10% for UI margins
+    // Leave space for floating UI (80px top, 120px bottom)
+    const availableHeight = rect.height - 200;
+    const availableWidth = rect.width - 40; // 20px margin on each side
+    
+    if (imgAspect > (availableWidth / availableHeight)) {
+      // Image is wider - fit to available width
+      drawWidth = availableWidth;
       drawHeight = drawWidth / imgAspect;
-      offsetX = canvas.width * 0.05; // Center horizontally
-      offsetY = (canvas.height - drawHeight) / 2;
+      offsetX = 20; // Left margin
+      offsetY = 100 + (availableHeight - drawHeight) / 2; // Center vertically in available space
     } else {
-      // Image is taller - fit to height with padding for UI
-      drawHeight = canvas.height * 0.8; // Leave 20% for floating UI
+      // Image is taller - fit to available height
+      drawHeight = availableHeight;
       drawWidth = drawHeight * imgAspect;
-      offsetX = (canvas.width - drawWidth) / 2;
-      offsetY = canvas.height * 0.1; // Top margin for UI
+      offsetX = (rect.width - drawWidth) / 2; // Center horizontally
+      offsetY = 100; // Top margin for UI
     }
     
     // Clear and draw with proper aspect ratio on black background
@@ -140,38 +148,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const clearDrawings = useCallback(() => {
     setDrawings([]);
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (canvas && img) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        // Redraw just the image without drawings
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        
-        const imgAspect = img.width / img.height;
-        const screenAspect = canvas.width / canvas.height;
-        
-        let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
-        
-        if (imgAspect > screenAspect) {
-          drawWidth = canvas.width * 0.9;
-          drawHeight = drawWidth / imgAspect;
-          offsetX = canvas.width * 0.05;
-          offsetY = (canvas.height - drawHeight) / 2;
-        } else {
-          drawHeight = canvas.height * 0.8;
-          drawWidth = drawHeight * imgAspect;
-          offsetX = (canvas.width - drawWidth) / 2;
-          offsetY = canvas.height * 0.1;
-        }
-        
-        ctx.fillStyle = 'black';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
-      }
-    }
-  }, []);
+    setupCanvas();
+  }, [setupCanvas]);
 
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
@@ -193,7 +171,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="fixed inset-0 w-full h-full max-w-none p-0 m-0 bg-black">
         {/* Full Screen Canvas */}
-        <div className="relative w-full h-full flex flex-col">
+        <div className="relative w-full h-full">
           <img
             ref={imageRef}
             src={imageSrc}
@@ -210,12 +188,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             onTouchStart={startDrawing}
             onTouchMove={draw}
             onTouchEnd={stopDrawing}
-            className="absolute inset-0 cursor-crosshair touch-none"
-            style={{ 
-              background: 'black',
-              width: '100vw',
-              height: '100vh'
-            }}
+            className="w-full h-full cursor-crosshair touch-none"
+            style={{ background: 'black' }}
           />
 
           {/* Floating Toolbar - Bottom */}

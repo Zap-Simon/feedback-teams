@@ -49,11 +49,17 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
   }, []);
 
   const handleLongPressStart = useCallback((image: ImageWithData) => {
+    // Clear any existing timer
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+    }
+    
     const timer = setTimeout(() => {
       setEditingImage(image);
-    }, 800); // 800ms long press
+      setLongPressTimer(null);
+    }, 600); // Reduced to 600ms for better responsiveness
     setLongPressTimer(timer);
-  }, []);
+  }, [longPressTimer]);
 
   const handleLongPressEnd = useCallback(() => {
     if (longPressTimer) {
@@ -121,35 +127,48 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
         <div className="grid grid-cols-2 gap-3">
           {images.map((image) => (
             <div key={image.id} className="relative bg-gray-50 rounded-lg overflow-hidden">
-              <img
-                src={image.preview}
-                alt="Screenshot"
-                className="w-full h-32 object-cover cursor-pointer"
-                onMouseDown={() => handleLongPressStart(image)}
+              <div 
+                className="w-full h-32 cursor-pointer relative"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleLongPressStart(image);
+                }}
                 onMouseUp={handleLongPressEnd}
                 onMouseLeave={handleLongPressEnd}
-                onTouchStart={() => handleLongPressStart(image)}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  handleLongPressStart(image);
+                }}
                 onTouchEnd={handleLongPressEnd}
                 onTouchCancel={handleLongPressEnd}
-              />
-              <div className="absolute top-1 right-1">
+              >
+                <img
+                  src={image.preview}
+                  alt="Screenshot"
+                  className="w-full h-full object-cover pointer-events-none"
+                />
+                {longPressTimer && (
+                  <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
+                    <div className="text-white text-xs font-medium bg-black/50 px-2 py-1 rounded">
+                      Hold to edit...
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="absolute top-1 right-1 z-10">
                 <Button
                   type="button"
                   size="sm"
                   variant="destructive"
-                  onClick={() => removeImage(image.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeImage(image.id);
+                  }}
                   className="h-6 w-6 p-0"
                 >
                   <X className="w-3 h-3" />
                 </Button>
               </div>
-              {longPressTimer && (
-                <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
-                  <div className="text-white text-xs font-medium bg-black/50 px-2 py-1 rounded">
-                    Hold to edit...
-                  </div>
-                </div>
-              )}
             </div>
           ))}
         </div>

@@ -40,14 +40,32 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas size to match image
+    // Set canvas size to maintain aspect ratio
     const rect = canvas.getBoundingClientRect();
+    const imgAspect = img.width / img.height;
+    const canvasAspect = rect.width / rect.height;
+    
+    let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+    
+    if (imgAspect > canvasAspect) {
+      // Image is wider - fit to width
+      drawWidth = rect.width;
+      drawHeight = rect.width / imgAspect;
+      offsetY = (rect.height - drawHeight) / 2;
+    } else {
+      // Image is taller - fit to height
+      drawHeight = rect.height;
+      drawWidth = rect.height * imgAspect;
+      offsetX = (rect.width - drawWidth) / 2;
+    }
+    
     canvas.width = rect.width * 2; // High DPI
     canvas.height = rect.height * 2;
     ctx.scale(2, 2);
-
-    // Draw the image
-    ctx.drawImage(img, 0, 0, rect.width, rect.height);
+    
+    // Clear and draw with proper aspect ratio
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
   }, []);
 
   const startDrawing = useCallback((e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -141,19 +159,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto p-0 overflow-hidden">
+      <DialogContent className="max-w-lg mx-auto p-0 overflow-hidden">
         <DialogHeader className="p-4 pb-2">
           <DialogTitle className="text-lg font-semibold">Edit Screenshot</DialogTitle>
         </DialogHeader>
         
         <div className="p-4 pt-0">
           {/* Canvas Container */}
-          <div className="relative mb-4 bg-gray-100 rounded-lg overflow-hidden">
+          <div className="relative mb-4 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center" style={{ height: '320px' }}>
             <img
               ref={imageRef}
               src={imageSrc}
               alt="Screenshot to edit"
-              className="absolute inset-0 w-full h-auto opacity-0 pointer-events-none"
+              className="absolute inset-0 opacity-0 pointer-events-none"
               onLoad={handleImageLoad}
             />
             <canvas
@@ -165,8 +183,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               onTouchStart={startDrawing}
               onTouchMove={draw}
               onTouchEnd={stopDrawing}
-              className="w-full h-auto cursor-crosshair touch-none"
-              style={{ aspectRatio: '16/9', maxHeight: '240px' }}
+              className="cursor-crosshair touch-none max-w-full max-h-full"
+              style={{ height: '300px', width: 'auto' }}
             />
           </div>
 

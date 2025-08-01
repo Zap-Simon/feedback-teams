@@ -12,12 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
-import { SimpleImageUpload } from "@/components/SimpleImageUpload";
+import { MultiImageUpload } from "@/components/MultiImageUpload";
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
+  const [screenshotUrls, setScreenshotUrls] = useState<string[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -26,56 +25,23 @@ export default function FeedbackForm() {
     defaultValues: {
       category: "ideas" as const,
       message: "",
-      screenshotUrl: "",
+      screenshotUrls: [],
     },
   });
 
   const submitFeedback = useMutation({
     mutationFn: async (data: InsertFeedback) => {
-      let imageUrl = "";
-      
-      // If there's an image, upload it first
-      if (selectedImage) {
-        try {
-          // Get upload URL
-          const uploadResponse = await fetch("/api/objects/upload", {
-            method: "POST",
-          });
-          const { uploadURL } = await uploadResponse.json();
-          
-          // Upload image directly
-          const imageUploadResponse = await fetch(uploadURL, {
-            method: "PUT",
-            body: selectedImage,
-            headers: {
-              "Content-Type": selectedImage.type,
-            },
-          });
-          
-          if (imageUploadResponse.ok) {
-            // Normalize the URL
-            const normalizeResponse = await fetch("/api/feedback/normalize-screenshot", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ screenshotUrl: uploadURL }),
-            });
-            const { normalizedUrl } = await normalizeResponse.json();
-            imageUrl = normalizedUrl || uploadURL;
-          }
-        } catch (error) {
-          console.error("Image upload error:", error);
-          // Continue without image if upload fails
-        }
-      }
-      
-      // Submit feedback with or without image
+      // Use the screenshot URLs from the multi-image component
       const feedbackData = {
         ...data,
-        screenshotUrl: imageUrl || undefined,
+        screenshotUrls: screenshotUrls,
       };
       
-      const response = await apiRequest("POST", "/api/feedback", feedbackData);
-      return response.json();
+      return apiRequest("/api/feedback", {
+        method: "POST",
+        body: JSON.stringify(feedbackData),
+        headers: { "Content-Type": "application/json" },
+      });
     },
     onSuccess: () => {
       setIsSubmitted(true);
@@ -101,27 +67,8 @@ export default function FeedbackForm() {
 
   const handleSubmitAnother = () => {
     setIsSubmitted(false);
-    setSelectedImage(null);
-    if (imagePreviewUrl) {
-      URL.revokeObjectURL(imagePreviewUrl);
-      setImagePreviewUrl("");
-    }
+    setScreenshotUrls([]);
     form.reset();
-  };
-
-  const handleImageSelect = (file: File) => {
-    setSelectedImage(file);
-    // Create preview URL
-    const previewUrl = URL.createObjectURL(file);
-    setImagePreviewUrl(previewUrl);
-  };
-
-  const handleImageRemove = () => {
-    setSelectedImage(null);
-    if (imagePreviewUrl) {
-      URL.revokeObjectURL(imagePreviewUrl);
-      setImagePreviewUrl("");
-    }
   };
 
   const getCategoryLabel = (category: string) => {
@@ -221,14 +168,12 @@ export default function FeedbackForm() {
                       )}
                     />
 
-                    {/* Simple Photo Upload */}
+                    {/* Multi-Image Upload with Drawing */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Photo (optional)</label>
-                      <SimpleImageUpload
-                        onImageSelect={handleImageSelect}
-                        onImageRemove={handleImageRemove}
-                        imageUrl={imagePreviewUrl}
-                        className="w-full"
+                      <label className="text-sm font-medium text-gray-700">Screenshots (optional)</label>
+                      <MultiImageUpload
+                        onImagesChange={setScreenshotUrls}
+                        maxImages={5}
                       />
                     </div>
 

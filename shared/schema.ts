@@ -7,7 +7,7 @@ export const feedback = pgTable("feedback", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   category: text("category").notNull(),
   message: text("message").notNull(),
-  screenshotUrl: text("screenshot_url"),
+  screenshotUrls: text("screenshot_urls").array(),
   submittedAt: timestamp("submitted_at").defaultNow().notNull(),
 });
 
@@ -19,7 +19,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
     required_error: "Please select a feedback category",
   }),
   message: z.string().min(10, "Feedback must be at least 10 characters long"),
-  screenshotUrl: z.string().optional(),
+  screenshotUrls: z.array(z.string()).optional(),
 });
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;

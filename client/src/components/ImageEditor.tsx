@@ -370,6 +370,23 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
   }, []);
 
+  const setupCanvasWithDrawings = useCallback(() => {
+    setupCanvas();
+    // Redraw all existing paths after a short delay using smart shapes
+    setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      
+      // Redraw all stored drawing paths using smart shapes
+      drawings.forEach((path) => {
+        if (path.points.length < 2) return;
+        drawSmartShape(ctx, path);
+      });
+    }, 50);
+  }, [setupCanvas, drawings, drawSmartShape]);
+
   const stopDrawing = useCallback(() => {
     if (!isDrawing) return;
     
@@ -462,13 +479,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }, 100);
   }, [onSave, onClose, setupCanvas, redrawAllPaths]);
 
-  const setupCanvasWithDrawings = useCallback(() => {
-    setupCanvas();
-    // Redraw all existing paths after a short delay using smart shapes
-    setTimeout(() => {
-      redrawAllPaths();
-    }, 50);
-  }, [setupCanvas, redrawAllPaths]);
+
 
   const handleImageLoad = useCallback(() => {
     setupCanvasWithDrawings();

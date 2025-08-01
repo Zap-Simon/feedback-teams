@@ -167,9 +167,9 @@ export default function FeedbackForm() {
         {!isSubmitted ? (
           <>
             {/* Context */}
-            <div className="text-center space-y-2 mb-4">
-              <p className="text-sm text-gray-600 leading-relaxed">
-                We're giving you time during the day to tell us how AroFlo is going. This helps us improve things fast — whether it's a training gap, a bug, or a great idea.
+            <div className="text-center space-y-2 mb-6 mt-4">
+              <p className="text-sm text-gray-600 leading-relaxed px-2">
+                We're giving you time during the day to tell us how AroFlo is going. This helps us improve things fast, whether it's a training gap, a bug, or a great idea.
               </p>
             </div>
 

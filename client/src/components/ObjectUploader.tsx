@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import type { ReactNode } from "react";
 import Uppy from "@uppy/core";
 import { DashboardModal } from "@uppy/react";
@@ -60,6 +60,8 @@ export function ObjectUploader({
   children,
 }: ObjectUploaderProps) {
   const [showModal, setShowModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [uppy] = useState(() =>
     new Uppy({
       restrictions: {
@@ -86,11 +88,44 @@ export function ObjectUploader({
       .on("restriction-failed", (file, error) => {
         console.warn("File restriction failed:", error.message);
       })
+      .on("file-added", (file) => {
+        // Show modal only after file is selected
+        setShowModal(true);
+      })
   );
+
+  const handleButtonClick = () => {
+    // Create a temporary file input and trigger it
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.jpg,.jpeg,.png,.webp,.heic';
+    input.multiple = maxNumberOfFiles > 1;
+    
+    input.onchange = (event) => {
+      const files = (event.target as HTMLInputElement).files;
+      if (files) {
+        Array.from(files).forEach(file => {
+          try {
+            uppy.addFile({
+              name: file.name,
+              type: file.type,
+              data: file,
+              source: 'Local',
+              isRemote: false
+            });
+          } catch (err) {
+            console.error('Error adding file:', err);
+          }
+        });
+      }
+    };
+    
+    input.click();
+  };
 
   return (
     <div>
-      <Button onClick={() => setShowModal(true)} className={buttonClassName} type="button">
+      <Button onClick={handleButtonClick} className={buttonClassName} type="button">
         {children}
       </Button>
 

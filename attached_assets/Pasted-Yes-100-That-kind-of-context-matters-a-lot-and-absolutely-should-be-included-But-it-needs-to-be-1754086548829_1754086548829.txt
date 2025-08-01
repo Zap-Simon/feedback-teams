@@ -1,0 +1,49 @@
+Yes — 100%. That kind of context matters a lot and absolutely should be included. But it needs to be in the right place and tone, so it doesn’t get ignored like another policy banner.
+
+Here’s how you can do it effectively:
+
+⸻
+
+✅ Where & How to Tell Users Why You’re Asking for Feedback
+
+🔹 Best Placement:
+	1.	Top of the form (inline), not in a pop-up
+	•	A small message at the top of the page, just above the first input
+	•	Keep it to 2–3 short sentences max
+	2.	Optional: Add an “ℹ️ Why this exists” button
+	•	For those who want the full story
+	•	Click or tap opens a small modal or drawer
+	•	Only if you’re worried about space or want to reduce visual clutter
+
+⸻
+
+✍️ Example Inline Text (Practical Tone)
+
+🛠️ We’re rolling out AroFlo, and we’re giving you space during the day to tell us how it’s going. This feedback helps us improve things fast — whether it’s a training gap, a bug, or a great idea.
+
+⸻
+
+💬 Optional: Expanded “Why?” (for info button or modal)
+
+We know rolling out new systems can be frustrating. That’s why we’re making it easy for you to give feedback while it’s fresh — the good, the bad, or the confusing. Whether it’s something not working, something you don’t get, or a better way you’ve figured out, this is your space to say it.
+
+All feedback is reviewed. Some may lead to changes, some may highlight the need for training — but it all helps us make AroFlo work better, faster, and in a way that actually fits the job.
+
+⸻
+
+🎯 Why This Is Important
+	•	If you don’t explain the purpose, it just looks like a generic form — and people won’t engage meaningfully.
+	•	If you do explain it, people are more likely to:
+	•	Share things that are genuinely helpful
+	•	Be less cynical or passive-aggressive
+	•	Understand that they’re not just shouting into the void
+
+⸻
+
+TL;DR
+
+✅ Put a short explainer above the form
+✅ Optional info button for deeper context
+✅ Be clear: “You’ve been given time to give feedback — we’re listening, and this helps shape how we roll it out.”
+
+Want me to give you a version tailored for a specific tone — e.g. more casual or more serious?

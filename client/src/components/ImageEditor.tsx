@@ -534,91 +534,84 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             style={{ background: 'black' }}
           />
 
-          {/* Enhanced Floating Toolbar - Bottom */}
-          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-md rounded-2xl px-4 py-3 shadow-2xl border border-white/10">
-            <div className="flex items-center gap-4">
-              {/* Drawing Tool Indicator */}
-              <div className="text-white/70 text-xs font-medium tracking-wide">
-                DRAW
+          {/* Snapchat-style Right Side Toolbar */}
+          <div className="absolute right-4 top-1/2 transform -translate-y-1/2 flex flex-col gap-4 z-20">
+            {/* Drawing Tool Icon */}
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
+                <Palette className="w-6 h-6 text-white" />
               </div>
-              
-              {/* Color Palette */}
-              <div className="flex items-center gap-2">
-                {colors.map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => setCurrentColor(color)}
-                    className={`w-9 h-9 rounded-full border-2 transition-all duration-200 ${
-                      currentColor === color 
-                        ? 'border-white scale-110 shadow-xl ring-2 ring-white/30' 
-                        : 'border-white/30 hover:scale-105 hover:border-white/50'
-                    }`}
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
+              <span className="text-white text-xs mt-1 font-medium">Draw</span>
+            </div>
+            
+            {/* Clear Tool */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={clearDrawings}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 transition-all duration-200"
+              >
+                <Undo className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Clear</span>
+            </div>
+
+            {/* AI Shapes Indicator */}
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
+                <div className="text-white text-xs font-bold">AI</div>
               </div>
-              
-              {/* Smart shapes indicator */}
-              <div className="text-white/50 text-xs font-medium border-l border-white/20 pl-4">
-                AI SHAPES
-              </div>
+              <span className="text-white text-xs mt-1 font-medium">Smart</span>
             </div>
           </div>
 
-          {/* Enhanced Shape Recognition Feedback */}
+          {/* Snapchat-style Color Palette - Bottom Right */}
+          <div className="absolute bottom-20 right-4 flex flex-col gap-2 z-20">
+            {colors.map((color) => (
+              <button
+                key={color}
+                onClick={() => setCurrentColor(color)}
+                className={`w-10 h-10 rounded-full border-2 transition-all duration-200 ${
+                  currentColor === color 
+                    ? 'border-white scale-110 shadow-xl' 
+                    : 'border-white/50 hover:scale-105'
+                }`}
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </div>
+
+          {/* Enhanced Shape Recognition Feedback - Positioned to avoid drawing area */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-1/3 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-green-500/90 backdrop-blur-md text-white px-6 py-3 rounded-2xl shadow-2xl border border-green-400/30 animate-bounce">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
-                <span className="text-sm font-semibold tracking-wide">
-                  {lastRecognizedShape === 'line' && '📏 Perfect Line Created!'}
-                  {lastRecognizedShape === 'arrow' && '➡️ Smart Arrow Created!'}
-                  {lastRecognizedShape === 'rectangle' && '⬜ Clean Rectangle Created!'}
-                  {lastRecognizedShape === 'circle' && '⭕ Perfect Circle Created!'}
+            <div className="absolute top-20 right-4 bg-green-500/90 backdrop-blur-md text-white px-4 py-2 rounded-xl shadow-2xl border border-green-400/30 animate-in slide-in-from-right duration-300 z-30">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <span className="text-xs font-medium tracking-wide">
+                  {lastRecognizedShape === 'line' && '📏 Perfect Line!'}
+                  {lastRecognizedShape === 'arrow' && '➡️ Smart Arrow!'}
+                  {lastRecognizedShape === 'rectangle' && '⬜ Clean Rectangle!'}
+                  {lastRecognizedShape === 'circle' && '⭕ Perfect Circle!'}
                 </span>
               </div>
             </div>
           )}
 
-          {/* Enhanced Top Navigation */}
-          <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent p-4 z-20">
-            <div className="flex justify-between items-center">
-              {/* Clear button - left side */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearDrawings}
-                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition-all duration-200 h-10 px-4"
-              >
-                <Undo className="w-4 h-4 mr-2" />
-                Clear
-              </Button>
+          {/* Snapchat-style Top Navigation */}
+          <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-30">
+            {/* Close button - Snapchat style */}
+            <button
+              onClick={onClose}
+              className="w-10 h-10 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 transition-all duration-200"
+            >
+              <X className="w-5 h-5 text-white" />
+            </button>
 
-              {/* Center title */}
-              <div className="text-white text-sm font-medium tracking-wide opacity-90">
-                Image Editor
-              </div>
-              
-              {/* Right side buttons */}
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={onClose}
-                  className="bg-red-500/20 hover:bg-red-500/40 text-white border border-red-400/30 backdrop-blur-md transition-all duration-200 h-10 px-3"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSave}
-                  className="bg-blue-600/90 hover:bg-blue-500 text-white border border-blue-400/40 backdrop-blur-md shadow-lg transition-all duration-200 h-10 px-4 font-medium"
-                >
-                  <Save className="w-4 h-4 mr-2" />
-                  Save
-                </Button>
-              </div>
-            </div>
+            {/* Save button - Snapchat style */}
+            <button
+              onClick={handleSave}
+              className="bg-white/90 hover:bg-white text-black px-6 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg"
+            >
+              Save
+            </button>
           </div>
         </div>
       </DialogContent>

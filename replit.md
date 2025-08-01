@@ -1,0 +1,75 @@
+# Feedback Management System
+
+## Overview
+
+A full-stack web application for collecting and managing user feedback. Built with React frontend and Express backend, featuring a modern UI with shadcn/ui components. The system allows users to submit categorized feedback (ideas, confusion, issues) through a clean form interface, while administrators can view submissions and statistics through a dedicated dashboard.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Styling**: Tailwind CSS with shadcn/ui component library
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack Query for server state management
+- **Forms**: React Hook Form with Zod validation
+- **Build Tool**: Vite for development and production builds
+
+### Backend Architecture
+- **Runtime**: Node.js with Express framework
+- **Language**: TypeScript with ES modules
+- **Database ORM**: Drizzle ORM with PostgreSQL dialect
+- **Validation**: Zod schemas for data validation
+- **Storage**: Dual storage system - in-memory for development and PostgreSQL for production
+- **Session Management**: Built-in session handling with connect-pg-simple
+
+### Data Layer
+- **Database**: PostgreSQL with Neon serverless integration
+- **Schema**: Centralized schema definitions in shared directory
+- **Migrations**: Drizzle Kit for database migrations
+- **Models**: Feedback table with categories (ideas, confusion, issues), messages, optional location, and timestamps
+
+### API Design
+- **REST Endpoints**: 
+  - GET `/api/feedback` - Retrieve all feedback with optional category filtering
+  - GET `/api/feedback/stats` - Get aggregated statistics
+  - POST `/api/feedback` - Submit new feedback
+- **Error Handling**: Centralized error middleware with structured error responses
+- **Validation**: Request validation using Zod schemas before database operations
+
+### Development Setup
+- **Hot Reload**: Vite dev server with HMR for frontend
+- **TypeScript**: Strict type checking across frontend, backend, and shared code
+- **Path Aliases**: Configured for clean imports (@/, @shared/, @assets/)
+- **Environment**: Development/production environment detection
+
+## External Dependencies
+
+### Database & Infrastructure
+- **Neon Database**: Serverless PostgreSQL hosting
+- **Drizzle ORM**: Type-safe database operations with PostgreSQL adapter
+
+### UI & Styling
+- **Radix UI**: Headless component primitives for accessibility
+- **Tailwind CSS**: Utility-first CSS framework
+- **Lucide React**: Icon library
+- **shadcn/ui**: Pre-built component system
+
+### Development Tools
+- **Vite**: Build tool and dev server
+- **TypeScript**: Type safety and development experience
+- **ESBuild**: Production bundling for backend
+- **PostCSS**: CSS processing pipeline
+
+### Form & Data Management
+- **React Hook Form**: Form state management
+- **Zod**: Runtime type validation
+- **TanStack Query**: Server state synchronization
+- **date-fns**: Date manipulation utilities
+
+### Replit Integration
+- **Replit Plugins**: Cartographer for development mapping and runtime error overlay
+- **Development Banner**: Replit branding for external access

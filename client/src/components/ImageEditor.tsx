@@ -166,28 +166,101 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     setupCanvas();
   }, [setupCanvas]);
 
+  const redrawAllPaths = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Redraw all stored drawing paths
+    drawings.forEach((path) => {
+      if (path.points.length < 2) return;
+
+      ctx.strokeStyle = path.color;
+      ctx.lineWidth = path.strokeWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalCompositeOperation = 'source-over';
+
+      ctx.beginPath();
+      for (let i = 0; i < path.points.length; i += 2) {
+        const x = path.points[i];
+        const y = path.points[i + 1];
+        if (i === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    });
+  }, [drawings]);
+
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    canvas.toBlob((blob) => {
-      if (blob) {
-        onSave(blob);
-        onClose();
-      }
-    }, 'image/jpeg', 0.9);
-  }, [onSave, onClose]);
+    // First redraw the base image and all drawings
+    setupCanvas();
+    redrawAllPaths();
+
+    // Small delay to ensure rendering is complete
+    setTimeout(() => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          onSave(blob);
+          onClose();
+        }
+      }, 'image/jpeg', 0.9);
+    }, 100);
+  }, [onSave, onClose, setupCanvas, redrawAllPaths]);
+
+  const setupCanvasWithDrawings = useCallback(() => {
+    setupCanvas();
+    // Redraw all existing paths after a short delay
+    setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Redraw all stored drawing paths
+      drawings.forEach((path) => {
+        if (path.points.length < 2) return;
+
+        ctx.strokeStyle = path.color;
+        ctx.lineWidth = path.strokeWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalCompositeOperation = 'source-over';
+
+        ctx.beginPath();
+        for (let i = 0; i < path.points.length; i += 2) {
+          const x = path.points[i];
+          const y = path.points[i + 1];
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      });
+    }, 50);
+  }, [setupCanvas, drawings]);
 
   const handleImageLoad = useCallback(() => {
-    setupCanvas();
-  }, [setupCanvas]);
+    setupCanvasWithDrawings();
+  }, [setupCanvasWithDrawings]);
 
   // Handle window resize for mobile orientation changes
   const handleResize = useCallback(() => {
     if (isOpen) {
-      setupCanvas();
+      setupCanvasWithDrawings();
     }
-  }, [isOpen, setupCanvas]);
+  }, [isOpen, setupCanvasWithDrawings]);
 
   // Set up resize listener
   React.useEffect(() => {

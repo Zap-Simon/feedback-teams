@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ClipboardList, MessageSquare, Settings, Send, CheckCircle, Camera } from "lucide-react";
+import { ClipboardList, MessageSquare, Settings, Send, CheckCircle, Camera, Shield, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -129,20 +129,21 @@ export default function FeedbackForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Mobile Navigation Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      {/* Modern Navigation Header */}
+      <header className="field-header sticky top-0 z-50 text-white">
         <div className="flex items-center justify-between p-3 sm:p-4">
-          <div className="flex items-center space-x-2 flex-1 min-w-0">
-            <ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
-            <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">AroFlo Field Feedback</h1>
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
+            <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+              <ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-white flex-shrink-0" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-white truncate">AroFlo Field Feedback</h1>
+              <p className="text-xs text-blue-100 hidden sm:block">Share your field experience</p>
+            </div>
           </div>
-          <div className="flex space-x-1 sm:space-x-2 flex-shrink-0">
-            <Button size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 hidden sm:flex">
-              <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-              Submit
-            </Button>
-            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3" asChild>
+          <div className="flex space-x-2 flex-shrink-0">
+            <Button variant="secondary" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 bg-white/20 hover:bg-white/30 text-white border-white/30" asChild>
               <Link href="/admin">
                 <Settings className="w-3 h-3 sm:w-4 sm:h-4 mr-0 sm:mr-1" />
                 <span className="hidden sm:inline">Admin</span>
@@ -152,121 +153,200 @@ export default function FeedbackForm() {
         </div>
       </header>
 
-      <div className="max-w-md mx-auto p-4 space-y-6">
+      <div className="max-w-md mx-auto p-4 space-y-8">
         {!isSubmitted ? (
           <>
-            {/* Welcome Message */}
-            <div className="text-center space-y-2 mt-6">
-              <h2 className="text-2xl font-semibold text-gray-900">Share Your Field Feedback</h2>
-              <p className="text-gray-600">Help us improve AroFlo by sharing your ideas, questions, or issues from the field. Anonymous and secure.</p>
+            {/* Hero Section */}
+            <div className="text-center space-y-4 mt-8">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-3xl shadow-xl floating-card">
+                <MessageSquare className="w-10 h-10 text-primary" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold gradient-text">Share Your Experience</h2>
+                <p className="text-gray-600 text-lg">Help us improve AroFlo for glaziers like you</p>
+                <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
+                  <Shield className="w-4 h-4" />
+                  <span>Anonymous & Secure</span>
+                </div>
+              </div>
             </div>
 
             {/* Feedback Form */}
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                {/* Category Selection */}
-                <FormField
-                  control={form.control}
-                  name="category"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>What type of feedback is this?</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choose a category..." />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="ideas">💡 Ideas & Suggestions</SelectItem>
-                          <SelectItem value="confusion">❓ Questions & Confusion</SelectItem>
-                          <SelectItem value="issues">⚠️ Issues & Problems</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <Card className="field-card">
+              <CardContent className="p-6">
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    {/* Category Selection */}
+                    <FormField
+                      control={form.control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-base font-semibold text-gray-800 flex items-center space-x-2">
+                            <Sparkles className="w-4 h-4 text-primary" />
+                            <span>What's on your mind?</span>
+                          </FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="h-12 text-base border-2 hover:border-primary/50 focus:border-primary transition-colors">
+                                <SelectValue placeholder="Choose a category..." />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="ideas" className="text-base py-3">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                  <span>💡 Ideas & Suggestions</span>
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="confusion" className="text-base py-3">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                                  <span>❓ Questions & Confusion</span>
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="issues" className="text-base py-3">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                  <span>⚠️ Issues & Problems</span>
+                                </div>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                {/* Feedback Text */}
-                <FormField
-                  control={form.control}
-                  name="message"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Your feedback</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Tell us what's on your mind. Be as detailed as you'd like..."
-                          className="min-h-[120px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <p className="text-xs text-gray-500">Your feedback is completely anonymous</p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    {/* Feedback Text */}
+                    <FormField
+                      control={form.control}
+                      name="message"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-base font-semibold text-gray-800 flex items-center space-x-2">
+                            <MessageSquare className="w-4 h-4 text-primary" />
+                            <span>Tell us more</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Share your thoughts, ideas, or issues. Be as detailed as you'd like - every bit helps us improve AroFlo for field workers like you."
+                              className="min-h-[120px] text-base border-2 hover:border-primary/50 focus:border-primary transition-colors resize-none"
+                              {...field}
+                            />
+                          </FormControl>
+                          <div className="flex items-center space-x-2 text-xs text-gray-500">
+                            <Shield className="w-3 h-3" />
+                            <span>Your feedback is completely anonymous</span>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                {/* Screenshot Upload (Optional) */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Add Screenshot (optional)
-                  </label>
-                  <ObjectUploader
-                    onGetUploadParameters={handleGetUploadParameters}
-                    onComplete={handleUploadComplete}
-                    buttonClassName="w-full border border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100"
-                  >
-                    <div className="flex items-center justify-center space-x-2 py-6">
-                      <Camera className="w-5 h-5 text-gray-500" />
-                      <span className="text-gray-600">
-                        {screenshotUrl ? "Screenshot Added ✓" : "Tap to Add Screenshot"}
-                      </span>
+                    {/* Screenshot Upload (Optional) */}
+                    <div className="space-y-3">
+                      <label className="text-base font-semibold text-gray-800 flex items-center space-x-2">
+                        <Camera className="w-4 h-4 text-primary" />
+                        <span>Add a screenshot (optional)</span>
+                      </label>
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB limit
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleUploadComplete}
+                        buttonClassName="w-full border-2 border-dashed border-primary/30 hover:border-primary/50 bg-primary/5 hover:bg-primary/10 transition-all duration-200 rounded-xl"
+                      >
+                        <div className="flex flex-col items-center justify-center space-y-3 py-8">
+                          <div className="p-3 bg-primary/10 rounded-full">
+                            <Camera className="w-8 h-8 text-primary" />
+                          </div>
+                          <div className="text-center space-y-1">
+                            <span className="text-base font-medium text-gray-700">
+                              {screenshotUrl ? "Screenshot Added ✓" : "Tap to Add Photo"}
+                            </span>
+                            <p className="text-sm text-gray-500">
+                              JPG, PNG, WEBP • Max 5MB
+                            </p>
+                          </div>
+                        </div>
+                      </ObjectUploader>
+                      {screenshotUrl && (
+                        <div className="relative">
+                          <img 
+                            src={screenshotUrl} 
+                            alt="Uploaded screenshot" 
+                            className="w-full max-w-sm h-40 object-cover rounded-xl border-2 border-primary/20 shadow-sm"
+                          />
+                          <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                            ✓ Uploaded
+                          </div>
+                        </div>
+                      )}
+                      <p className="text-sm text-gray-600 leading-relaxed">
+                        📸 A picture is worth a thousand words! Upload a screenshot to help us understand your feedback better.
+                      </p>
                     </div>
-                  </ObjectUploader>
-                  {screenshotUrl && (
-                    <div className="mt-2">
-                      <img 
-                        src={screenshotUrl} 
-                        alt="Uploaded screenshot" 
-                        className="w-full max-w-xs h-32 object-cover rounded border"
-                      />
-                    </div>
-                  )}
-                  <p className="text-xs text-gray-500">Upload a screenshot to help explain your feedback</p>
-                </div>
 
-                {/* Submit Button */}
-                <Button
-                  type="submit"
-                  className="w-full h-12 text-base"
-                  disabled={submitFeedback.isPending}
-                >
-                  {submitFeedback.isPending ? (
-                    "Submitting..."
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4 mr-2" />
-                      Submit Feedback
-                    </>
-                  )}
-                </Button>
-              </form>
-            </Form>
+                    {/* Submit Button */}
+                    <Button
+                      type="submit"
+                      className="modern-button w-full h-14 text-base font-semibold text-white shadow-lg"
+                      disabled={submitFeedback.isPending}
+                    >
+                      {submitFeedback.isPending ? (
+                        <div className="flex items-center space-x-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                          <span>Submitting...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <Send className="w-5 h-5 mr-2" />
+                          Submit Feedback
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
           </>
         ) : (
           /* Success Message */
-          <Card className="bg-green-50 border-green-200">
-            <CardContent className="pt-6 text-center">
-              <CheckCircle className="w-6 h-6 text-green-600 mx-auto mb-2" />
-              <h3 className="font-medium text-green-800">Feedback Submitted!</h3>
-              <p className="text-sm text-green-600 mt-1">Thank you for helping us improve. Your feedback has been received.</p>
-              <Button variant="outline" className="mt-3" onClick={handleSubmitAnother}>
-                Submit Another
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="text-center space-y-6">
+            <div className="space-y-4">
+              <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-xl">
+                <CheckCircle className="w-12 h-12 text-white animate-in zoom-in duration-500" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold text-gray-900">Thank You!</h2>
+                <p className="text-lg text-gray-600">Your feedback has been received</p>
+                <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
+                  <Shield className="w-4 h-4" />
+                  <span>Securely submitted and anonymous</span>
+                </div>
+              </div>
+            </div>
+            
+            <Card className="field-card border-green-200 bg-gradient-to-br from-green-50 to-emerald-50">
+              <CardContent className="p-6 text-center space-y-4">
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold text-green-800">Your Voice Matters</h3>
+                  <p className="text-green-700">
+                    We'll use your feedback to make AroFlo even better for glaziers in the field. 
+                    Every suggestion helps us build the tools you need.
+                  </p>
+                </div>
+                <Button 
+                  onClick={handleSubmitAnother}
+                  className="modern-button px-8 py-3 text-base font-semibold"
+                >
+                  <MessageSquare className="w-5 h-5 mr-2" />
+                  Share More Feedback
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
     </div>

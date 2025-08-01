@@ -5,6 +5,7 @@ import { DashboardModal } from "@uppy/react";
 import "@uppy/core/dist/style.min.css";
 import "@uppy/dashboard/dist/style.min.css";
 import AwsS3 from "@uppy/aws-s3";
+import Compressor from "@uppy/compressor";
 import type { UploadResult } from "@uppy/core";
 import { Button } from "@/components/ui/button";
 
@@ -64,10 +65,16 @@ export function ObjectUploader({
       restrictions: {
         maxNumberOfFiles,
         maxFileSize,
-        allowedFileTypes: ['image/*'],
+        allowedFileTypes: ['.jpg', '.jpeg', '.png', '.webp', '.heic'],
+        minFileSize: 1024, // Minimum 1KB
       },
       autoProceed: false,
     })
+      .use(Compressor, {
+        quality: 0.8,
+        limit: 3,
+        mimeType: 'image/jpeg',
+      })
       .use(AwsS3, {
         shouldUseMultipart: false,
         getUploadParameters: onGetUploadParameters,
@@ -75,6 +82,9 @@ export function ObjectUploader({
       .on("complete", (result) => {
         onComplete?.(result);
         setShowModal(false);
+      })
+      .on("restriction-failed", (file, error) => {
+        console.warn("File restriction failed:", error.message);
       })
   );
 

@@ -98,7 +98,7 @@ export default function AdminDashboard() {
             <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">AroFlo Admin Dashboard</h1>
           </div>
           <div className="flex space-x-1 sm:space-x-2 flex-shrink-0">
-            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3" asChild>
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" asChild>
               <Link href="/">
                 <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 mr-0 sm:mr-1" />
                 <span className="hidden sm:inline">Submit</span>

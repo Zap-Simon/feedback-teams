@@ -8,6 +8,10 @@ interface DrawingPath {
   points: number[];
   color: string;
   strokeWidth: number;
+  shape?: 'line' | 'arrow' | 'rectangle' | 'circle' | 'freehand';
+  startPoint?: { x: number; y: number };
+  endPoint?: { x: number; y: number };
+  bounds?: { x: number; y: number; width: number; height: number };
 }
 
 interface ImageEditorProps {
@@ -21,8 +25,121 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [drawings, setDrawings] = useState<DrawingPath[]>([]);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
+  const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+
+  // Shape recognition functions
+  const analyzeShape = useCallback((points: number[]): DrawingPath['shape'] => {
+    if (points.length < 4) return 'freehand';
+    
+    const startX = points[0];
+    const startY = points[1];
+    const endX = points[points.length - 2];
+    const endY = points[points.length - 1];
+    
+    // Calculate total distance and straight-line distance
+    const straightDistance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+    let pathDistance = 0;
+    for (let i = 2; i < points.length; i += 2) {
+      const dx = points[i] - points[i - 2];
+      const dy = points[i + 1] - points[i - 1];
+      pathDistance += Math.sqrt(dx * dx + dy * dy);
+    }
+    
+    const straightness = straightDistance / pathDistance;
+    
+    // If it's mostly straight (> 0.85), check for arrow or line
+    if (straightness > 0.85 && straightDistance > 30) {
+      // Check if it ends with a sharp angle (potential arrow)
+      if (points.length > 8) {
+        const lastSegments = points.slice(-12); // Last 6 points
+        if (lastSegments.length >= 8) {
+          // Check for direction change at the end
+          const angle1 = Math.atan2(lastSegments[3] - lastSegments[1], lastSegments[2] - lastSegments[0]);
+          const angle2 = Math.atan2(lastSegments[7] - lastSegments[5], lastSegments[6] - lastSegments[4]);
+          const angleDiff = Math.abs(angle1 - angle2);
+          
+          if (angleDiff > 0.5 && angleDiff < Math.PI - 0.5) {
+            return 'arrow';
+          }
+        }
+      }
+      return 'line';
+    }
+    
+    // Check for rectangle (closed shape with 4 corners)
+    if (isClosedShape(points) && hasRoughly4Corners(points)) {
+      return 'rectangle';
+    }
+    
+    // Check for circle (closed, roughly circular)
+    if (isClosedShape(points) && isRoughlyCircular(points)) {
+      return 'circle';
+    }
+    
+    return 'freehand';
+  }, []);
+
+  const isClosedShape = (points: number[]): boolean => {
+    if (points.length < 8) return false;
+    const startX = points[0];
+    const startY = points[1];
+    const endX = points[points.length - 2];
+    const endY = points[points.length - 1];
+    const distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+    return distance < 20; // Close to starting point
+  };
+
+  const hasRoughly4Corners = (points: number[]): boolean => {
+    // Simplified corner detection - count significant direction changes
+    let corners = 0;
+    const threshold = 0.7; // Radians
+    
+    for (let i = 4; i < points.length - 4; i += 2) {
+      const angle1 = Math.atan2(points[i + 1] - points[i - 1], points[i] - points[i - 2]);
+      const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
+      const angleDiff = Math.abs(angle1 - angle2);
+      
+      if (angleDiff > threshold && angleDiff < Math.PI - threshold) {
+        corners++;
+      }
+    }
+    
+    return corners >= 3 && corners <= 5; // Roughly 4 corners
+  };
+
+  const isRoughlyCircular = (points: number[]): boolean => {
+    if (points.length < 16) return false;
+    
+    // Calculate center
+    let centerX = 0, centerY = 0;
+    for (let i = 0; i < points.length; i += 2) {
+      centerX += points[i];
+      centerY += points[i + 1];
+    }
+    centerX /= points.length / 2;
+    centerY /= points.length / 2;
+    
+    // Calculate average radius and check variance
+    let totalRadius = 0;
+    for (let i = 0; i < points.length; i += 2) {
+      const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
+      totalRadius += radius;
+    }
+    const avgRadius = totalRadius / (points.length / 2);
+    
+    // Check how consistent the radius is
+    let variance = 0;
+    for (let i = 0; i < points.length; i += 2) {
+      const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
+      variance += Math.pow(radius - avgRadius, 2);
+    }
+    variance /= points.length / 2;
+    
+    const consistency = 1 - (Math.sqrt(variance) / avgRadius);
+    return consistency > 0.7 && avgRadius > 15; // Reasonably circular and not too small
+  };
 
   const colors = [
     "#ef4444", // Red
@@ -157,9 +274,155 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     });
   }, [isDrawing]);
 
-  const stopDrawing = useCallback(() => {
-    setIsDrawing(false);
+  const drawSmartShape = useCallback((ctx: CanvasRenderingContext2D, path: DrawingPath) => {
+    ctx.strokeStyle = path.color;
+    ctx.lineWidth = path.strokeWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'source-over';
+
+    const startX = path.points[0];
+    const startY = path.points[1];
+    const endX = path.points[path.points.length - 2];
+    const endY = path.points[path.points.length - 1];
+
+    switch (path.shape) {
+      case 'line':
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        break;
+
+      case 'arrow':
+        // Draw main line
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        
+        // Draw arrowhead
+        const angle = Math.atan2(endY - startY, endX - startX);
+        const arrowLength = 20;
+        const arrowAngle = Math.PI / 6;
+        
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(
+          endX - arrowLength * Math.cos(angle - arrowAngle),
+          endY - arrowLength * Math.sin(angle - arrowAngle)
+        );
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(
+          endX - arrowLength * Math.cos(angle + arrowAngle),
+          endY - arrowLength * Math.sin(angle + arrowAngle)
+        );
+        ctx.stroke();
+        break;
+
+      case 'rectangle':
+        const minX = Math.min(...path.points.filter((_, i) => i % 2 === 0));
+        const maxX = Math.max(...path.points.filter((_, i) => i % 2 === 0));
+        const minY = Math.min(...path.points.filter((_, i) => i % 2 === 1));
+        const maxY = Math.max(...path.points.filter((_, i) => i % 2 === 1));
+        
+        ctx.beginPath();
+        ctx.rect(minX, minY, maxX - minX, maxY - minY);
+        ctx.stroke();
+        break;
+
+      case 'circle':
+        // Calculate center and radius
+        let centerX = 0, centerY = 0;
+        for (let i = 0; i < path.points.length; i += 2) {
+          centerX += path.points[i];
+          centerY += path.points[i + 1];
+        }
+        centerX /= path.points.length / 2;
+        centerY /= path.points.length / 2;
+        
+        let totalRadius = 0;
+        for (let i = 0; i < path.points.length; i += 2) {
+          const radius = Math.sqrt(Math.pow(path.points[i] - centerX, 2) + Math.pow(path.points[i + 1] - centerY, 2));
+          totalRadius += radius;
+        }
+        const avgRadius = totalRadius / (path.points.length / 2);
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, avgRadius, 0, 2 * Math.PI);
+        ctx.stroke();
+        break;
+
+      default: // freehand
+        if (path.points.length < 2) return;
+        ctx.beginPath();
+        for (let i = 0; i < path.points.length; i += 2) {
+          const x = path.points[i];
+          const y = path.points[i + 1];
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+        break;
+    }
   }, []);
+
+  const stopDrawing = useCallback(() => {
+    if (!isDrawing) return;
+    
+    setIsDrawing(false);
+    
+    // Analyze and optimize the last drawn path
+    setDrawings(prev => {
+      const newDrawings = [...prev];
+      const lastDrawing = newDrawings[newDrawings.length - 1];
+      
+      if (lastDrawing && lastDrawing.points.length > 4) {
+        // Analyze the shape
+        const recognizedShape = analyzeShape(lastDrawing.points);
+        lastDrawing.shape = recognizedShape;
+        
+        // Store helpful metadata for smart shapes
+        if (recognizedShape !== 'freehand') {
+          const startX = lastDrawing.points[0];
+          const startY = lastDrawing.points[1];
+          const endX = lastDrawing.points[lastDrawing.points.length - 2];
+          const endY = lastDrawing.points[lastDrawing.points.length - 1];
+          
+          lastDrawing.startPoint = { x: startX, y: startY };
+          lastDrawing.endPoint = { x: endX, y: endY };
+          
+          if (recognizedShape === 'rectangle') {
+            const minX = Math.min(...lastDrawing.points.filter((_, i) => i % 2 === 0));
+            const maxX = Math.max(...lastDrawing.points.filter((_, i) => i % 2 === 0));
+            const minY = Math.min(...lastDrawing.points.filter((_, i) => i % 2 === 1));
+            const maxY = Math.max(...lastDrawing.points.filter((_, i) => i % 2 === 1));
+            lastDrawing.bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+          }
+          
+          // Show shape recognition feedback
+          setLastRecognizedShape(recognizedShape);
+          setTimeout(() => setLastRecognizedShape(null), 2000);
+          
+          // Redraw the canvas with the smart shape
+          setTimeout(() => {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            
+            // Clear and redraw everything
+            setupCanvasWithDrawings();
+          }, 10);
+        }
+      }
+      
+      return newDrawings;
+    });
+  }, [isDrawing, analyzeShape, setupCanvasWithDrawings]);
 
   const clearDrawings = useCallback(() => {
     setDrawings([]);
@@ -173,29 +436,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Redraw all stored drawing paths
+    // Redraw all stored drawing paths using smart shapes
     drawings.forEach((path) => {
       if (path.points.length < 2) return;
-
-      ctx.strokeStyle = path.color;
-      ctx.lineWidth = path.strokeWidth;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.globalCompositeOperation = 'source-over';
-
-      ctx.beginPath();
-      for (let i = 0; i < path.points.length; i += 2) {
-        const x = path.points[i];
-        const y = path.points[i + 1];
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-      }
-      ctx.stroke();
+      drawSmartShape(ctx, path);
     });
-  }, [drawings]);
+  }, [drawings, drawSmartShape]);
 
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
@@ -322,6 +568,21 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               ))}
             </div>
           </div>
+
+          {/* Shape Recognition Feedback */}
+          {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
+            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-primary text-white px-4 py-2 rounded-full shadow-lg animate-pulse">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+                <span className="text-sm font-medium">
+                  {lastRecognizedShape === 'line' && '📏 Straight line detected!'}
+                  {lastRecognizedShape === 'arrow' && '➡️ Arrow detected!'}
+                  {lastRecognizedShape === 'rectangle' && '⬜ Rectangle detected!'}
+                  {lastRecognizedShape === 'circle' && '⭕ Circle detected!'}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Simplified Top Navigation - Compact */}
           <div className="absolute top-4 left-2 right-2 flex justify-between items-center pt-4">

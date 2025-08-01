@@ -534,69 +534,90 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             style={{ background: 'black' }}
           />
 
-          {/* Floating Toolbar - Bottom */}
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-2 shadow-lg">
-            <div className="flex items-center gap-3">
+          {/* Enhanced Floating Toolbar - Bottom */}
+          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-md rounded-2xl px-4 py-3 shadow-2xl border border-white/10">
+            <div className="flex items-center gap-4">
+              {/* Drawing Tool Indicator */}
+              <div className="text-white/70 text-xs font-medium tracking-wide">
+                DRAW
+              </div>
+              
               {/* Color Palette */}
-              {colors.map((color) => (
-                <button
-                  key={color}
-                  onClick={() => setCurrentColor(color)}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    currentColor === color 
-                      ? 'border-white scale-110 shadow-lg' 
-                      : 'border-gray-300 hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
+              <div className="flex items-center gap-2">
+                {colors.map((color) => (
+                  <button
+                    key={color}
+                    onClick={() => setCurrentColor(color)}
+                    className={`w-9 h-9 rounded-full border-2 transition-all duration-200 ${
+                      currentColor === color 
+                        ? 'border-white scale-110 shadow-xl ring-2 ring-white/30' 
+                        : 'border-white/30 hover:scale-105 hover:border-white/50'
+                    }`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+              
+              {/* Smart shapes indicator */}
+              <div className="text-white/50 text-xs font-medium border-l border-white/20 pl-4">
+                AI SHAPES
+              </div>
             </div>
           </div>
 
-          {/* Shape Recognition Feedback */}
+          {/* Enhanced Shape Recognition Feedback */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-primary text-white px-4 py-2 rounded-full shadow-lg animate-pulse">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-                <span className="text-sm font-medium">
-                  {lastRecognizedShape === 'line' && '📏 Straight line detected!'}
-                  {lastRecognizedShape === 'arrow' && '➡️ Arrow detected!'}
-                  {lastRecognizedShape === 'rectangle' && '⬜ Rectangle detected!'}
-                  {lastRecognizedShape === 'circle' && '⭕ Circle detected!'}
+            <div className="absolute top-1/3 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-green-500/90 backdrop-blur-md text-white px-6 py-3 rounded-2xl shadow-2xl border border-green-400/30 animate-bounce">
+              <div className="flex items-center space-x-3">
+                <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold tracking-wide">
+                  {lastRecognizedShape === 'line' && '📏 Perfect Line Created!'}
+                  {lastRecognizedShape === 'arrow' && '➡️ Smart Arrow Created!'}
+                  {lastRecognizedShape === 'rectangle' && '⬜ Clean Rectangle Created!'}
+                  {lastRecognizedShape === 'circle' && '⭕ Perfect Circle Created!'}
                 </span>
               </div>
             </div>
           )}
 
-          {/* Simplified Top Navigation - Compact */}
-          <div className="absolute top-4 left-2 right-2 flex justify-between items-center pt-4">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={clearDrawings}
-              className="bg-white/90 backdrop-blur-sm hover:bg-white/95 h-10 px-4"
-            >
-              <Undo className="w-4 h-4 mr-1" />
-              Clear
-            </Button>
-            
-            <div className="flex gap-2">
+          {/* Enhanced Top Navigation */}
+          <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent p-4 z-20">
+            <div className="flex justify-between items-center">
+              {/* Clear button - left side */}
               <Button
-                variant="outline" 
+                variant="ghost"
                 size="sm"
-                onClick={onClose}
-                className="bg-white/90 backdrop-blur-sm hover:bg-white/95 h-10 px-4"
+                onClick={clearDrawings}
+                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition-all duration-200 h-10 px-4"
               >
-                <X className="w-4 h-4" />
+                <Undo className="w-4 h-4 mr-2" />
+                Clear
               </Button>
-              <Button
-                size="sm"
-                onClick={handleSave}
-                className="bg-primary hover:bg-primary/90 h-10 px-4"
-              >
-                <Save className="w-4 h-4 mr-1" />
-                Save
-              </Button>
+
+              {/* Center title */}
+              <div className="text-white text-sm font-medium tracking-wide opacity-90">
+                Image Editor
+              </div>
+              
+              {/* Right side buttons */}
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onClose}
+                  className="bg-red-500/20 hover:bg-red-500/40 text-white border border-red-400/30 backdrop-blur-md transition-all duration-200 h-10 px-3"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleSave}
+                  className="bg-blue-600/90 hover:bg-blue-500 text-white border border-blue-400/40 backdrop-blur-md shadow-lg transition-all duration-200 h-10 px-4 font-medium"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Save
+                </Button>
+              </div>
             </div>
           </div>
         </div>

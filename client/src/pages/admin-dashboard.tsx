@@ -75,7 +75,7 @@ export default function AdminDashboard() {
         format(new Date(item.submittedAt), "yyyy-MM-dd HH:mm:ss"),
         item.category,
         `"${item.message.replace(/"/g, '""')}"`,
-        item.screenshotUrl || "No screenshot"
+        (item.screenshotUrls && item.screenshotUrls.length > 0) ? item.screenshotUrls.join('; ') : "No screenshots"
       ])
     ].map(row => row.join(",")).join("\n");
 
@@ -262,15 +262,28 @@ export default function AdminDashboard() {
                     <div className="space-y-3">
                       <p className="text-gray-900 text-sm sm:text-base leading-relaxed">{item.message}</p>
                       
-                      {item.screenshotUrl && (
+                      {item.screenshotUrls && item.screenshotUrls.length > 0 && (
                         <div className="bg-gray-50 rounded-lg p-3">
-                          <p className="text-xs text-gray-600 mb-2">Attached Screenshot:</p>
-                          <img 
-                            src={item.screenshotUrl} 
-                            alt="Feedback screenshot" 
-                            className="w-full max-w-sm h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow"
-                            onClick={() => window.open(item.screenshotUrl, '_blank')}
-                          />
+                          <p className="text-xs text-gray-600 mb-2">
+                            Attached Screenshot{item.screenshotUrls.length > 1 ? 's' : ''}:
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {item.screenshotUrls.map((url, index) => (
+                              <div key={index} className="group relative">
+                                <img 
+                                  src={url} 
+                                  alt={`Feedback screenshot ${index + 1}`} 
+                                  className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
+                                  onClick={() => window.open(url, '_blank')}
+                                />
+                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
+                                  <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                    Click to view full size
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>

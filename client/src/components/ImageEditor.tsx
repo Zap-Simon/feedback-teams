@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Undo, Save, Palette } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface DrawingPath {
@@ -27,6 +27,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [currentColor, setCurrentColor] = useState("#ef4444");
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [smartMode, setSmartMode] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -50,18 +51,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     const straightness = straightDistance / pathDistance;
     
-    // If it's mostly straight (> 0.85), check for arrow or line
-    if (straightness > 0.85 && straightDistance > 30) {
-      // Check if it ends with a sharp angle (potential arrow)
-      if (points.length > 8) {
-        const lastSegments = points.slice(-12); // Last 6 points
-        if (lastSegments.length >= 8) {
-          // Check for direction change at the end
-          const angle1 = Math.atan2(lastSegments[3] - lastSegments[1], lastSegments[2] - lastSegments[0]);
-          const angle2 = Math.atan2(lastSegments[7] - lastSegments[5], lastSegments[6] - lastSegments[4]);
-          const angleDiff = Math.abs(angle1 - angle2);
+    // If it's mostly straight (> 0.90), check for arrow or line - higher threshold to reduce false arrows
+    if (straightness > 0.90 && straightDistance > 40) {
+      // Only detect arrow if there's a very clear hook pattern at the end
+      if (points.length > 12) {
+        const lastSegments = points.slice(-16); // More points for better detection
+        if (lastSegments.length >= 12) {
+          // Check for sharp direction change at the very end (arrow hook)
+          const midAngle = Math.atan2(lastSegments[7] - lastSegments[1], lastSegments[6] - lastSegments[0]);
+          const endAngle = Math.atan2(lastSegments[lastSegments.length-1] - lastSegments[lastSegments.length-5], lastSegments[lastSegments.length-2] - lastSegments[lastSegments.length-6]);
+          const angleDiff = Math.abs(midAngle - endAngle);
           
-          if (angleDiff > 0.5 && angleDiff < Math.PI - 0.5) {
+          // Much stricter criteria for arrow detection
+          if (angleDiff > 1.0 && angleDiff < Math.PI - 1.0) {
             return 'arrow';
           }
         }
@@ -123,48 +125,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     return connections;
   }, []);
 
-  const snapLineToConnections = useCallback((line: DrawingPath, connections: any[]) => {
-    const snappedLine = { ...line };
-    
-    if (connections.length > 0) {
-      // Snap start point to nearest connection
-      const startX = line.points[0];
-      const startY = line.points[1];
-      const endX = line.points[line.points.length - 2];
-      const endY = line.points[line.points.length - 1];
-      
-      let nearestStartConnection = null;
-      let nearestEndConnection = null;
-      let minStartDistance = Infinity;
-      let minEndDistance = Infinity;
-      
-      connections.forEach(conn => {
-        const startDist = Math.sqrt(Math.pow(startX - conn.point.x, 2) + Math.pow(startY - conn.point.y, 2));
-        const endDist = Math.sqrt(Math.pow(endX - conn.point.x, 2) + Math.pow(endY - conn.point.y, 2));
-        
-        if (startDist < minStartDistance) {
-          minStartDistance = startDist;
-          nearestStartConnection = conn;
-        }
-        if (endDist < minEndDistance) {
-          minEndDistance = endDist;
-          nearestEndConnection = conn;
-        }
-      });
-      
-      // Snap to connections
-      if (nearestStartConnection && minStartDistance < 25) {
-        snappedLine.points[0] = nearestStartConnection.point.x;
-        snappedLine.points[1] = nearestStartConnection.point.y;
-      }
-      if (nearestEndConnection && minEndDistance < 25) {
-        snappedLine.points[snappedLine.points.length - 2] = nearestEndConnection.point.x;
-        snappedLine.points[snappedLine.points.length - 1] = nearestEndConnection.point.y;
-      }
-    }
-    
-    return snappedLine;
-  }, []);
+
 
   const isClosedShape = (points: number[]): boolean => {
     if (points.length < 8) return false;
@@ -502,6 +463,51 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             lastDrawing.bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
           }
           
+          // Check for line connections if Smart mode is enabled
+          if (smartMode && recognizedShape === 'line') {
+            // Find existing line endpoints to potentially connect to
+            const snapThreshold = 25;
+            const startX = lastDrawing.points[0];
+            const startY = lastDrawing.points[1];
+            const endX = lastDrawing.points[lastDrawing.points.length - 2];
+            const endY = lastDrawing.points[lastDrawing.points.length - 1];
+            
+            // Check against all other drawings
+            newDrawings.forEach((existingDrawing, index) => {
+              if (index === newDrawings.length - 1) return; // Skip self
+              if (existingDrawing.shape === 'line' || existingDrawing.shape === 'arrow') {
+                const existingStartX = existingDrawing.points[0];
+                const existingStartY = existingDrawing.points[1];
+                const existingEndX = existingDrawing.points[existingDrawing.points.length - 2];
+                const existingEndY = existingDrawing.points[existingDrawing.points.length - 1];
+                
+                // Check if current line's start is near existing line's endpoints
+                const distToExistingStart = Math.sqrt(Math.pow(startX - existingStartX, 2) + Math.pow(startY - existingStartY, 2));
+                const distToExistingEnd = Math.sqrt(Math.pow(startX - existingEndX, 2) + Math.pow(startY - existingEndY, 2));
+                
+                if (distToExistingStart < snapThreshold) {
+                  lastDrawing.points[0] = existingStartX;
+                  lastDrawing.points[1] = existingStartY;
+                } else if (distToExistingEnd < snapThreshold) {
+                  lastDrawing.points[0] = existingEndX;
+                  lastDrawing.points[1] = existingEndY;
+                }
+                
+                // Check if current line's end is near existing line's endpoints
+                const endDistToExistingStart = Math.sqrt(Math.pow(endX - existingStartX, 2) + Math.pow(endY - existingStartY, 2));
+                const endDistToExistingEnd = Math.sqrt(Math.pow(endX - existingEndX, 2) + Math.pow(endY - existingEndY, 2));
+                
+                if (endDistToExistingStart < snapThreshold) {
+                  lastDrawing.points[lastDrawing.points.length - 2] = existingStartX;
+                  lastDrawing.points[lastDrawing.points.length - 1] = existingStartY;
+                } else if (endDistToExistingEnd < snapThreshold) {
+                  lastDrawing.points[lastDrawing.points.length - 2] = existingEndX;
+                  lastDrawing.points[lastDrawing.points.length - 1] = existingEndY;
+                }
+              }
+            });
+          }
+          
           // Show shape recognition feedback
           setLastRecognizedShape(recognizedShape || null);
           setTimeout(() => setLastRecognizedShape(null), 2000);
@@ -546,20 +552,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // First redraw the base image and all drawings
-    setupCanvas();
-    redrawAllPaths();
-
-    // Small delay to ensure rendering is complete
+    // Force a complete redraw to ensure all drawings are captured
+    setupCanvasWithDrawings();
+    
+    // Wait for the redraw to complete, then save
     setTimeout(() => {
       canvas.toBlob((blob) => {
         if (blob) {
           onSave(blob);
           onClose();
         }
-      }, 'image/jpeg', 0.9);
-    }, 100);
-  }, [onSave, onClose, setupCanvas, redrawAllPaths]);
+      }, 'image/jpeg', 0.95);
+    }, 200);
+  }, [onSave, onClose, setupCanvasWithDrawings]);
 
 
 
@@ -636,18 +641,33 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             <div className="flex flex-col items-center">
               <button
                 onClick={clearDrawings}
-                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 transition-all duration-200"
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  clearDrawings();
+                }}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200"
               >
                 <Undo className="w-6 h-6 text-white" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Clear</span>
             </div>
 
-            {/* AI Shapes Indicator */}
+            {/* Smart Recognition Tool */}
             <div className="flex flex-col items-center">
-              <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
-                <div className="text-white text-xs font-bold">AI</div>
-              </div>
+              <button
+                onClick={() => setSmartMode(!smartMode)}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  setSmartMode(!smartMode);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 ${
+                  smartMode 
+                    ? 'bg-blue-500/60 border-blue-400/60 hover:bg-blue-500/80 active:bg-blue-600/80' 
+                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                }`}
+              >
+                <Sparkles className="w-6 h-6 text-white" />
+              </button>
               <span className="text-white text-xs mt-1 font-medium">Smart</span>
             </div>
           </div>

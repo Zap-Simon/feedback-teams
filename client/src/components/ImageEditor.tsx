@@ -38,6 +38,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [drawings, setDrawings] = useState<DrawingPath[]>(initialDrawings);
   const [isDrawing, setIsDrawing] = useState(false);
   const [showToolsDelayed, setShowToolsDelayed] = useState(true);
+  const [lastDrawingTime, setLastDrawingTime] = useState(0);
+  const [recentDrawingCount, setRecentDrawingCount] = useState(0);
   const [toolsHidden, setToolsHidden] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
@@ -74,17 +76,34 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [trainingMode, showTrainingBanner]);
 
-  // Delayed tool appearance after drawing - longer delay for multi-part drawings
+  // Smart delayed tool appearance - adapts based on drawing pattern
   React.useEffect(() => {
     if (isDrawing) {
       setShowToolsDelayed(false);
+      const now = Date.now();
+      
+      // If this drawing started within 3 seconds of the last one, it's likely multi-part
+      if (now - lastDrawingTime < 3000) {
+        setRecentDrawingCount(prev => prev + 1);
+      } else {
+        setRecentDrawingCount(1); // Reset counter for new drawing session
+      }
+      setLastDrawingTime(now);
     } else {
+      // Dynamic delay based on recent drawing activity
+      const isMultiPart = recentDrawingCount > 1;
+      const delay = isMultiPart ? 3000 : 1500; // 3s for multi-part, 1.5s for single strokes
+      
       const timer = setTimeout(() => {
         setShowToolsDelayed(true);
-      }, 4000); // 4 second delay for multi-part drawings like arrows
+        // Reset counter after tools reappear
+        if (!isDrawing) {
+          setTimeout(() => setRecentDrawingCount(0), 1000);
+        }
+      }, delay);
       return () => clearTimeout(timer);
     }
-  }, [isDrawing]);
+  }, [isDrawing, lastDrawingTime, recentDrawingCount]);
 
   // Ensure tools are visible when editor first opens
   React.useEffect(() => {

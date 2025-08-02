@@ -83,7 +83,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
     
     // Check for rectangle after circle (to prevent circles becoming rectangles)
-    if (isClosedShape(points) && hasRoughly4Corners(points)) {
+    // But only if it's clearly NOT circular
+    if (isClosedShape(points) && hasRoughly4Corners(points) && !isRoughlyCircular(points)) {
       return 'rectangle';
     }
     
@@ -161,7 +162,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const height = maxY - minY;
     
     // Must have reasonable size for a rectangle
-    if (width < 30 || height < 30) return false;
+    if (width < 40 || height < 40) return false;
     
     // MOBILE-FRIENDLY APPROACH: Detect straight lines better for finger/thumb drawing
     let straightSegments = 0;
@@ -183,10 +184,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
         const deltaY = Math.abs(segmentPoints[segmentPoints.length - 1] - segmentPoints[1]);
         
         // Mobile-friendly thresholds - more lenient for finger drawing
-        if (deltaY < 15 && deltaX > 25) { // Horizontal line
+        if (deltaY < 20 && deltaX > 30) { // Horizontal line
           horizontalLines++;
           straightSegments++;
-        } else if (deltaX < 15 && deltaY > 25) { // Vertical line  
+        } else if (deltaX < 20 && deltaY > 30) { // Vertical line  
           verticalLines++;
           straightSegments++;
         } else {
@@ -248,8 +249,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const height = maxY - minY;
     const aspectRatio = Math.min(width, height) / Math.max(width, height);
     
-    // Must be roughly square bounding box
-    if (aspectRatio < 0.7) return false;
+    // Must be roughly square bounding box - make this stricter for better square/circle distinction
+    if (aspectRatio < 0.8) return false;
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -287,12 +288,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const expectedTotalAngle = 2 * Math.PI; // Full circle
     const angleRatio = validAngles > 0 ? Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle : 1;
     
-    // MORE TOLERANT: Circle detection allows partial circles and more variation
-    // Either very smooth motion OR reasonable angle coverage (doesn't need to be perfect circle)
+    // MORE STRICT: Circle detection to prevent squares being detected as circles
+    // Require BOTH smooth motion AND reasonable angle coverage AND closure
     const isClosedOrNearlyClosed = isClosedShape(points) || 
       (Math.sqrt(Math.pow(points[0] - points[points.length - 2], 2) + Math.pow(points[1] - points[points.length - 1], 2)) < 40);
     
-    return (smoothnessRatio > 0.5 || angleRatio < 0.6) && isClosedOrNearlyClosed;
+    // Much stricter criteria - need good smoothness AND good angle coverage
+    return smoothnessRatio > 0.6 && angleRatio < 0.4 && isClosedOrNearlyClosed;
   };
 
   const colors = [
@@ -536,9 +538,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           // Clear and redraw everything
           setupCanvas();
           setTimeout(() => {
-            drawings.forEach((path) => {
+            drawings.forEach((path, index) => {
               if (path.points.length < 2) return;
-              drawSmartShape(ctx, path);
+              const isSelected = moveMode && selectedShapeIndex === index;
+              drawSmartShape(ctx, path, isSelected);
             });
           }, 10);
         }
@@ -546,8 +549,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       return;
     }
     
-    // Regular drawing mode
-    if (!isDrawing) return;
+    // Regular drawing mode - don't draw if in move mode
+    if (!isDrawing || moveMode) return;
     
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -577,9 +580,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     });
   }, [isDrawing, moveMode, isDragging, selectedShapeIndex, dragStartPos]);
 
-  const drawSmartShape = useCallback((ctx: CanvasRenderingContext2D, path: DrawingPath) => {
-    ctx.strokeStyle = path.color;
-    ctx.lineWidth = path.strokeWidth;
+  const drawSmartShape = useCallback((ctx: CanvasRenderingContext2D, path: DrawingPath, isSelected = false) => {
+    ctx.strokeStyle = isSelected ? '#00ff00' : path.color; // Green if selected
+    ctx.lineWidth = isSelected ? path.strokeWidth + 2 : path.strokeWidth; // Thicker if selected
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.globalCompositeOperation = 'source-over';
@@ -671,7 +674,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
         ctx.stroke();
         break;
     }
-  }, []);
+  }, [selectedShapeIndex, moveMode]);
 
   // Helper function to calculate distance from point to line segment
   const distanceToLineSegment = useCallback((px: number, py: number, x1: number, y1: number, x2: number, y2: number): number => {
@@ -766,12 +769,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       if (!ctx) return;
       
       // Redraw all stored drawing paths using smart shapes
-      drawings.forEach((path) => {
+      drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
-        drawSmartShape(ctx, path);
+        const isSelected = moveMode && selectedShapeIndex === index;
+        drawSmartShape(ctx, path, isSelected);
       });
     }, 50);
-  }, [setupCanvas, drawings, drawSmartShape]);
+  }, [setupCanvas, drawings, drawSmartShape, selectedShapeIndex, moveMode]);
 
   const stopDrawing = useCallback(() => {
     // Handle stopping move/drag mode
@@ -905,11 +909,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     if (!ctx) return;
 
     // Redraw all stored drawing paths using smart shapes
-    drawings.forEach((path) => {
+    drawings.forEach((path, index) => {
       if (path.points.length < 2) return;
-      drawSmartShape(ctx, path);
+      const isSelected = moveMode && selectedShapeIndex === index;
+      drawSmartShape(ctx, path, isSelected);
     });
-  }, [drawings, drawSmartShape]);
+  }, [drawings, drawSmartShape, moveMode, selectedShapeIndex]);
 
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
@@ -931,27 +936,47 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const handleDownload = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      console.error('Canvas not available for download');
+      return;
+    }
 
-    // Force redraw to ensure all drawings are visible
-    setupCanvasWithDrawings();
-    
-    // Wait a bit to ensure rendering is complete, then download
-    setTimeout(() => {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          // Create download link
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `edited-image-${Date.now()}.jpg`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-        }
-      }, 'image/jpeg', 0.95);
-    }, 300);
+    try {
+      // Force redraw to ensure all drawings are visible
+      setupCanvasWithDrawings();
+      
+      // Wait a bit to ensure rendering is complete, then download
+      setTimeout(() => {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            try {
+              // Create download link
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `edited-image-${Date.now()}.jpg`;
+              link.style.display = 'none';
+              document.body.appendChild(link);
+              link.click();
+              
+              // Clean up
+              setTimeout(() => {
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+              }, 100);
+              
+              console.log('Download initiated successfully');
+            } catch (error) {
+              console.error('Error creating download link:', error);
+            }
+          } else {
+            console.error('Failed to create image blob for download');
+          }
+        }, 'image/jpeg', 0.95);
+      }, 300);
+    } catch (error) {
+      console.error('Error in handleDownload:', error);
+    }
   }, [setupCanvasWithDrawings]);
 
 
@@ -1075,6 +1100,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               <span className="text-white text-xs mt-1 font-medium">
                 {moveMode ? 'Move' : 'Draw'}
               </span>
+              {moveMode && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-green-600 animate-pulse"></div>
+              )}
             </div>
 
             {/* Color Button */}

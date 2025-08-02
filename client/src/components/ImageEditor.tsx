@@ -2107,6 +2107,30 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Move</span>
             </div>
 
+            {/* Visual separator between primary and secondary tools */}
+            <div className="w-full h-px bg-white/20 my-2"></div>
+
+            {/* Hide Tools Toggle - Above learn for better access */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setToolsHidden(!toolsHidden);
+                }}
+                className={`w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  toolsHidden 
+                    ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">
+                {toolsHidden ? 'Show' : 'Hide'}
+              </span>
+            </div>
+
             {/* Learn Mode Toggle - Small secondary tool */}
             <div className="flex flex-col items-center">
               <button
@@ -2138,28 +2162,23 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </button>
               <span className="text-white text-xs mt-1 font-medium">Learn</span>
             </div>
+          </div>
 
-            {/* Hide Tools Toggle - Small utility tool */}
-            <div className="flex flex-col items-center">
+          {/* Show Tools Button - Appears when tools are hidden */}
+          {toolsHidden && (
+            <div className="absolute right-4 top-4 z-30">
               <button
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setToolsHidden(!toolsHidden);
+                  setToolsHidden(false);
                 }}
-                className={`w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                  toolsHidden 
-                    ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
-                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
-                }`}
+                className="w-12 h-12 bg-yellow-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-yellow-300 text-white shadow-lg shadow-yellow-500/30 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-5 h-5" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">
-                {toolsHidden ? 'Show' : 'Hide'}
-              </span>
             </div>
-          </div>
+          )}
 
           {/* Snapchat-style Bottom Bar - Save and Close */}
           <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-6 z-20 transition-all duration-500 ${

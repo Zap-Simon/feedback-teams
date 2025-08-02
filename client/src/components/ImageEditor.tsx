@@ -970,54 +970,55 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       return;
     }
 
+    console.log('Starting download - canvas dimensions:', canvas.width, 'x', canvas.height);
+    console.log('Number of drawings:', drawings.length);
+
     try {
-      // Immediately redraw canvas without any delay to prevent flickering
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      // Create a temporary canvas to ensure clean render
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tempCtx = tempCanvas.getContext('2d');
       
-      // Clear and redraw background
-      setupCanvas();
+      if (!tempCtx) {
+        console.error('Could not get temp canvas context');
+        return;
+      }
+
+      // Copy the current canvas content to temp canvas
+      tempCtx.drawImage(canvas, 0, 0);
       
-      // Immediately redraw all drawings without delay
-      drawings.forEach((path, index) => {
-        if (path.points.length < 2) return;
-        const isSelected = moveMode && selectedShapeIndex === index;
-        drawSmartShape(ctx, path, isSelected);
-      });
-      
-      // Small delay only to ensure the immediate redraw is complete
-      setTimeout(() => {
-        canvas.toBlob((blob) => {
-          if (blob) {
-            try {
-              // Create download link
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = `edited-image-${Date.now()}.jpg`;
-              link.style.display = 'none';
-              document.body.appendChild(link);
-              link.click();
-              
-              // Clean up
-              setTimeout(() => {
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-              }, 100);
-              
-              console.log('Download initiated successfully');
-            } catch (error) {
-              console.error('Error creating download link:', error);
-            }
-          } else {
-            console.error('Failed to create image blob for download');
+      // Convert to blob and download
+      tempCanvas.toBlob((blob) => {
+        if (blob) {
+          try {
+            console.log('Created blob with size:', blob.size);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `edited-image-${Date.now()}.jpg`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            
+            // Clean up
+            setTimeout(() => {
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+            }, 100);
+            
+            console.log('Download initiated successfully');
+          } catch (error) {
+            console.error('Error creating download link:', error);
           }
-        }, 'image/jpeg', 0.95);
-      }, 50); // Much shorter delay, just enough for rendering
+        } else {
+          console.error('Failed to create image blob for download');
+        }
+      }, 'image/jpeg', 0.95);
     } catch (error) {
       console.error('Error in handleDownload:', error);
     }
-  }, [setupCanvas, drawings, drawSmartShape, moveMode, selectedShapeIndex]);
+  }, [drawings]);
 
 
 

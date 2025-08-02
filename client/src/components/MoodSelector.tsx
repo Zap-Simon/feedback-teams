@@ -38,7 +38,7 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-sm mx-auto bg-white border-0 shadow-2xl rounded-2xl">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-sm mx-auto bg-white border-0 shadow-2xl rounded-2xl">
         <DialogHeader className="text-center pb-4">
           <DialogTitle className="text-xl font-semibold text-gray-900">
             How are you feeling?

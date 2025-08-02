@@ -209,25 +209,27 @@ export default function FeedbackForm() {
             </Card>
           </>
         ) : (
-          /* Compact Success Message */
-          <div className="text-center space-y-6 flex-1 flex flex-col justify-center">
-            <div className="space-y-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-lg">
-                <CheckCircle className="w-8 h-8 text-white" />
+          /* Success Message */
+          <div className="text-center space-y-8 py-12">
+            <div className="space-y-6">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-lg animate-in zoom-in duration-500">
+                <CheckCircle className="w-10 h-10 text-white" />
               </div>
-              <div className="space-y-2">
-                <h2 className="text-2xl font-bold text-gray-900">Thank You!</h2>
-                <p className="text-gray-600">Your feedback has been received and will help us improve AroFlo.</p>
+              <div className="space-y-3">
+                <h2 className="text-3xl font-bold text-gray-900 animate-in slide-in-from-bottom duration-500 delay-100">Thank You!</h2>
+                <p className="text-gray-600 leading-relaxed animate-in slide-in-from-bottom duration-500 delay-200">Your feedback has been received and will help us improve AroFlo.</p>
               </div>
             </div>
             
-            <Button 
-              onClick={handleSubmitAnother}
-              className="modern-button w-full h-12 text-base font-semibold mt-8"
-            >
-              <MessageSquare className="w-4 h-4 mr-2" />
-              Submit Another
-            </Button>
+            <div className="pt-8">
+              <Button 
+                onClick={handleSubmitAnother}
+                className="modern-button w-full h-12 text-base font-semibold animate-in slide-in-from-bottom duration-500 delay-300"
+              >
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Submit Another
+              </Button>
+            </div>
           </div>
         )}
       </div>

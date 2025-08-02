@@ -274,29 +274,60 @@ export default function AdminDashboard() {
       <div className="p-3 space-y-4">
         {/* Navigation Tabs */}
         <div className="flex space-x-1 overflow-x-auto">
-          {[
-            { id: "dashboard", label: "Overview", count: (stats as any)?.total },
-            { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
-            { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
-            { id: "issues", label: "Issues", count: (stats as any)?.issues },
-            { id: "recent", label: "Recent", count: null },
-            { id: "archived", label: "Archived", count: (stats as any)?.archived },
-          ].map((tab) => (
-            <Button
-              key={tab.id}
-              variant={currentView === tab.id ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentView(tab.id)}
-              className="whitespace-nowrap"
-            >
-              {tab.label}
-              {tab.count !== null && tab.count !== undefined && (
+          <Button
+            variant={currentView === "dashboard" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setCurrentView("dashboard")}
+            className="whitespace-nowrap"
+          >
+            Overview
+            <Badge variant="secondary" className="ml-1 text-xs">
+              {(stats as any)?.total || 0}
+            </Badge>
+          </Button>
+          
+          <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
+            {[
+              { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
+              { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
+              { id: "issues", label: "Issues", count: (stats as any)?.issues },
+            ].map((tab) => (
+              <Button
+                key={tab.id}
+                variant={currentView === tab.id ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCurrentView(tab.id)}
+                className="whitespace-nowrap"
+              >
+                {tab.label}
                 <Badge variant="secondary" className="ml-1 text-xs">
-                  {tab.count}
+                  {tab.count || 0}
                 </Badge>
-              )}
-            </Button>
-          ))}
+              </Button>
+            ))}
+          </div>
+          
+          <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
+            {[
+              { id: "recent", label: "Recent" },
+              { id: "archived", label: "Archived", count: (stats as any)?.archived },
+            ].map((tab) => (
+              <Button
+                key={tab.id}
+                variant={currentView === tab.id ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCurrentView(tab.id)}
+                className="whitespace-nowrap"
+              >
+                {tab.label}
+                {tab.count !== null && tab.count !== undefined && (
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {tab.count}
+                  </Badge>
+                )}
+              </Button>
+            ))}
+          </div>
         </div>
 
         {/* Stats Overview (only show on dashboard view) */}

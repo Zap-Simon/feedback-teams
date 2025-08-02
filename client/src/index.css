@@ -129,7 +129,7 @@
   }
 }
 
-/* Ensure the canvas container takes full space without clipping */
+/* Ensure the canvas container centers content properly */
 .fullscreen-editor-dialog > div {
   width: 100vw !important;
   height: 100vh !important;
@@ -138,6 +138,9 @@
   min-height: 100dvh !important;
   position: relative !important;
   overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 /* Mobile safari specific fixes */

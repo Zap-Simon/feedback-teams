@@ -706,49 +706,43 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const container = canvas.parentElement;
     if (!container) return;
     
-    // True fullscreen like Snapchat - use entire viewport with mobile-safe measurements
+    // Get viewport dimensions for container sizing
     const viewportWidth = window.innerWidth;
-    // Use visualViewport for better mobile support, fallback to innerHeight
     const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const pixelRatio = window.devicePixelRatio || 1;
     
-    // Scale canvas for high DPI displays
-    canvas.width = viewportWidth * pixelRatio;
-    canvas.height = viewportHeight * pixelRatio;
-    canvas.style.width = viewportWidth + 'px';
-    canvas.style.height = viewportHeight + 'px';
+    // Calculate display size to fit image within viewport while preserving aspect ratio
+    const imgAspect = img.width / img.height;
+    const viewportAspect = viewportWidth / viewportHeight;
+    
+    let displayWidth, displayHeight;
+    if (imgAspect > viewportAspect) {
+      // Image is wider - fit to viewport width
+      displayWidth = viewportWidth;
+      displayHeight = displayWidth / imgAspect;
+    } else {
+      // Image is taller - fit to viewport height
+      displayHeight = viewportHeight;
+      displayWidth = displayHeight * imgAspect;
+    }
+    
+    // Set canvas size to match display size (preserving aspect ratio)
+    canvas.width = displayWidth * pixelRatio;
+    canvas.height = displayHeight * pixelRatio;
+    canvas.style.width = displayWidth + 'px';
+    canvas.style.height = displayHeight + 'px';
     
     // Scale the context to match device pixel ratio
     ctx.scale(pixelRatio, pixelRatio);
     
-    const imgAspect = img.width / img.height;
-    const canvasAspect = viewportWidth / viewportHeight;
-    
-    let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
-    
-    // Fill entire screen like Snapchat - crop image to fit viewport
-    if (imgAspect > canvasAspect) {
-      // Image is wider - fit to height, crop sides
-      drawHeight = viewportHeight;
-      drawWidth = drawHeight * imgAspect;
-      offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
-      offsetY = 0;
-    } else {
-      // Image is taller - fit to width, crop top/bottom
-      drawWidth = viewportWidth;
-      drawHeight = drawWidth / imgAspect;
-      offsetX = 0;
-      offsetY = (viewportHeight - drawHeight) / 2; // Center vertically
-    }
-    
-    // Clear and draw with true fullscreen coverage
+    // Clear canvas with black background first
     ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+    ctx.fillRect(0, 0, displayWidth, displayHeight);
     
-    // Use high-quality image rendering
+    // Draw the image to fill the entire canvas (no cropping, preserves aspect ratio)
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    ctx.drawImage(img, 0, 0, displayWidth, displayHeight);
   }, []);
 
   const startDrawing = useCallback((e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -1914,8 +1908,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             <div id="editor-description">Edit screenshots with drawing tools and smart shape recognition</div>
           </DialogHeader>
         </VisuallyHidden>
-        {/* Full Screen Canvas */}
-        <div className="relative w-full h-full" style={{ width: '100vw', height: '100vh' }}>
+        {/* Full Screen Canvas Container */}
+        <div className="relative w-full h-full flex items-center justify-center" style={{ width: '100vw', height: '100vh' }}>
           {/* Snapchat-style camera flash overlay */}
           {showFlash && (
             <div className="absolute inset-0 bg-white z-50 animate-pulse pointer-events-none" 
@@ -1943,7 +1937,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
             onTouchMove={draw}
             onTouchEnd={stopDrawing}
-            className="w-full h-full cursor-crosshair touch-none"
+            className="cursor-crosshair touch-none max-w-full max-h-full"
             style={{ background: 'black' }}
           />
 

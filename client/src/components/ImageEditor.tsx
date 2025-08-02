@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X, Undo, Save, Palette, Sparkles, Download, Move } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { useToast } from "@/hooks/use-toast";
 
 interface DrawingPath {
   points: number[];
@@ -25,6 +26,7 @@ interface ImageEditorProps {
 }
 
 export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings = [] }: ImageEditorProps) {
+  const { toast } = useToast();
   const [drawings, setDrawings] = useState<DrawingPath[]>(initialDrawings);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
@@ -35,6 +37,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [isDragging, setIsDragging] = useState(false);
   const [moveMode, setMoveMode] = useState(false);
   const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -1034,14 +1037,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       return;
     }
 
+    setIsDownloading(true);
     console.log('Starting download - canvas dimensions:', canvas.width, 'x', canvas.height);
+    console.log('Image natural dimensions:', img.naturalWidth, 'x', img.naturalHeight);
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // Create a temporary canvas for clean composition
+      // Create a download canvas that matches the original image's aspect ratio
       const downloadCanvas = document.createElement('canvas');
-      downloadCanvas.width = canvas.width;
-      downloadCanvas.height = canvas.height;
+      downloadCanvas.width = img.naturalWidth;
+      downloadCanvas.height = img.naturalHeight;
       const downloadCtx = downloadCanvas.getContext('2d');
       
       if (!downloadCtx) {
@@ -1053,14 +1058,29 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       downloadCtx.fillStyle = 'black';
       downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
       
-      // Draw the background image first
-      downloadCtx.drawImage(img, 0, 0, downloadCanvas.width, downloadCanvas.height);
+      // Draw the background image at its natural resolution
+      downloadCtx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
       
-      // Draw all the drawings on top
+      // Calculate scaling factors to map canvas coordinates to image coordinates
+      const scaleX = img.naturalWidth / canvas.width;
+      const scaleY = img.naturalHeight / canvas.height;
+      
+      console.log('Scale factors:', { scaleX, scaleY });
+      
+      // Draw all the drawings on top with proper scaling
       drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
+        
+        // Scale the drawing points to match the natural image resolution
+        const scaledPath = {
+          ...path,
+          points: path.points.map((coord, i) => {
+            return i % 2 === 0 ? coord * scaleX : coord * scaleY;
+          })
+        };
+        
         // Don't show selection highlights in downloads
-        drawSmartShape(downloadCtx, path, false);
+        drawSmartShape(downloadCtx, scaledPath, false);
       });
       
       // Use modern download approach
@@ -1086,6 +1106,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               title: 'Edited Image'
             });
             console.log('Shared successfully');
+            
+            // Show success toast
+            toast({
+              title: "Image saved!",
+              description: "Your edited image has been saved successfully.",
+            });
+            setIsDownloading(false);
             return;
           } catch (shareError) {
             console.log('Share failed, falling back to download:', shareError);
@@ -1107,6 +1134,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         // Programmatic click
         link.click();
         
+        // Show success toast
+        toast({
+          title: "Download started!",
+          description: "Your edited image is being downloaded.",
+        });
+        
+        setIsDownloading(false);
+        
         // Clean up
         setTimeout(() => {
           document.body.removeChild(link);
@@ -1117,11 +1152,23 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         
       } catch (error) {
         console.error('Error in download process:', error);
+        setIsDownloading(false);
+        toast({
+          title: "Download failed",
+          description: "There was an error downloading your image. Please try again.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error in handleDownload:', error);
+      setIsDownloading(false);
+      toast({
+        title: "Download failed",
+        description: "There was an error downloading your image. Please try again.",
+        variant: "destructive",
+      });
     }
-  }, [drawings, drawSmartShape]);
+  }, [drawings, drawSmartShape, toast]);
 
 
 
@@ -1367,17 +1414,26 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  handleDownload();
+                  if (!isDownloading) handleDownload();
                 }}
                 onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  handleDownload();
+                  if (!isDownloading) handleDownload();
                 }}
-                className="w-10 h-10 bg-blue-500/90 hover:bg-blue-500 text-white rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation"
+                disabled={isDownloading}
+                className={`w-10 h-10 text-white rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation ${
+                  isDownloading 
+                    ? 'bg-green-500/90 animate-pulse cursor-not-allowed' 
+                    : 'bg-blue-500/90 hover:bg-blue-500'
+                }`}
                 style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
-                <Download className="w-5 h-5" />
+                {isDownloading ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Download className="w-5 h-5" />
+                )}
               </button>
 
               {/* Save button - Icon only */}

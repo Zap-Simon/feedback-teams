@@ -76,8 +76,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       return 'rectangle';
     }
     
-    // Check for circle (closed, roughly circular)
-    if (isClosedShape(points) && isRoughlyCircular(points)) {
+    // Check for circle (roughly circular - doesn't need to be closed)
+    if (isRoughlyCircular(points)) {
       return 'circle';
     }
     
@@ -156,35 +156,40 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 16) return false;
+    if (points.length < 12) return false;
     
-    // Calculate center
-    let centerX = 0, centerY = 0;
-    for (let i = 0; i < points.length; i += 2) {
-      centerX += points[i];
-      centerY += points[i + 1];
-    }
-    centerX /= points.length / 2;
-    centerY /= points.length / 2;
+    // Calculate bounding box center (works better for incomplete circles)
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const minX = Math.min(...xCoords);
+    const maxX = Math.max(...xCoords);
+    const minY = Math.min(...yCoords);
+    const maxY = Math.max(...yCoords);
+    
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
     
     // Calculate average radius and check variance
     let totalRadius = 0;
+    const pointCount = points.length / 2;
     for (let i = 0; i < points.length; i += 2) {
       const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
       totalRadius += radius;
     }
-    const avgRadius = totalRadius / (points.length / 2);
+    const avgRadius = totalRadius / pointCount;
     
-    // Check how consistent the radius is
+    // Check how consistent the radius is (more lenient for incomplete circles)
     let variance = 0;
     for (let i = 0; i < points.length; i += 2) {
       const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
       variance += Math.pow(radius - avgRadius, 2);
     }
-    variance /= points.length / 2;
+    variance /= pointCount;
     
     const consistency = 1 - (Math.sqrt(variance) / avgRadius);
-    return consistency > 0.7 && avgRadius > 15; // Reasonably circular and not too small
+    
+    // More lenient criteria - works for incomplete circles too
+    return consistency > 0.6 && avgRadius > 20 && avgRadius < 200;
   };
 
   const colors = [
@@ -676,8 +681,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           <div className="absolute bottom-8 right-4 z-20">
             <button
               onClick={() => setShowColorPicker(!showColorPicker)}
-              onTouchStart={() => setShowColorPicker(!showColorPicker)}
-              className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg"
+              onTouchStart={(e) => {
+                e.preventDefault();
+                setShowColorPicker(!showColorPicker);
+              }}
+              className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95"
               style={{ backgroundColor: currentColor }}
             />
           </div>

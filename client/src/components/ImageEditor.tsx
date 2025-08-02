@@ -248,9 +248,44 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const hasGoodCorners = sharpTurns >= 3 && sharpTurns <= 6;
     const hasGoodLines = horizontalLines >= 1 && verticalLines >= 1; // At least one of each
     
-    // STRICTER rectangle criteria - only convert very clear rectangles
-    // Must have good horizontal AND vertical lines (not just angled shapes)
-    return hasGoodLines && horizontalLines >= 2 && verticalLines >= 2 && sharpTurns >= 3;
+    // ENHANCED rectangle criteria - detect both axis-aligned and rotated rectangles
+    const hasAxisAlignedRect = hasGoodLines && horizontalLines >= 2 && verticalLines >= 2 && sharpTurns >= 3;
+    
+    // NEW: Detect rotated rectangles by checking for 4 roughly equal sides and 4 corners
+    const hasRotatedRect = (() => {
+      if (sharpTurns < 3 || sharpTurns > 6) return false;
+      
+      // Calculate distances between consecutive corner points
+      const corners: number[] = [];
+      for (let i = 6; i < points.length - 6; i += 2) {
+        const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
+        const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
+        let angleDiff = Math.abs(angle1 - angle2);
+        if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+        
+        if (angleDiff > 0.8 && angleDiff < 2.2) { // Sharp corner detected
+          corners.push(i);
+        }
+      }
+      
+      // Need exactly 4 corners for a rectangle
+      if (corners.length !== 4) return false;
+      
+      // Check if opposite sides are roughly equal (rectangle property)
+      const side1 = Math.sqrt(Math.pow(points[corners[1]] - points[corners[0]], 2) + Math.pow(points[corners[1] + 1] - points[corners[0] + 1], 2));
+      const side2 = Math.sqrt(Math.pow(points[corners[2]] - points[corners[1]], 2) + Math.pow(points[corners[2] + 1] - points[corners[1] + 1], 2));
+      const side3 = Math.sqrt(Math.pow(points[corners[3]] - points[corners[2]], 2) + Math.pow(points[corners[3] + 1] - points[corners[2] + 1], 2));
+      const side4 = Math.sqrt(Math.pow(points[corners[0]] - points[corners[3]], 2) + Math.pow(points[corners[0] + 1] - points[corners[3] + 1], 2));
+      
+      // Check if opposite sides are similar (within 30% tolerance for touch drawing)
+      const tolerance = 0.3;
+      const oppositeSides1 = Math.abs(side1 - side3) / Math.max(side1, side3) < tolerance;
+      const oppositeSides2 = Math.abs(side2 - side4) / Math.max(side2, side4) < tolerance;
+      
+      return oppositeSides1 && oppositeSides2;
+    })();
+    
+    return hasAxisAlignedRect || hasRotatedRect;
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {

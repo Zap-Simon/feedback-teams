@@ -236,7 +236,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 20) return false; // Need more points for reliable circle detection
+    if (points.length < 16) return false; // Reduced minimum points for easier detection
     
     if (!isClosedShape(points)) return false;
     
@@ -257,11 +257,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const maxDistance = Math.max(...distances);
     const minDistance = Math.min(...distances);
     
-    // Must have consistent radius (key difference from rectangles)
+    // More lenient radius consistency for hand-drawn circles
     const radiusVariance = (maxDistance - minDistance) / avgDistance;
-    if (avgDistance < 30 || radiusVariance > 0.3) return false; // Stricter radius consistency
+    if (avgDistance < 25 || radiusVariance > 0.5) return false; // More forgiving variance
     
-    // Enhanced angular analysis for circular motion
+    // Enhanced but more lenient angular analysis for circular motion
     let smoothness = 0;
     let totalAngleChange = 0;
     let validAngles = 0;
@@ -285,8 +285,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       totalAngleChange += Math.abs(angleDiff1);
       validAngles++;
       
-      // Check if angular changes are consistent (smooth circular motion)
-      if (Math.abs(angleDiff1 - angleDiff2) < 0.3) { // Stricter for better detection
+      // More lenient smoothness check for hand-drawn circles
+      if (Math.abs(angleDiff1 - angleDiff2) < 0.6) { // More forgiving smoothness
         smoothness++;
       }
     }
@@ -295,8 +295,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const expectedTotalAngle = 2 * Math.PI; // Full circle
     const angleRatio = validAngles > 0 ? Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle : 1;
     
-    // Stricter circle criteria - require good smoothness, angle coverage, consistent radius, and closure
-    return smoothnessRatio > 0.7 && angleRatio < 0.25 && radiusVariance < 0.3;
+    // More lenient circle criteria for better hand-drawn detection
+    return smoothnessRatio > 0.4 && angleRatio < 0.4 && radiusVariance < 0.5;
   };
 
   const colors = [
@@ -976,51 +976,53 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // Create a temporary canvas to ensure clean render
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = canvas.width;
-      tempCanvas.height = canvas.height;
-      const tempCtx = tempCanvas.getContext('2d');
+      // Force a redraw to ensure everything is current on the canvas
+      setupCanvas();
       
-      if (!tempCtx) {
-        console.error('Could not get temp canvas context');
-        return;
-      }
-
-      // Copy the current canvas content to temp canvas
-      tempCtx.drawImage(canvas, 0, 0);
-      
-      // Convert to blob and download
-      tempCanvas.toBlob((blob) => {
-        if (blob) {
-          try {
-            console.log('Created blob with size:', blob.size);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `edited-image-${Date.now()}.jpg`;
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-            
-            // Clean up
-            setTimeout(() => {
-              document.body.removeChild(link);
-              URL.revokeObjectURL(url);
-            }, 100);
-            
-            console.log('Download initiated successfully');
-          } catch (error) {
-            console.error('Error creating download link:', error);
-          }
-        } else {
-          console.error('Failed to create image blob for download');
+      // Small timeout to ensure redraw completes
+      setTimeout(() => {
+        // Redraw all drawings immediately before capture
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          drawings.forEach((path, index) => {
+            if (path.points.length < 2) return;
+            const isSelected = moveMode && selectedShapeIndex === index;
+            drawSmartShape(ctx, path, isSelected);
+          });
         }
-      }, 'image/jpeg', 0.95);
+        
+        // Convert canvas directly to blob and download - no temp canvas needed
+        canvas.toBlob((blob) => {
+          if (blob) {
+            try {
+              console.log('Created blob with size:', blob.size);
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `edited-image-${Date.now()}.jpg`;
+              link.style.display = 'none';
+              document.body.appendChild(link);
+              link.click();
+              
+              // Clean up
+              setTimeout(() => {
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+              }, 100);
+              
+              console.log('Download initiated successfully');
+            } catch (error) {
+              console.error('Error creating download link:', error);
+            }
+          } else {
+            console.error('Failed to create image blob for download');
+          }
+        }, 'image/jpeg', 0.95);
+      }, 50);
     } catch (error) {
       console.error('Error in handleDownload:', error);
     }
-  }, [drawings]);
+  }, [drawings, setupCanvas, drawSmartShape, moveMode, selectedShapeIndex]);
 
 
 

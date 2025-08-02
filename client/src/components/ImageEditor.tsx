@@ -1647,6 +1647,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   <SelectItem value="circle">Circle/Oval</SelectItem>
                   <SelectItem value="line">Straight Line</SelectItem>
                   <SelectItem value="arrow">Arrow</SelectItem>
+                  <SelectItem value="triangle">Triangle</SelectItem>
+                  <SelectItem value="diamond">Diamond</SelectItem>
+                  <SelectItem value="star">Star</SelectItem>
+                  <SelectItem value="heart">Heart</SelectItem>
+                  <SelectItem value="pentagon">Pentagon</SelectItem>
+                  <SelectItem value="hexagon">Hexagon</SelectItem>
                   <SelectItem value="freehand">Freehand Drawing</SelectItem>
                 </SelectContent>
               </Select>

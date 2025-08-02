@@ -232,6 +232,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced training analysis endpoints
+  app.get("/api/training/analysis/patterns", async (req, res) => {
+    try {
+      const analysis = await storage.analyzeShapePatterns();
+      res.json(analysis);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to analyze patterns" });
+    }
+  });
+
+  app.get("/api/training/analysis/accuracy", async (req, res) => {
+    try {
+      const accuracy = await storage.getDetectionAccuracy();
+      res.json(accuracy);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to calculate accuracy" });
+    }
+  });
+
+  app.post("/api/training/retrain", async (req, res) => {
+    try {
+      const { shapeType, threshold } = req.body;
+      const result = await storage.retrainShapeDetection(shapeType, threshold);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrain model" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

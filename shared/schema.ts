@@ -117,14 +117,12 @@ export const insertCommentSchema = createInsertSchema(feedbackComments).omit({
   commenterName: z.string().optional(),
 });
 
-// Shape training schema
+// Enhanced shape training with custom shapes
 export const insertShapeTrainingSchema = createInsertSchema(shapeTraining).omit({
   id: true,
   createdAt: true,
 }).extend({
-  actualShape: z.enum(["rectangle", "circle", "line", "arrow", "freehand"], {
-    required_error: "Please specify the actual shape",
-  }),
+  actualShape: z.string().min(1, "Shape type required"), // Allow any custom shape
 });
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;

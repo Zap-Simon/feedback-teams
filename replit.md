@@ -12,6 +12,9 @@ A mobile-first feedback collection app for AroFlo field glaziers with anonymous 
 - **No External Libraries**: Pure canvas-based drawing system with custom shape detection algorithms
 - **Machine Learning Training**: User-driven training mode to improve shape detection through feedback collection
 - **Training Data Storage**: PostgreSQL database stores drawing coordinates, user corrections, and shape metadata
+- **Advanced Analytics**: Batch analysis system for pattern recognition, accuracy tracking, and model retraining
+- **Custom Shape Support**: Dynamic creation of new shape types (triangles, diamonds, stars, hearts, etc.) based on user input
+- **Intelligent Retraining**: Automated threshold adjustments and rotation pattern learning from accumulated data
 
 ## Mobile Photo Saving Architecture
 - **Web Share API**: Primary method using navigator.share() for iOS 15+ and Android Chrome

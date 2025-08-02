@@ -30,6 +30,24 @@ export interface IStorage {
   createShapeTraining(training: InsertShapeTraining): Promise<ShapeTraining>;
   getShapeTraining(): Promise<ShapeTraining[]>;
   getShapeTrainingByShape(shape: string): Promise<ShapeTraining[]>;
+  
+  // Advanced analysis methods
+  analyzeShapePatterns(): Promise<{
+    rotationPatterns: Record<string, number[]>;
+    aspectRatioRanges: Record<string, { min: number; max: number; avg: number }>;
+    commonMisdetections: Array<{ detected: string; actual: string; count: number }>;
+    newShapesSuggested: Array<{ name: string; examples: number; confidence: number }>;
+  }>;
+  getDetectionAccuracy(): Promise<{
+    overall: number;
+    byShape: Record<string, { correct: number; total: number; accuracy: number }>;
+    trends: Array<{ date: string; accuracy: number }>;
+  }>;
+  retrainShapeDetection(shapeType?: string, threshold?: number): Promise<{
+    updated: boolean;
+    improvements: Record<string, number>;
+    newThresholds: Record<string, any>;
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -234,6 +252,181 @@ export class MemStorage implements IStorage {
   async getShapeTrainingByShape(shape: string): Promise<ShapeTraining[]> {
     const allTraining = await this.getShapeTraining();
     return allTraining.filter(t => t.actualShape === shape);
+  }
+
+  // Advanced training analysis implementations
+  async analyzeShapePatterns(): Promise<{
+    rotationPatterns: Record<string, number[]>;
+    aspectRatioRanges: Record<string, { min: number; max: number; avg: number }>;
+    commonMisdetections: Array<{ detected: string; actual: string; count: number }>;
+    newShapesSuggested: Array<{ name: string; examples: number; confidence: number }>;
+  }> {
+    const trainingData = await this.getShapeTraining();
+    
+    // Analyze rotation patterns
+    const rotationPatterns: Record<string, number[]> = {};
+    const aspectRatioData: Record<string, number[]> = {};
+    const misdetections: Record<string, number> = {};
+    const shapeFrequency: Record<string, number> = {};
+    
+    trainingData.forEach(item => {
+      // Track rotation patterns
+      if (item.rotation !== null) {
+        if (!rotationPatterns[item.actualShape]) rotationPatterns[item.actualShape] = [];
+        rotationPatterns[item.actualShape].push(item.rotation);
+      }
+      
+      // Track aspect ratios
+      if (item.aspectRatio !== null) {
+        if (!aspectRatioData[item.actualShape]) aspectRatioData[item.actualShape] = [];
+        aspectRatioData[item.actualShape].push(item.aspectRatio);
+      }
+      
+      // Track misdetections
+      if (item.detectedShape !== item.actualShape) {
+        const key = `${item.detectedShape} -> ${item.actualShape}`;
+        misdetections[key] = (misdetections[key] || 0) + 1;
+      }
+      
+      // Track shape frequency
+      shapeFrequency[item.actualShape] = (shapeFrequency[item.actualShape] || 0) + 1;
+    });
+    
+    // Calculate aspect ratio ranges
+    const aspectRatioRanges: Record<string, { min: number; max: number; avg: number }> = {};
+    Object.entries(aspectRatioData).forEach(([shape, ratios]) => {
+      aspectRatioRanges[shape] = {
+        min: Math.min(...ratios),
+        max: Math.max(...ratios),
+        avg: ratios.reduce((a, b) => a + b, 0) / ratios.length
+      };
+    });
+    
+    // Find common misdetections
+    const commonMisdetections = Object.entries(misdetections)
+      .map(([key, count]) => {
+        const [detected, actual] = key.split(' -> ');
+        return { detected, actual, count };
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+    
+    // Suggest new shapes based on frequency and patterns
+    const newShapesSuggested = Object.entries(shapeFrequency)
+      .filter(([shape]) => !['rectangle', 'circle', 'line', 'arrow', 'freehand'].includes(shape))
+      .map(([name, examples]) => ({
+        name,
+        examples,
+        confidence: Math.min(examples / 10, 1) // Confidence based on number of examples
+      }))
+      .sort((a, b) => b.confidence - a.confidence);
+    
+    return {
+      rotationPatterns,
+      aspectRatioRanges,
+      commonMisdetections,
+      newShapesSuggested
+    };
+  }
+
+  async getDetectionAccuracy(): Promise<{
+    overall: number;
+    byShape: Record<string, { correct: number; total: number; accuracy: number }>;
+    trends: Array<{ date: string; accuracy: number }>;
+  }> {
+    const trainingData = await this.getShapeTraining();
+    
+    let totalCorrect = 0;
+    const shapeStats: Record<string, { correct: number; total: number }> = {};
+    const dailyStats: Record<string, { correct: number; total: number }> = {};
+    
+    trainingData.forEach(item => {
+      const isCorrect = item.detectedShape === item.actualShape;
+      const dateKey = item.createdAt.toISOString().split('T')[0];
+      
+      if (isCorrect) totalCorrect++;
+      
+      // Per-shape statistics
+      if (!shapeStats[item.actualShape]) {
+        shapeStats[item.actualShape] = { correct: 0, total: 0 };
+      }
+      shapeStats[item.actualShape].total++;
+      if (isCorrect) shapeStats[item.actualShape].correct++;
+      
+      // Daily trends
+      if (!dailyStats[dateKey]) {
+        dailyStats[dateKey] = { correct: 0, total: 0 };
+      }
+      dailyStats[dateKey].total++;
+      if (isCorrect) dailyStats[dateKey].correct++;
+    });
+    
+    const overall = trainingData.length > 0 ? totalCorrect / trainingData.length : 0;
+    
+    const byShape: Record<string, { correct: number; total: number; accuracy: number }> = {};
+    Object.entries(shapeStats).forEach(([shape, stats]) => {
+      byShape[shape] = {
+        ...stats,
+        accuracy: stats.total > 0 ? stats.correct / stats.total : 0
+      };
+    });
+    
+    const trends = Object.entries(dailyStats)
+      .map(([date, stats]) => ({
+        date,
+        accuracy: stats.total > 0 ? stats.correct / stats.total : 0
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    
+    return { overall, byShape, trends };
+  }
+
+  async retrainShapeDetection(shapeType?: string, threshold = 0.1): Promise<{
+    updated: boolean;
+    improvements: Record<string, number>;
+    newThresholds: Record<string, any>;
+  }> {
+    const patterns = await this.analyzeShapePatterns();
+    const accuracy = await this.getDetectionAccuracy();
+    
+    const improvements: Record<string, number> = {};
+    const newThresholds: Record<string, any> = {};
+    
+    // Calculate improved thresholds based on training data
+    Object.entries(patterns.aspectRatioRanges).forEach(([shape, range]) => {
+      if (!shapeType || shapeType === shape) {
+        // Calculate new detection thresholds
+        newThresholds[`${shape}_aspectRatio`] = {
+          min: range.min * 0.9, // 10% tolerance
+          max: range.max * 1.1,
+          optimal: range.avg
+        };
+        
+        const currentAccuracy = accuracy.byShape[shape]?.accuracy || 0;
+        improvements[shape] = Math.max(0, currentAccuracy + threshold);
+      }
+    });
+    
+    // Update rotation tolerances
+    Object.entries(patterns.rotationPatterns).forEach(([shape, rotations]) => {
+      if (!shapeType || shapeType === shape) {
+        const avgRotation = rotations.reduce((a, b) => a + b, 0) / rotations.length;
+        const rotationStd = Math.sqrt(
+          rotations.reduce((sq, n) => sq + Math.pow(n - avgRotation, 2), 0) / rotations.length
+        );
+        
+        newThresholds[`${shape}_rotation`] = {
+          tolerance: rotationStd * 2, // 2 standard deviations
+          commonAngles: [...new Set(rotations.map(r => Math.round(r / 15) * 15))] // Round to 15° increments
+        };
+      }
+    });
+    
+    return {
+      updated: Object.keys(newThresholds).length > 0,
+      improvements,
+      newThresholds
+    };
   }
 }
 

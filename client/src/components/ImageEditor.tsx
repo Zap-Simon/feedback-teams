@@ -1034,47 +1034,36 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         console.log('Created download blob with size:', blob.size);
 
-        // Mobile detection and handling
+        // Best available mobile photo saving approach
         if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-          // For iOS devices, try to save directly to Photos using WebKit API
-          if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          // Try Web Share API first (iOS 15+, Android Chrome) - closest to native save
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([''], 'test.jpg', { type: 'image/jpeg' })] })) {
             try {
-              // Create temporary image element for iOS
-              const tempImg = new Image();
-              tempImg.crossOrigin = 'anonymous';
-              tempImg.onload = () => {
-                try {
-                  // Try to save to photo library directly (iOS Safari specific)
-                  const canvas = document.createElement('canvas');
-                  const ctx = canvas.getContext('2d');
-                  canvas.width = tempImg.width;
-                  canvas.height = tempImg.height;
-                  ctx?.drawImage(tempImg, 0, 0);
-                  
-                  canvas.toBlob((blob) => {
-                    if (blob) {
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `photo-${Date.now()}.jpg`;
-                      link.setAttribute('download', `photo-${Date.now()}.jpg`);
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
-                    }
-                  }, 'image/jpeg', 0.95);
-                } catch (err) {
-                  console.log('iOS direct save failed:', err);
-                }
-              };
-              tempImg.src = URL.createObjectURL(blob);
-            } catch (error) {
-              console.log('iOS save attempt failed:', error);
+              const file = new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+              
+              await navigator.share({
+                files: [file],
+                title: 'Save Image',
+                text: 'Save this edited image to your photos'
+              });
+              
+              // Success flash and feedback
+              setShowFlash(true);
+              setTimeout(() => setShowFlash(false), 200);
+              setDownloadState('success');
+              toast({
+                title: "📱 Share Complete!",
+                description: "Choose 'Save to Photos' or 'Add to Photos' from the share menu.",
+              });
+              setTimeout(() => setDownloadState('idle'), 1200);
+              return; // Exit early on successful share
+            } catch (shareError) {
+              console.log('Share API failed, falling back to download:', shareError);
+              // Continue to fallback download
             }
           }
           
-          // Fallback for all mobile devices - standard download
+          // Fallback: Standard download for mobile devices
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
@@ -1088,15 +1077,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             URL.revokeObjectURL(url);
           }, 1000);
           
-          // Mobile success feedback with proper animation reset
+          // Mobile download feedback
           setShowFlash(true);
           setTimeout(() => setShowFlash(false), 200);
           setDownloadState('success');
           toast({
             title: "📱 Downloaded!",
-            description: "Image saved to Downloads. On iOS, use 'Add to Photos' option.",
+            description: /iPhone|iPad|iPod/i.test(navigator.userAgent) 
+              ? "Saved to Files. Tip: Long-press images to save directly to Photos!" 
+              : "Saved to Downloads folder.",
           });
-          // Reset button state after animation completes
           setTimeout(() => setDownloadState('idle'), 1200);
         } else {
           // Desktop: standard download
@@ -1383,7 +1373,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             {/* Close button - Snapchat style */}
             <button
               onClick={onClose}
-              className="w-12 h-12 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-white/30 hover:bg-black/70 hover:scale-105 active:scale-95 transition-all duration-200 shadow-xl"
+              className="w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-white/30 hover:bg-black/70 hover:scale-105 active:scale-95 transition-all duration-200 shadow-xl"
               style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
             >
               <X className="w-5 h-5 text-white drop-shadow-lg" />
@@ -1404,7 +1394,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   if (downloadState === 'idle') handleDownload();
                 }}
                 disabled={downloadState !== 'idle'}
-                className={`w-12 h-12 text-white rounded-full shadow-xl flex items-center justify-center touch-manipulation border-2 transition-all duration-200 ${
+                className={`w-10 h-10 text-white rounded-full shadow-xl flex items-center justify-center touch-manipulation border-2 transition-all duration-200 ${
                   downloadState === 'downloading' 
                     ? 'bg-blue-500/90 border-blue-400 snapchat-download-loading cursor-not-allowed' 
                     : downloadState === 'success'
@@ -1414,11 +1404,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
                 {downloadState === 'downloading' ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : downloadState === 'success' ? (
-                  <Check className="w-6 h-6 drop-shadow-lg" />
+                  <Check className="w-5 h-5 drop-shadow-lg" />
                 ) : (
-                  <Download className="w-5 h-5 drop-shadow-lg" />
+                  <Download className="w-4 h-4 drop-shadow-lg" />
                 )}
               </button>
 

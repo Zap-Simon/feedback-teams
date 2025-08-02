@@ -11,6 +11,13 @@ A mobile-first feedback collection app for AroFlo field glaziers with anonymous 
 - **Mobile Optimized**: Touch-friendly interface with fullscreen editing like Snapchat
 - **No External Libraries**: Pure canvas-based drawing system with custom shape detection algorithms
 
+## Mobile Photo Saving Architecture
+- **Web Share API**: Primary method using navigator.share() for iOS 15+ and Android Chrome
+- **Download Fallback**: Standard blob download with user instructions for manual photo library save
+- **Platform Detection**: iOS vs Android specific messaging and instructions
+- **Technical Limitation**: Web apps cannot directly save to camera roll (requires native app permissions)
+- **User Experience**: Clear instructions provided for manual save-to-photos process
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

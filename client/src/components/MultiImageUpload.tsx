@@ -8,6 +8,7 @@ interface ImageWithData {
   file: File;
   preview: string;
   savedUrl?: string; // Track the actual saved URL
+  isEdited?: boolean; // Track if image has been edited
 }
 
 interface MultiImageUploadProps {
@@ -89,7 +90,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
       const objectPath = uploadURL.replace('https://storage.googleapis.com', '').split('?')[0];
       const normalizedPath = `/objects${objectPath.split('/.private')[1]}`;
       
-      // Update the specific edited image with new blob data and saved URL
+      // Replace the original image with the edited version
       if (editingImage) {
         console.log('Saving edited image:', {
           imageId: editingImage.id,
@@ -97,21 +98,26 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
           blobSize: editedBlob.size
         });
         
+        // Create a new blob URL for the edited image
+        const editedBlobUrl = URL.createObjectURL(editedBlob);
+        
+        // Replace the image entirely with the edited version
         setImages(prev => prev.map(img => 
           img.id === editingImage.id 
             ? { 
                 ...img, 
-                preview: URL.createObjectURL(editedBlob),
-                savedUrl: normalizedPath 
+                preview: editedBlobUrl,  // Use edited blob for immediate preview
+                savedUrl: normalizedPath,  // Keep server URL for form submission
+                isEdited: true  // Mark as edited
               }
             : img
         ));
         
-        // Update the URLs array with the saved URLs
+        // For form submission, use the server URL
         const currentUrls = images.map(img => 
           img.id === editingImage.id ? normalizedPath : (img.savedUrl || img.preview)
         );
-        console.log('Updated URLs:', currentUrls);
+        console.log('Updated URLs for form:', currentUrls);
         onImagesChange(currentUrls);
       }
       
@@ -180,7 +186,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
                 onContextMenu={(e) => e.preventDefault()}
               >
                 <img
-                  src={image.savedUrl || image.preview}
+                  src={image.preview}
                   alt="Screenshot"
                   className="w-full h-full object-cover pointer-events-none select-none"
                   style={{ 
@@ -222,7 +228,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
         <ImageEditor
           isOpen={!!editingImage}
           onClose={() => setEditingImage(null)}
-          imageSrc={editingImage.savedUrl || editingImage.preview}
+          imageSrc={editingImage.preview} // Always use preview (edited blob URL if edited, original if not)
           onSave={handleSaveEditedImage}
         />
       )}

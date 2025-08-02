@@ -1041,25 +1041,44 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             try {
               const file = new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
               
+              // Show brief loading state before share dialog opens
+              setDownloadState('downloading');
+              
+              // Small delay to show animation before share dialog
+              await new Promise(resolve => setTimeout(resolve, 300));
+              
               await navigator.share({
                 files: [file],
                 title: 'Save Image',
                 text: 'Save this edited image to your photos'
               });
               
-              // Success flash and feedback
+              // Success flash and feedback after user returns from share dialog
               setShowFlash(true);
               setTimeout(() => setShowFlash(false), 200);
               setDownloadState('success');
               toast({
                 title: "📱 Share Complete!",
-                description: "Choose 'Save to Photos' or 'Add to Photos' from the share menu.",
+                description: "If you chose 'Save to Photos', the image is now in your camera roll!",
               });
               setTimeout(() => setDownloadState('idle'), 1200);
               return; // Exit early on successful share
             } catch (shareError) {
               console.log('Share API failed, falling back to download:', shareError);
-              // Continue to fallback download
+              
+              // Reset button state if user canceled or share failed
+              setDownloadState('idle');
+              
+              // If user explicitly canceled (AbortError), don't show error
+              if (shareError.name === 'AbortError') {
+                toast({
+                  title: "Share Canceled",
+                  description: "You can try again or use the download fallback.",
+                });
+                return; // Don't proceed to download fallback
+              }
+              
+              // Continue to fallback download for other errors
             }
           }
           

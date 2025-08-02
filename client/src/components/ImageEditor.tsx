@@ -429,12 +429,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       
-      console.log('Redrawing', drawings.length, 'shapes');
-      
       // Redraw all stored drawing paths using smart shapes
-      drawings.forEach((path, index) => {
+      drawings.forEach((path) => {
         if (path.points.length < 2) return;
-        console.log(`Drawing shape ${index}:`, path.shape, 'with', path.points.length/2, 'points');
         drawSmartShape(ctx, path);
       });
     }, 50);
@@ -562,8 +559,6 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    console.log('Saving with drawings:', drawings.length);
-    
     // Force redraw to ensure all drawings are visible
     setupCanvasWithDrawings();
     
@@ -571,11 +566,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     setTimeout(() => {
       canvas.toBlob((blob) => {
         if (blob) {
-          console.log('Blob created, size:', blob.size);
           onSave(blob);
           onClose();
-        } else {
-          console.error('Failed to create blob');
         }
       }, 'image/jpeg', 0.95);
     }, 300);

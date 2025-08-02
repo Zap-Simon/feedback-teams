@@ -88,9 +88,20 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
       const objectPath = uploadURL.replace('https://storage.googleapis.com', '').split('?')[0];
       const normalizedPath = `/objects${objectPath.split('/.private')[1]}`;
       
-      // Update the current images URLs
-      const currentUrls = [...images.map(() => normalizedPath).filter(Boolean)];
-      onImagesChange(currentUrls);
+      // Update the specific edited image with new blob data
+      if (editingImage) {
+        setImages(prev => prev.map(img => 
+          img.id === editingImage.id 
+            ? { ...img, preview: URL.createObjectURL(editedBlob) }
+            : img
+        ));
+        
+        // Update the URLs array with the new edited image URL
+        const currentUrls = images.map(img => 
+          img.id === editingImage.id ? normalizedPath : img.preview
+        );
+        onImagesChange(currentUrls);
+      }
       
       setEditingImage(null);
     } catch (error) {

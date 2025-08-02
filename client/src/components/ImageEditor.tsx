@@ -1034,50 +1034,70 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         console.log('Created download blob with size:', blob.size);
 
-        // Snapchat-style saving - direct download on mobile like Snapchat
+        // Mobile detection and handling
         if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-          try {
-            // Direct download approach that works like Snapchat camera roll save
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `photo-${Date.now()}.jpg`;
-            link.style.display = 'none';
-            
-            // For mobile, add these attributes to force direct save
-            link.setAttribute('target', '_blank');
-            link.setAttribute('rel', 'noopener');
-            
-            document.body.appendChild(link);
-            
-            // Trigger download with user gesture simulation
-            const clickEvent = new MouseEvent('click', {
-              view: window,
-              bubbles: true,
-              cancelable: true
-            });
-            link.dispatchEvent(clickEvent);
-            
-            // Cleanup
-            setTimeout(() => {
-              document.body.removeChild(link);
-              URL.revokeObjectURL(url);
-            }, 1000);
-            
-            // Mobile download success with flash
-            setShowFlash(true);
-            setTimeout(() => setShowFlash(false), 200);
-            setDownloadState('success');
-            toast({
-              title: "📱 Saved to Photos!",
-              description: "Image downloaded to your device gallery.",
-            });
-            setTimeout(() => setDownloadState('idle'), 1500);
-            
-          } catch (error) {
-            console.log('Mobile save failed:', error);
-            // Fall through to desktop method
+          // For iOS devices, try to save directly to Photos using WebKit API
+          if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+            try {
+              // Create temporary image element for iOS
+              const tempImg = new Image();
+              tempImg.crossOrigin = 'anonymous';
+              tempImg.onload = () => {
+                try {
+                  // Try to save to photo library directly (iOS Safari specific)
+                  const canvas = document.createElement('canvas');
+                  const ctx = canvas.getContext('2d');
+                  canvas.width = tempImg.width;
+                  canvas.height = tempImg.height;
+                  ctx?.drawImage(tempImg, 0, 0);
+                  
+                  canvas.toBlob((blob) => {
+                    if (blob) {
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `photo-${Date.now()}.jpg`;
+                      link.setAttribute('download', `photo-${Date.now()}.jpg`);
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      URL.revokeObjectURL(url);
+                    }
+                  }, 'image/jpeg', 0.95);
+                } catch (err) {
+                  console.log('iOS direct save failed:', err);
+                }
+              };
+              tempImg.src = URL.createObjectURL(blob);
+            } catch (error) {
+              console.log('iOS save attempt failed:', error);
+            }
           }
+          
+          // Fallback for all mobile devices - standard download
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `photo-${Date.now()}.jpg`;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          
+          setTimeout(() => {
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          }, 1000);
+          
+          // Mobile success feedback with proper animation reset
+          setShowFlash(true);
+          setTimeout(() => setShowFlash(false), 200);
+          setDownloadState('success');
+          toast({
+            title: "📱 Downloaded!",
+            description: "Image saved to Downloads. On iOS, use 'Add to Photos' option.",
+          });
+          // Reset button state after animation completes
+          setTimeout(() => setDownloadState('idle'), 1200);
         } else {
           // Desktop: standard download
           const url = URL.createObjectURL(blob);
@@ -1094,7 +1114,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             URL.revokeObjectURL(url);
           }, 1000);
           
-          // Desktop success with flash
+          // Desktop success with flash and proper animation reset
           setShowFlash(true);
           setTimeout(() => setShowFlash(false), 200);
           setDownloadState('success');
@@ -1102,7 +1122,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             title: "💾 Download Complete!",
             description: "Your edited image has been saved to Downloads.",
           });
-          setTimeout(() => setDownloadState('idle'), 1500);
+          // Reset button state after animation completes
+          setTimeout(() => setDownloadState('idle'), 1200);
         }
         
       } catch (error) {

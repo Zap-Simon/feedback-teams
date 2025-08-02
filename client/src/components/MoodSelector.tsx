@@ -14,12 +14,7 @@ const moods = [
   { emoji: "😤", label: "Frustrated", description: "Something's not working" },
   { emoji: "🤔", label: "Confused", description: "Need more clarity" },
   { emoji: "💡", label: "Inspired", description: "Got a brilliant idea" },
-  { emoji: "😅", label: "Relieved", description: "Finally figured it out" },
-  { emoji: "🔥", label: "Excited", description: "This is awesome!" },
-  { emoji: "😩", label: "Overwhelmed", description: "Too much to handle" },
-  { emoji: "🎯", label: "Focused", description: "On the right track" },
-  { emoji: "🤗", label: "Grateful", description: "Appreciate the help" },
-  { emoji: "🚀", label: "Motivated", description: "Ready to tackle this" }
+  { emoji: "🔥", label: "Excited", description: "This is awesome!" }
 ];
 
 export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProps) {
@@ -53,12 +48,12 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
           </p>
         </DialogHeader>
 
-        <div className="grid grid-cols-5 gap-3 py-4">
+        <div className="grid grid-cols-5 gap-4 py-6">
           {moods.map((mood) => (
             <div key={mood.emoji} className="flex flex-col items-center">
               <button
                 onClick={() => handleMoodClick(mood.emoji)}
-                className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl transition-all duration-200 hover:scale-110 active:scale-95 ${
+                className={`w-14 h-14 rounded-full flex items-center justify-center text-3xl transition-all duration-200 hover:scale-110 active:scale-95 ${
                   selectedMood === mood.emoji
                     ? 'bg-blue-100 ring-2 ring-blue-500 shadow-lg scale-110'
                     : 'bg-white hover:bg-gray-50 shadow-md hover:shadow-lg'

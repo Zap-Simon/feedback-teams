@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw, RotateCcw } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,6 +56,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [showQuickCorrection, setShowQuickCorrection] = useState(false);
   const [previewRotation, setPreviewRotation] = useState(0);
   const [showRotationControls, setShowRotationControls] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [panX, setPanX] = useState(0);
+  const [panY, setPanY] = useState(0);
+  const [isPanning, setIsPanning] = useState(false);
+  const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
   
   // Auto-hide training banner after 5 seconds
   React.useEffect(() => {
@@ -1926,23 +1931,89 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             ref={canvasRef}
             onMouseDown={(e) => {
               setShowColorPicker(false);
-              startDrawing(e);
+              if (e.shiftKey) {
+                // Shift + click for panning
+                setIsPanning(true);
+                setLastPanPoint({ x: e.clientX, y: e.clientY });
+              } else {
+                startDrawing(e);
+              }
             }}
-            onMouseMove={draw}
-            onMouseUp={stopDrawing}
-            onMouseLeave={stopDrawing}
+            onMouseMove={(e) => {
+              if (isPanning) {
+                const deltaX = e.clientX - lastPanPoint.x;
+                const deltaY = e.clientY - lastPanPoint.y;
+                setPanX(prev => prev + deltaX);
+                setPanY(prev => prev + deltaY);
+                setLastPanPoint({ x: e.clientX, y: e.clientY });
+              } else {
+                draw(e);
+              }
+            }}
+            onMouseUp={(e) => {
+              if (isPanning) {
+                setIsPanning(false);
+              } else {
+                stopDrawing(e);
+              }
+            }}
+            onMouseLeave={(e) => {
+              setIsPanning(false);
+              stopDrawing(e);
+            }}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY > 0 ? 0.9 : 1.1;
+              setScale(prev => Math.min(Math.max(prev * delta, 0.5), 3));
+            }}
             onTouchStart={(e) => {
               setShowColorPicker(false);
-              startDrawing(e);
+              if (e.touches.length === 2) {
+                // Two finger pinch for zoom
+                e.preventDefault();
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                const distance = Math.sqrt(
+                  Math.pow(touch2.clientX - touch1.clientX, 2) +
+                  Math.pow(touch2.clientY - touch1.clientY, 2)
+                );
+                setLastPanPoint({ x: distance, y: 0 });
+              } else {
+                startDrawing(e);
+              }
             }}
-            onTouchMove={draw}
-            onTouchEnd={stopDrawing}
+            onTouchMove={(e) => {
+              if (e.touches.length === 2) {
+                // Pinch zoom
+                e.preventDefault();
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                const distance = Math.sqrt(
+                  Math.pow(touch2.clientX - touch1.clientX, 2) +
+                  Math.pow(touch2.clientY - touch1.clientY, 2)
+                );
+                const scaleChange = distance / lastPanPoint.x;
+                setScale(prev => Math.min(Math.max(prev * scaleChange, 0.5), 3));
+                setLastPanPoint({ x: distance, y: 0 });
+              } else {
+                draw(e);
+              }
+            }}
+            onTouchEnd={(e) => {
+              if (e.touches.length === 0) {
+                stopDrawing(e);
+              }
+            }}
             className="cursor-crosshair touch-none max-w-full max-h-full"
-            style={{ background: 'black' }}
+            style={{ 
+              background: 'black',
+              transform: `scale(${scale}) translate(${panX}px, ${panY}px)`,
+              transformOrigin: 'center center'
+            }}
           />
 
-          {/* Right Side Tool Group */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-20">
+          {/* Top Tool Bar - Less intrusive positioning */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20">
             {/* Smart/Freeform Toggle */}
             <div className="flex flex-col items-center">
               <button
@@ -2061,10 +2132,42 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               />
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
+
+            {/* Zoom Reset Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setScale(1);
+                  setPanX(0);
+                  setPanY(0);
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setScale(1);
+                  setPanX(0);
+                  setPanY(0);
+                }}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+              >
+                <RotateCcw className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Reset</span>
+            </div>
           </div>
 
-          {/* Bottom Left Tool Group */}
-          <div className="absolute bottom-20 left-4 z-20">
+          {/* Bottom Tool Bar */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20">
+            {/* Undo Button */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2090,11 +2193,78 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </button>
               <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>
+
+            {/* Download Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDownload();
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDownload();
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  downloadState === 'downloading' 
+                    ? 'bg-blue-500/60 border-blue-400/60 snapchat-download-loading' 
+                    : downloadState === 'success'
+                    ? 'bg-green-500/90 border-green-400/60 snapchat-download-success'
+                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                }`}
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+                disabled={downloadState === 'downloading'}
+              >
+                {downloadState === 'downloading' ? (
+                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : downloadState === 'success' ? (
+                  <Check className="w-6 h-6 text-white" />
+                ) : (
+                  <Download className="w-6 h-6 text-white" />
+                )}
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Save</span>
+            </div>
+
+            {/* Close Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onClose();
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onClose();
+                }}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+              >
+                <X className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Close</span>
+            </div>
           </div>
 
-          {/* Color Picker Popup */}
+          {/* Color Picker Popup - positioned to not interfere with images */}
           {showColorPicker && (
-            <div className="absolute top-1/2 right-20 -translate-y-1/2 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button

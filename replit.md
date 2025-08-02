@@ -10,6 +10,14 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 2, 2025)
+✅ **Draw Application Mobile Optimization Complete**
+- Fixed fullscreen display issues with dynamic viewport height (dvh) support
+- Added zoom and pan functionality with pinch-to-zoom and scroll wheel support
+- Repositioned tools to non-intrusive locations (top and bottom bars)
+- Preserved original image aspect ratios without cropping
+- Enhanced mobile viewport handling with visual viewport API
+- Added zoom reset and better touch controls
+
 ✅ **Community Forum Integration Complete**
 - Integrated forum features (comments and likes) directly into admin system
 - Made name field required instead of optional in feedback form

@@ -7,6 +7,7 @@ interface ImageWithData {
   id: string;
   file: File;
   preview: string;
+  savedUrl?: string; // Track the actual saved URL
 }
 
 interface MultiImageUploadProps {
@@ -88,17 +89,21 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
       const objectPath = uploadURL.replace('https://storage.googleapis.com', '').split('?')[0];
       const normalizedPath = `/objects${objectPath.split('/.private')[1]}`;
       
-      // Update the specific edited image with new blob data
+      // Update the specific edited image with new blob data and saved URL
       if (editingImage) {
         setImages(prev => prev.map(img => 
           img.id === editingImage.id 
-            ? { ...img, preview: URL.createObjectURL(editedBlob) }
+            ? { 
+                ...img, 
+                preview: URL.createObjectURL(editedBlob),
+                savedUrl: normalizedPath 
+              }
             : img
         ));
         
-        // Update the URLs array with the new edited image URL
+        // Update the URLs array with the saved URLs
         const currentUrls = images.map(img => 
-          img.id === editingImage.id ? normalizedPath : img.preview
+          img.id === editingImage.id ? normalizedPath : (img.savedUrl || img.preview)
         );
         onImagesChange(currentUrls);
       }
@@ -210,7 +215,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
         <ImageEditor
           isOpen={!!editingImage}
           onClose={() => setEditingImage(null)}
-          imageSrc={editingImage.preview}
+          imageSrc={editingImage.savedUrl || editingImage.preview}
           onSave={handleSaveEditedImage}
         />
       )}

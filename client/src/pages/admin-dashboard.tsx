@@ -228,7 +228,7 @@ export default function AdminDashboard() {
     const csvContent = [
       ["Timestamp", "Category", "Title", "Message", "Admin Comment", "Archived", "Screenshot"],
       ...feedback.map(item => [
-        format(new Date(item.submittedAt), "yyyy-MM-dd HH:mm:ss"),
+        format(new Date(item.submittedAt), "d/MM/yyyy HH:mm:ss"),
         item.category,
         item.title || "",
         `"${item.message.replace(/"/g, '""')}"`,
@@ -242,7 +242,7 @@ export default function AdminDashboard() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `feedback-export-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.download = `feedback-export-${format(new Date(), "d-MM-yyyy")}.csv`;
     a.click();
     window.URL.revokeObjectURL(url);
   };
@@ -463,7 +463,7 @@ export default function AdminDashboard() {
                           {getCategoryLabel(item.category)}
                         </Badge>
                         <span className="text-xs text-gray-500">
-                          {format(new Date(item.submittedAt), "MMM d, h:mm a")}
+                          {format(new Date(item.submittedAt), "d/MM/yyyy, h:mm a")}
                         </span>
                         {item.isArchived && (
                           <Badge variant="outline" className="text-xs">

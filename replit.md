@@ -14,6 +14,7 @@ A mobile-first feedback collection app for AroFlo field glaziers with anonymous 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Date format: New Zealand format (day/month/year) - e.g., 3/01/2025, 15:30
 
 ## System Architecture
 

@@ -169,7 +169,7 @@ export default function Community() {
                   </div>
                   <div className="flex items-center text-sm text-gray-500">
                     <Clock className="w-4 h-4 mr-1" />
-                    {format(new Date(item.submittedAt), 'MMM d, h:mm a')}
+                    {format(new Date(item.submittedAt), 'd/MM/yyyy, h:mm a')}
                   </div>
                 </div>
                 {item.submitterName && (
@@ -250,7 +250,7 @@ export default function Community() {
                 )}
                 <div className="flex items-center text-sm text-gray-500 mt-1">
                   <Clock className="w-4 h-4 mr-1" />
-                  {format(new Date(selectedFeedback.submittedAt), 'MMM d, h:mm a')}
+                  {format(new Date(selectedFeedback.submittedAt), 'd/MM/yyyy, h:mm a')}
                 </div>
               </div>
 
@@ -269,7 +269,7 @@ export default function Community() {
                         <span className="text-sm text-gray-500">Anonymous</span>
                       )}
                       <span className="text-sm text-gray-500">
-                        {format(new Date(comment.createdAt), 'MMM d, h:mm a')}
+                        {format(new Date(comment.createdAt), 'd/MM/yyyy, h:mm a')}
                       </span>
                     </div>
                   </div>

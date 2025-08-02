@@ -2081,9 +2081,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   undoLastDrawing();
                 }}
-                className="w-10 h-10 bg-blue-500/90 backdrop-blur-md rounded-full flex items-center justify-center border border-blue-300 hover:bg-blue-500 active:bg-blue-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/30"
+                className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation backdrop-blur-md hover:scale-105 active:scale-95 bg-blue-500/90 border-blue-300 text-white shadow-md shadow-blue-500/30 hover:bg-blue-500 active:bg-blue-600`}
               >
-                <Undo className="w-4 h-4 text-white" />
+                <Undo className="w-4 h-4" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>

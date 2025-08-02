@@ -2105,22 +2105,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>
 
-            {/* Reset Zoom - Secondary action (smaller) */}
-            <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setScale(1);
-                  setPanX(0);
-                  setPanY(0);
-                }}
-                className="w-10 h-10 bg-gray-600/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-gray-600/80 active:bg-gray-700/80 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
-              >
-                <RefreshCw className="w-4 h-4 text-white" />
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">Reset</span>
-            </div>
+
           </div>
 
           {/* Bottom Action Bar - Primary actions */}
@@ -2158,22 +2143,29 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
 
-          {/* Hide/Show Tools Toggle - Top right corner */}
-          <div className="absolute top-4 right-4 z-30">
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setToolsHidden(!toolsHidden);
-              }}
-              className={`w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 ${
-                toolsHidden 
-                  ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
-                  : 'bg-black/60 border-white/30 text-white/70 hover:text-white'
-              }`}
-            >
-              {toolsHidden ? <Sparkles className="w-4 h-4" /> : <X className="w-4 h-4" />}
-            </button>
+          {/* Full Screen Drawing Toggle - Right side with other tools */}
+          <div className={`absolute right-4 bottom-1/2 translate-y-1/2 z-20 transition-all duration-500 ${
+            (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
+          }`}>
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setToolsHidden(!toolsHidden);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border-2 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 ${
+                  toolsHidden 
+                    ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                }`}
+              >
+                <Sparkles className="w-5 h-5" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">
+                {toolsHidden ? 'Show' : 'Hide'}
+              </span>
+            </div>
           </div>
 
           {/* Color Picker Popup - positioned near left tools */}

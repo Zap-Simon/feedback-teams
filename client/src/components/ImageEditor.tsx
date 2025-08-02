@@ -1977,71 +1977,71 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           </div>
         </div>
 
-        {/* Quick Correction Dialog - Simple and Direct */}
+        {/* Quick Correction Dialog - Compact with Scroll */}
         <Dialog open={showQuickCorrection} onOpenChange={setShowQuickCorrection}>
-          <DialogContent className="sm:max-w-md z-[100]" aria-describedby="correction-dialog-description">
-            <DialogHeader>
-              <DialogTitle>What shape did you actually draw?</DialogTitle>
+          <DialogContent className="sm:max-w-sm max-h-[80vh] z-[100] p-4" aria-describedby="correction-dialog-description">
+            <DialogHeader className="pb-2">
+              <DialogTitle className="text-lg">Shape Correction</DialogTitle>
             </DialogHeader>
             {pendingTraining && (
-              <div className="space-y-4">
-                <div className="text-center">
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
+              <div className="space-y-3">
+                <div className="text-center bg-gray-50 dark:bg-gray-800 p-2 rounded-lg">
+                  <p className="text-xs text-gray-600 dark:text-gray-300">
                     AI detected: <span className="font-semibold text-green-600">{pendingTraining.shape}</span>
                   </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Points: {pendingTraining.points.length} | Color: {pendingTraining.color}
+                  </p>
                   {trainingShape && trainingShape !== pendingTraining.shape && (
-                    <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                      <p className="text-sm text-blue-600 dark:text-blue-300">
-                        Will change to: <span className="font-semibold">{trainingShape}</span>
-                      </p>
-                      <p className="text-xs text-blue-500 dark:text-blue-400 mt-1">
-                        The shape will be redrawn as a {trainingShape} using your original drawing points
+                    <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-800">
+                      <p className="text-xs text-blue-600 dark:text-blue-300">
+                        → <span className="font-semibold">{trainingShape}</span>
                       </p>
                     </div>
                   )}
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { value: 'line', label: '📏 Line', description: 'Straight line' },
-                    { value: 'arrow', label: '➡️ Arrow', description: 'Line with arrowhead' },
-                    { value: 'rectangle', label: '⬜ Rectangle', description: 'Square/rectangle (any angle)' },
-                    { value: 'circle', label: '⭕ Circle', description: 'Round shape' },
-                    { value: 'triangle', label: '🔺 Triangle', description: 'Three-sided shape' },
-                    { value: 'diamond', label: '💎 Diamond', description: 'Rotated square' },
-                    { value: 'star', label: '⭐ Star', description: 'Star shape' },
-                    { value: 'heart', label: '❤️ Heart', description: 'Heart shape' },
-                    { value: 'pentagon', label: '⬟ Pentagon', description: 'Five-sided shape' },
-                    { value: 'hexagon', label: '⬡ Hexagon', description: 'Six-sided shape' },
-                  ].map((shape) => (
+                <div className="max-h-60 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[
+                      { value: 'line', label: '📏 Line' },
+                      { value: 'arrow', label: '➡️ Arrow' },
+                      { value: 'rectangle', label: '⬜ Rectangle' },
+                      { value: 'circle', label: '⭕ Circle' },
+                      { value: 'triangle', label: '🔺 Triangle' },
+                      { value: 'diamond', label: '💎 Diamond' },
+                      { value: 'star', label: '⭐ Star' },
+                      { value: 'heart', label: '❤️ Heart' },
+                      { value: 'pentagon', label: '⬟ Pentagon' },
+                      { value: 'hexagon', label: '⬡ Hexagon' },
+                    ].map((shape) => (
+                      <button
+                        key={shape.value}
+                        onClick={() => setTrainingShape(shape.value)}
+                        className={`p-2 text-center rounded border transition-all ${
+                          trainingShape === shape.value 
+                            ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
+                            : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
+                        }`}
+                      >
+                        <div className="text-sm font-medium">{shape.label}</div>
+                      </button>
+                    ))}
+                    
                     <button
-                      key={shape.value}
-                      onClick={() => setTrainingShape(shape.value)}
-                      className={`p-3 text-left rounded-lg border-2 transition-all ${
-                        trainingShape === shape.value 
+                      onClick={() => setTrainingShape('freehand')}
+                      className={`p-2 text-center rounded border transition-all col-span-2 ${
+                        trainingShape === 'freehand' 
                           ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
                           : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
                       }`}
                     >
-                      <div className="font-medium text-sm">{shape.label}</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">{shape.description}</div>
+                      <div className="text-sm font-medium">✏️ Freehand</div>
                     </button>
-                  ))}
-                  
-                  <button
-                    onClick={() => setTrainingShape('freehand')}
-                    className={`p-3 text-left rounded-lg border-2 transition-all col-span-2 ${
-                      trainingShape === 'freehand' 
-                        ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
-                        : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
-                    }`}
-                  >
-                    <div className="font-medium text-sm">✏️ Just freehand drawing</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Not meant to be a specific shape</div>
-                  </button>
+                  </div>
                 </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
                 <Button 
                   onClick={() => {
                     setShowQuickCorrection(false);
@@ -2049,6 +2049,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     setTrainingShape('');
                   }}
                   variant="outline" 
+                  size="sm"
                   className="flex-1"
                 >
                   Cancel
@@ -2116,6 +2117,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             )}
           </DialogContent>
         </Dialog>
+        </div>
       </DialogContent>
     </Dialog>
   );

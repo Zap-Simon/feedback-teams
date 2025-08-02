@@ -88,7 +88,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   category: z.enum(["ideas", "confusion", "issues"], {
     required_error: "Please select a feedback category",
   }),
-  message: z.string().min(10, "Feedback must be at least 10 characters long"),
+  message: z.string().min(4, "Feedback must be at least 4 characters long"),
   screenshotUrls: z.array(z.string()).optional(),
   mood: z.string().optional(), // Optional mood emoji
   submitterName: z.string().optional(), // Optional name for field users

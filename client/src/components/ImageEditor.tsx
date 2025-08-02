@@ -675,32 +675,18 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             style={{ background: 'black' }}
           />
 
-          {/* Snapchat-style Right Side Toolbar */}
-          <div className="absolute right-4 top-20 flex flex-col gap-6 z-20">
-            {/* Drawing Tool Icon */}
+          {/* Drawing Tool Icon - Top Right */}
+          <div className="absolute right-4 top-20 z-20">
             <div className="flex flex-col items-center">
               <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
                 <Palette className="w-6 h-6 text-white" />
               </div>
               <span className="text-white text-xs mt-1 font-medium">Draw</span>
             </div>
-            
-            {/* Clear Tool */}
-            <div className="flex flex-col items-center">
-              <button
-                onClick={clearDrawings}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  clearDrawings();
-                }}
-                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200"
-              >
-                <Undo className="w-6 h-6 text-white" />
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">Clear</span>
-            </div>
+          </div>
 
-            {/* Smart Recognition Tool */}
+          {/* Smart Recognition Tool - Right Middle */}
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 z-20">
             <div className="flex flex-col items-center">
               <button
                 onClick={() => setSmartMode(!smartMode)}
@@ -720,22 +706,42 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           </div>
 
-          {/* Single Color Button - Bottom Right */}
-          <div className="absolute bottom-8 right-4 z-20">
-            <button
-              onClick={() => setShowColorPicker(!showColorPicker)}
-              onTouchStart={(e) => {
-                e.preventDefault();
-                setShowColorPicker(!showColorPicker);
-              }}
-              className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95"
-              style={{ backgroundColor: currentColor }}
-            />
+          {/* Color Button - Bottom Right */}
+          <div className="absolute bottom-20 right-4 z-20">
+            <div className="flex flex-col items-center">
+              <button
+                onClick={() => setShowColorPicker(!showColorPicker)}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  setShowColorPicker(!showColorPicker);
+                }}
+                className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95"
+                style={{ backgroundColor: currentColor }}
+              />
+              <span className="text-white text-xs mt-1 font-medium">Color</span>
+            </div>
+          </div>
+
+          {/* Clear Tool - Bottom Left */}
+          <div className="absolute bottom-20 left-4 z-20">
+            <div className="flex flex-col items-center">
+              <button
+                onClick={clearDrawings}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  clearDrawings();
+                }}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200"
+              >
+                <Undo className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Clear</span>
+            </div>
           </div>
 
           {/* Color Picker Popup */}
           {showColorPicker && (
-            <div className="absolute bottom-24 right-4 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
+            <div className="absolute bottom-36 right-4 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button

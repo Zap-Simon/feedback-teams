@@ -975,24 +975,62 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // DIRECT CANVAS COPY APPROACH - Take exactly what's displayed on screen
+      // PRESERVE ORIGINAL IMAGE ASPECT RATIO for download
       const downloadCanvas = document.createElement('canvas');
-      downloadCanvas.width = canvas.width;
-      downloadCanvas.height = canvas.height;
-      const downloadCtx = downloadCanvas.getContext('2d');
       
+      // Use the image's natural dimensions to maintain aspect ratio
+      downloadCanvas.width = img.naturalWidth;
+      downloadCanvas.height = img.naturalHeight;
+      
+      const downloadCtx = downloadCanvas.getContext('2d');
       if (!downloadCtx) {
         console.error('Could not get download canvas context');
         return;
       }
 
-      // COPY THE ENTIRE DISPLAY CANVAS DIRECTLY - this captures everything exactly as shown
-      downloadCtx.drawImage(canvas, 0, 0);
+      // Draw the original image at full resolution with proper aspect ratio
+      downloadCtx.fillStyle = 'black';
+      downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+      downloadCtx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
       
-      const finalCanvas = downloadCanvas; // Use the direct copy
+      // Calculate scaling factors to map screen coordinates to full resolution
+      const scaleX = img.naturalWidth / canvas.width;
+      const scaleY = img.naturalHeight / canvas.height;
+      
+      // Draw all the drawings scaled to match the full resolution image
+      drawings.forEach((path, index) => {
+        if (path.points.length < 2) return;
+        
+        // Create a scaled version of the path
+        const scaledPath = {
+          ...path,
+          points: path.points.map((coord, i) => coord * (i % 2 === 0 ? scaleX : scaleY)),
+          strokeWidth: path.strokeWidth * Math.max(scaleX, scaleY),
+          startPoint: path.startPoint ? { 
+            x: path.startPoint.x * scaleX, 
+            y: path.startPoint.y * scaleY 
+          } : undefined,
+          endPoint: path.endPoint ? { 
+            x: path.endPoint.x * scaleX, 
+            y: path.endPoint.y * scaleY 
+          } : undefined,
+          bounds: path.bounds ? {
+            x: path.bounds.x * scaleX,
+            y: path.bounds.y * scaleY,
+            width: path.bounds.width * scaleX,
+            height: path.bounds.height * scaleY
+          } : undefined
+        };
+        
+        drawSmartShape(downloadCtx, scaledPath, false);
+      });
+      
+      const finalCanvas = downloadCanvas;
       
       console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
-      console.log('Final dimensions (direct copy):', finalCanvas.width, 'x', finalCanvas.height);
+      console.log('Image natural dimensions:', img.naturalWidth, 'x', img.naturalHeight);
+      console.log('Final dimensions (proper aspect ratio):', finalCanvas.width, 'x', finalCanvas.height);
+      console.log('Scale factors:', scaleX.toFixed(2), 'x', scaleY.toFixed(2));
       
       // Use modern download approach
       try {

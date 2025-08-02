@@ -1806,21 +1806,53 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           )}
 
-          {/* Compact Shape Recognition Feedback */}
+          {/* Enhanced Shape Recognition Feedback with Correction Option */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-20 right-4 bg-green-500/90 backdrop-blur-md text-white px-3 py-1 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-right duration-300 z-30">
-              <span className="text-xs font-medium">
-                {lastRecognizedShape === 'line' && '📏 Line!'}
-                {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
-                {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
-                {lastRecognizedShape === 'circle' && '⭕ Circle!'}
-                {lastRecognizedShape === 'triangle' && '🔺 Triangle!'}
-                {lastRecognizedShape === 'diamond' && '💎 Diamond!'}
-                {lastRecognizedShape === 'star' && '⭐ Star!'}
-                {lastRecognizedShape === 'heart' && '❤️ Heart!'}
-                {lastRecognizedShape === 'pentagon' && '⬟ Pentagon!'}
-                {lastRecognizedShape === 'hexagon' && '⬡ Hexagon!'}
-              </span>
+            <div className="absolute top-20 right-4 z-30">
+              <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-right duration-300">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium">
+                    {lastRecognizedShape === 'line' && '📏 Line!'}
+                    {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
+                    {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
+                    {lastRecognizedShape === 'circle' && '⭕ Circle!'}
+                    {lastRecognizedShape === 'triangle' && '🔺 Triangle!'}
+                    {lastRecognizedShape === 'diamond' && '💎 Diamond!'}
+                    {lastRecognizedShape === 'star' && '⭐ Star!'}
+                    {lastRecognizedShape === 'heart' && '❤️ Heart!'}
+                    {lastRecognizedShape === 'pentagon' && '⬟ Pentagon!'}
+                    {lastRecognizedShape === 'hexagon' && '⬡ Hexagon!'}
+                  </span>
+                  {trainingMode && drawings.length > 0 && (
+                    <button
+                      onClick={() => {
+                        const lastDrawing = drawings[drawings.length - 1];
+                        setPendingTraining(lastDrawing);
+                        setTrainingShape('');
+                        setShowTrainingDialog(true);
+                      }}
+                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                    >
+                      Wrong? Fix it
+                    </button>
+                  )}
+                </div>
+                {trainingMode && (
+                  <div className="text-xs text-green-100 mt-1">
+                    Learn Mode: Click "Wrong? Fix it" to correct shape detection
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Training Mode Indicator when no recent shape */}
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && (
+            <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-purple-400/30 z-30">
+              <div className="text-xs font-medium">🎓 Learn Mode Active</div>
+              <div className="text-xs text-purple-100 mt-1">
+                Draw a shape to start training the AI
+              </div>
             </div>
           )}
 
@@ -1889,59 +1921,82 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           </div>
         </div>
 
-        {/* Training Mode Dialog */}
+        {/* Enhanced Training Mode Dialog */}
         <Dialog open={showTrainingDialog} onOpenChange={setShowTrainingDialog}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Help Improve Shape Detection</DialogTitle>
+              <DialogTitle>🎓 Correct Shape Detection</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                The system detected: <strong>{pendingTraining?.shape || 'freehand'}</strong>
-              </p>
-              <p className="text-sm">
-                What shape did you actually draw?
-              </p>
-              <Select value={trainingShape} onValueChange={setTrainingShape}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select the correct shape" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="rectangle">Rectangle/Square</SelectItem>
-                  <SelectItem value="circle">Circle/Oval</SelectItem>
-                  <SelectItem value="line">Straight Line</SelectItem>
-                  <SelectItem value="arrow">Arrow</SelectItem>
-                  <SelectItem value="triangle">Triangle</SelectItem>
-                  <SelectItem value="diamond">Diamond</SelectItem>
-                  <SelectItem value="star">Star</SelectItem>
-                  <SelectItem value="heart">Heart</SelectItem>
-                  <SelectItem value="pentagon">Pentagon</SelectItem>
-                  <SelectItem value="hexagon">Hexagon</SelectItem>
-                  <SelectItem value="freehand">Freehand Drawing</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2 justify-end">
+              <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+                <p className="text-sm font-medium text-red-800 dark:text-red-200">
+                  AI detected: <span className="font-bold">{pendingTraining?.shape || 'freehand'}</span>
+                </p>
+                <p className="text-xs text-red-600 dark:text-red-300 mt-1">
+                  Was this detection wrong?
+                </p>
+              </div>
+              
+              <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                <p className="text-sm font-medium text-green-800 dark:text-green-200 mb-2">
+                  What shape did you actually draw?
+                </p>
+                <Select value={trainingShape} onValueChange={setTrainingShape}>
+                  <SelectTrigger className="bg-white dark:bg-gray-800">
+                    <SelectValue placeholder="Select the correct shape" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="rectangle">🔳 Rectangle/Square (any angle)</SelectItem>
+                    <SelectItem value="circle">⭕ Circle/Oval</SelectItem>
+                    <SelectItem value="line">📏 Straight Line</SelectItem>
+                    <SelectItem value="arrow">➡️ Arrow</SelectItem>
+                    <SelectItem value="triangle">🔺 Triangle</SelectItem>
+                    <SelectItem value="diamond">💎 Diamond</SelectItem>
+                    <SelectItem value="star">⭐ Star</SelectItem>
+                    <SelectItem value="heart">❤️ Heart</SelectItem>
+                    <SelectItem value="pentagon">⬟ Pentagon</SelectItem>
+                    <SelectItem value="hexagon">⬡ Hexagon</SelectItem>
+                    <SelectItem value="freehand">✏️ Freehand Drawing</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {trainingShape && trainingShape !== pendingTraining?.shape && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-xs text-blue-600 dark:text-blue-300">
+                    💡 When you click "Update & Learn", the shape will immediately change on screen to show your correction, and the AI will learn from this example for future drawings.
+                  </p>
+                </div>
+              )}
+              
+              <div className="flex gap-2">
                 <Button 
-                  variant="outline" 
                   onClick={() => {
                     setShowTrainingDialog(false);
                     setPendingTraining(null);
                     setTrainingShape('');
                   }}
+                  variant="outline" 
+                  className="flex-1"
                 >
                   Cancel
                 </Button>
                 <Button 
                   onClick={submitTrainingData}
                   disabled={!trainingShape || submitTrainingMutation.isPending}
-                  className="gap-2"
+                  className="flex-1 bg-green-600 hover:bg-green-700"
                 >
                   {submitTrainingMutation.isPending ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                      Learning...
+                    </>
                   ) : (
-                    <Send className="w-4 h-4" />
+                    <>
+                      <Check className="w-4 h-4 mr-2" />
+                      Update & Learn
+                    </>
                   )}
-                  Submit
                 </Button>
               </div>
             </div>

@@ -1247,7 +1247,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           
           // Show shape recognition feedback
           setLastRecognizedShape(recognizedShape || null);
-          setTimeout(() => setLastRecognizedShape(null), 2000);
+          
+          // In training mode, don't auto-hide the popup so user can use correction buttons
+          if (!trainingMode) {
+            setTimeout(() => setLastRecognizedShape(null), 2000);
+          }
           
           // Training mode - ask user to correct shape if in training mode
           if (trainingMode) {
@@ -1855,8 +1859,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     </button>
                     <button
                       onClick={() => {
-                        // Accept the current detection - no training needed
+                        // Accept the current detection - hide popup and continue
                         setLastRecognizedShape(null);
+                        toast({
+                          title: "Shape Confirmed",
+                          description: "Great! The AI got it right.",
+                        });
                       }}
                       className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
                     >

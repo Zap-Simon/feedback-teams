@@ -448,8 +448,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       const lastDrawing = newDrawings[newDrawings.length - 1];
       
       if (lastDrawing && lastDrawing.points.length > 4) {
-        // Analyze the shape
-        const recognizedShape = analyzeShape(lastDrawing.points);
+        // Analyze the shape only if Smart mode is enabled
+        const recognizedShape = smartMode ? analyzeShape(lastDrawing.points) : 'freehand';
         lastDrawing.shape = recognizedShape;
         
         // Store helpful metadata for smart shapes
@@ -534,7 +534,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       
       return newDrawings;
     });
-  }, [isDrawing, analyzeShape, setupCanvasWithDrawings]);
+  }, [isDrawing, analyzeShape, setupCanvasWithDrawings, smartMode]);
 
   const clearDrawings = useCallback(() => {
     setDrawings([]);
@@ -636,7 +636,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
           {/* Right Side Tool Group */}
           <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-20">
-            {/* Smart Recognition Tool */}
+            {/* Smart/Freeform Toggle */}
             <div className="flex flex-col items-center">
               <button
                 onClick={() => setSmartMode(!smartMode)}
@@ -647,12 +647,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
                 className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 ${
                   smartMode 
                     ? 'bg-blue-500/60 border-blue-400/60 hover:bg-blue-500/80 active:bg-blue-600/80' 
-                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                    : 'bg-orange-500/60 border-orange-400/60 hover:bg-orange-500/80 active:bg-orange-600/80'
                 }`}
               >
                 <Sparkles className="w-6 h-6 text-white" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">Smart</span>
+              <span className="text-white text-xs mt-1 font-medium">
+                {smartMode ? 'Smart' : 'Free'}
+              </span>
             </div>
 
             {/* Color Button */}

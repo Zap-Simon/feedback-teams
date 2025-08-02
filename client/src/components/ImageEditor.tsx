@@ -1004,8 +1004,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
   const handleDownload = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) {
-      console.error('Canvas not available for download');
+    const img = imageRef.current;
+    if (!canvas || !img) {
+      console.error('Canvas or image not available for download');
       return;
     }
 
@@ -1013,53 +1014,62 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // Force a redraw to ensure everything is current on the canvas
-      setupCanvas();
+      // Create a temporary canvas for clean composition
+      const downloadCanvas = document.createElement('canvas');
+      downloadCanvas.width = canvas.width;
+      downloadCanvas.height = canvas.height;
+      const downloadCtx = downloadCanvas.getContext('2d');
       
-      // Small timeout to ensure redraw completes
-      setTimeout(() => {
-        // Redraw all drawings immediately before capture
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          drawings.forEach((path, index) => {
-            if (path.points.length < 2) return;
-            const isSelected = moveMode && selectedShapeIndex === index;
-            drawSmartShape(ctx, path, isSelected);
-          });
-        }
-        
-        // Convert canvas directly to blob and download - no temp canvas needed
-        canvas.toBlob((blob) => {
-          if (blob) {
-            try {
-              console.log('Created blob with size:', blob.size);
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = `edited-image-${Date.now()}.jpg`;
-              link.style.display = 'none';
-              document.body.appendChild(link);
-              link.click();
-              
-              // Clean up
-              setTimeout(() => {
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-              }, 100);
-              
-              console.log('Download initiated successfully');
-            } catch (error) {
-              console.error('Error creating download link:', error);
-            }
-          } else {
-            console.error('Failed to create image blob for download');
+      if (!downloadCtx) {
+        console.error('Could not get download canvas context');
+        return;
+      }
+
+      // Clear the download canvas
+      downloadCtx.fillStyle = 'black';
+      downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+      
+      // Draw the background image first
+      downloadCtx.drawImage(img, 0, 0, downloadCanvas.width, downloadCanvas.height);
+      
+      // Draw all the drawings on top
+      drawings.forEach((path, index) => {
+        if (path.points.length < 2) return;
+        // Don't show selection highlights in downloads
+        drawSmartShape(downloadCtx, path, false);
+      });
+      
+      // Convert to blob and download
+      downloadCanvas.toBlob((blob) => {
+        if (blob) {
+          try {
+            console.log('Created download blob with size:', blob.size);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `edited-image-${Date.now()}.jpg`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            
+            // Clean up
+            setTimeout(() => {
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+            }, 100);
+            
+            console.log('Download initiated successfully');
+          } catch (error) {
+            console.error('Error creating download link:', error);
           }
-        }, 'image/jpeg', 0.95);
-      }, 50);
+        } else {
+          console.error('Failed to create download blob');
+        }
+      }, 'image/jpeg', 0.95);
     } catch (error) {
       console.error('Error in handleDownload:', error);
     }
-  }, [drawings, setupCanvas, drawSmartShape, moveMode, selectedShapeIndex]);
+  }, [drawings, drawSmartShape]);
 
 
 

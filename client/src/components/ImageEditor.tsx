@@ -1828,9 +1828,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           {/* Enhanced Shape Recognition Feedback with Correction Option */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
             <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-50">
-              <div className="bg-green-500/90 backdrop-blur-md text-white px-4 py-3 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-top duration-300">
-                <div className="flex items-center justify-center gap-2">
-                  <span className="text-lg font-semibold">
+              <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-top duration-300">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium">
                     {lastRecognizedShape === 'line' && '📏 Line!'}
                     {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
                     {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}

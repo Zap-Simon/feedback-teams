@@ -13,10 +13,13 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
 import { MultiImageUpload } from "@/components/MultiImageUpload";
+import { MoodSelector } from "@/components/MoodSelector";
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [screenshotUrls, setScreenshotUrls] = useState<string[]>([]);
+  const [showMoodSelector, setShowMoodSelector] = useState(false);
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -26,6 +29,7 @@ export default function FeedbackForm() {
       category: "ideas" as const,
       message: "",
       screenshotUrls: [],
+      mood: undefined,
     },
   });
 
@@ -35,13 +39,10 @@ export default function FeedbackForm() {
       const feedbackData = {
         ...data,
         screenshotUrls: screenshotUrls,
+        mood: selectedMood,
       };
       
-      return apiRequest("/api/feedback", {
-        method: "POST",
-        body: JSON.stringify(feedbackData),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest("/api/feedback", "POST", feedbackData);
     },
     onSuccess: () => {
       setIsSubmitted(true);
@@ -62,7 +63,17 @@ export default function FeedbackForm() {
   });
 
   const onSubmit = (data: InsertFeedback) => {
-    submitFeedback.mutate(data);
+    // Show mood selector instead of immediately submitting
+    setShowMoodSelector(true);
+  };
+
+  const handleMoodSelection = (mood: string | null) => {
+    setSelectedMood(mood);
+    setShowMoodSelector(false);
+    
+    // Now submit with the selected mood
+    const formData = form.getValues();
+    submitFeedback.mutate(formData);
   };
 
   const handleSubmitAnother = () => {
@@ -223,6 +234,13 @@ export default function FeedbackForm() {
           </div>
         )}
       </div>
+
+      {/* Mood Selector Modal */}
+      <MoodSelector
+        isOpen={showMoodSelector}
+        onClose={() => setShowMoodSelector(false)}
+        onMoodSelect={handleMoodSelection}
+      />
     </div>
   );
 }

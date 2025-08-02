@@ -260,7 +260,15 @@ export default function AdminDashboard() {
                     </div>
                     
                     <div className="space-y-3">
-                      <p className="text-gray-900 text-sm sm:text-base leading-relaxed">{item.message}</p>
+                      <div className="flex items-start justify-between">
+                        <p className="text-gray-900 text-sm sm:text-base leading-relaxed flex-1">{item.message}</p>
+                        {item.mood && (
+                          <div className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full">
+                            <span className="text-lg">{item.mood}</span>
+                            <span className="text-xs text-yellow-700 font-medium">mood</span>
+                          </div>
+                        )}
+                      </div>
                       
                       {item.screenshotUrls && item.screenshotUrls.length > 0 && (
                         <div className="bg-gray-50 rounded-lg p-3">

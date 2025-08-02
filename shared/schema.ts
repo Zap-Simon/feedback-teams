@@ -8,6 +8,7 @@ export const feedback = pgTable("feedback", {
   category: text("category").notNull(),
   message: text("message").notNull(),
   screenshotUrls: text("screenshot_urls").array(),
+  mood: text("mood"), // Optional mood emoji for admin insights
   submittedAt: timestamp("submitted_at").defaultNow().notNull(),
 });
 
@@ -20,6 +21,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   }),
   message: z.string().min(10, "Feedback must be at least 10 characters long"),
   screenshotUrls: z.array(z.string()).optional(),
+  mood: z.string().optional(), // Optional mood emoji
 });
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;

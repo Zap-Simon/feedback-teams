@@ -60,11 +60,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [showQuickCorrection, setShowQuickCorrection] = useState(false);
   const [previewRotation, setPreviewRotation] = useState(0);
   const [showRotationControls, setShowRotationControls] = useState(false);
-  const [scale, setScale] = useState(1);
-  const [panX, setPanX] = useState(0);
-  const [panY, setPanY] = useState(0);
-  const [isPanning, setIsPanning] = useState(false);
-  const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
+
   
   // Auto-hide training banner after 5 seconds
   React.useEffect(() => {
@@ -842,14 +838,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     
-    // Account for zoom scaling and panning
-    const canvasX = (clientX - rect.left - rect.width / 2) / scale + rect.width / 2 - panX;
-    const canvasY = (clientY - rect.top - rect.height / 2) / scale + rect.height / 2 - panY;
-    
-    const x = canvasX;
-    const y = canvasY;
-    
-
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
 
     // If in move mode, try to select a shape instead of drawing
     if (moveMode) {
@@ -971,12 +961,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     
-    // Account for zoom scaling and panning
-    const canvasX = (clientX - rect.left - rect.width / 2) / scale + rect.width / 2 - panX;
-    const canvasY = (clientY - rect.top - rect.height / 2) / scale + rect.height / 2 - panY;
-    
-    const x = canvasX;
-    const y = canvasY;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
     
     // Handle shape dragging in move mode
     if (moveMode && isDragging && selectedShapeIndex !== null) {
@@ -2041,75 +2027,26 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             ref={canvasRef}
             onMouseDown={(e) => {
               setShowColorPicker(false);
-              if (e.shiftKey) {
-                // Shift + click for panning
-                setIsPanning(true);
-                setLastPanPoint({ x: e.clientX, y: e.clientY });
-              } else {
-                startDrawing(e);
-              }
+              startDrawing(e);
             }}
             onMouseMove={(e) => {
-              if (isPanning) {
-                const deltaX = e.clientX - lastPanPoint.x;
-                const deltaY = e.clientY - lastPanPoint.y;
-                setPanX(prev => prev + deltaX);
-                setPanY(prev => prev + deltaY);
-                setLastPanPoint({ x: e.clientX, y: e.clientY });
-              } else {
-                draw(e);
-              }
+              draw(e);
             }}
             onMouseUp={(e) => {
-              if (isPanning) {
-                setIsPanning(false);
-              } else {
-                stopDrawing();
-              }
+              stopDrawing();
             }}
             onMouseLeave={(e) => {
-              setIsPanning(false);
               stopDrawing();
             }}
             onWheel={(e) => {
               e.preventDefault();
-              if (!toolsHidden) {
-                const delta = e.deltaY > 0 ? 0.9 : 1.1;
-                setScale(prev => Math.min(Math.max(prev * delta, 0.5), 3));
-              }
             }}
             onTouchStart={(e) => {
               setShowColorPicker(false);
-              if (e.touches.length === 2 && !toolsHidden) {
-                // Two finger pinch for zoom (disabled when tools hidden)
-                e.preventDefault();
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-                const distance = Math.sqrt(
-                  Math.pow(touch2.clientX - touch1.clientX, 2) +
-                  Math.pow(touch2.clientY - touch1.clientY, 2)
-                );
-                setLastPanPoint({ x: distance, y: 0 });
-              } else {
-                startDrawing(e);
-              }
+              startDrawing(e);
             }}
             onTouchMove={(e) => {
-              if (e.touches.length === 2 && !toolsHidden) {
-                // Pinch zoom (disabled when tools hidden)
-                e.preventDefault();
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-                const distance = Math.sqrt(
-                  Math.pow(touch2.clientX - touch1.clientX, 2) +
-                  Math.pow(touch2.clientY - touch1.clientY, 2)
-                );
-                const scaleChange = distance / lastPanPoint.x;
-                setScale(prev => Math.min(Math.max(prev * scaleChange, 0.5), 3));
-                setLastPanPoint({ x: distance, y: 0 });
-              } else {
-                draw(e);
-              }
+              draw(e);
             }}
             onTouchEnd={(e) => {
               if (e.touches.length === 0) {
@@ -2118,9 +2055,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
             className="cursor-crosshair touch-none max-w-full max-h-full"
             style={{ 
-              background: 'black',
-              transform: `scale(${scale}) translate(${panX}px, ${panY}px)`,
-              transformOrigin: 'center center'
+              background: 'black'
             }}
           />
 

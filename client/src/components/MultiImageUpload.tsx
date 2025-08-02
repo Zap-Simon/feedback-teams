@@ -91,6 +91,12 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
       
       // Update the specific edited image with new blob data and saved URL
       if (editingImage) {
+        console.log('Saving edited image:', {
+          imageId: editingImage.id,
+          normalizedPath,
+          blobSize: editedBlob.size
+        });
+        
         setImages(prev => prev.map(img => 
           img.id === editingImage.id 
             ? { 
@@ -105,6 +111,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
         const currentUrls = images.map(img => 
           img.id === editingImage.id ? normalizedPath : (img.savedUrl || img.preview)
         );
+        console.log('Updated URLs:', currentUrls);
         onImagesChange(currentUrls);
       }
       
@@ -173,7 +180,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
                 onContextMenu={(e) => e.preventDefault()}
               >
                 <img
-                  src={image.preview}
+                  src={image.savedUrl || image.preview}
                   alt="Screenshot"
                   className="w-full h-full object-cover pointer-events-none select-none"
                   style={{ 

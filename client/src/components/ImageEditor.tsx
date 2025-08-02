@@ -2212,9 +2212,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           </div>
         </div>
 
-        {/* Quick Correction Dialog - Compact with Scroll */}
+        {/* Quick Correction Dialog - Full Width Slide-in */}
         <Dialog open={showQuickCorrection} onOpenChange={setShowQuickCorrection}>
-          <DialogContent className="sm:max-w-sm max-h-[80vh] z-[100] p-4" aria-describedby="correction-dialog-description">
+          <DialogContent className="sm:max-w-md w-full max-h-[90vh] h-fit z-[100] p-6 data-[state=open]:slide-in-from-right-full data-[state=closed]:slide-out-to-right-full" aria-describedby="correction-dialog-description">
             <DialogHeader className="pb-2">
               <DialogTitle className="text-lg">Shape Correction</DialogTitle>
               <VisuallyHidden>
@@ -2288,8 +2288,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   </div>
                 )}
                 
-                <div className="max-h-60 overflow-y-auto">
-                  <div className="grid grid-cols-2 gap-1.5">
+                <div className="max-h-80 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-2">
                     {[
                       { value: 'line', label: '📏 Line' },
                       { value: 'arrow', label: '➡️ Arrow' },
@@ -2308,7 +2308,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                       <button
                         key={shape.value}
                         onClick={() => setTrainingShape(shape.value)}
-                        className={`p-2 text-center rounded border transition-all ${
+                        className={`p-3 text-center rounded-lg border transition-all touch-manipulation ${
                           trainingShape === shape.value 
                             ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
                             : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
@@ -2320,7 +2320,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     
                     <button
                       onClick={() => setTrainingShape('freehand')}
-                      className={`p-2 text-center rounded border transition-all col-span-2 ${
+                      className={`p-3 text-center rounded-lg border transition-all col-span-2 touch-manipulation ${
                         trainingShape === 'freehand' 
                           ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
                           : 'border-gray-200 dark:border-gray-700 hover:border-green-300'

@@ -381,7 +381,7 @@ export class MemStorage implements IStorage {
     return { overall, byShape, trends };
   }
 
-  async retrainShapeDetection(shapeType?: string, threshold = 0.1): Promise<{
+  async updateDetectionRules(shapeType?: string, threshold = 0.1): Promise<{
     updated: boolean;
     improvements: Record<string, number>;
     newThresholds: Record<string, any>;

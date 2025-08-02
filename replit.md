@@ -10,11 +10,11 @@ A mobile-first feedback collection app for AroFlo field glaziers with anonymous 
 - **Smart Features**: Automatic line connection, shape cleanup, and intelligent drawing assistance
 - **Mobile Optimized**: Touch-friendly interface with fullscreen editing like Snapchat
 - **No External Libraries**: Pure canvas-based drawing system with custom shape detection algorithms
-- **Machine Learning Training**: User-driven training mode to improve shape detection through feedback collection
-- **Training Data Storage**: PostgreSQL database stores drawing coordinates, user corrections, and shape metadata
-- **Advanced Analytics**: Batch analysis system for pattern recognition, accuracy tracking, and model retraining
+- **Rule-Based Improvement**: Statistical analysis system to improve shape detection through user feedback collection
+- **Correction Data Storage**: PostgreSQL database stores drawing coordinates, user corrections, and shape metadata  
+- **Analytics Dashboard**: Statistical analysis system for pattern recognition, accuracy tracking, and threshold optimization
 - **Custom Shape Support**: Dynamic creation of new shape types (triangles, diamonds, stars, hearts, etc.) based on user input
-- **Intelligent Retraining**: Automated threshold adjustments and rotation pattern learning from accumulated data
+- **Intelligent Rule Updates**: Automated threshold adjustments and rotation pattern learning from accumulated correction data
 
 ## Mobile Photo Saving Architecture
 - **Web Share API**: Primary method using navigator.share() for iOS 15+ and Android Chrome
@@ -59,8 +59,8 @@ Date format: New Zealand format (day/month/year) - e.g., 3/01/2025, 15:30
   - GET `/api/feedback` - Retrieve all feedback with optional category filtering
   - GET `/api/feedback/stats` - Get aggregated statistics
   - POST `/api/feedback` - Submit new feedback
-  - POST `/api/training/shapes` - Submit shape training data for machine learning
-  - GET `/api/training/shapes` - Retrieve training data with optional shape filtering
+  - POST `/api/training/shapes` - Submit shape correction data to improve detection rules
+  - GET `/api/training/shapes` - Retrieve correction data with optional shape filtering
 - **Error Handling**: Centralized error middleware with structured error responses
 - **Validation**: Request validation using Zod schemas before database operations
 

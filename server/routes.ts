@@ -254,10 +254,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/training/retrain", async (req, res) => {
     try {
       const { shapeType, threshold } = req.body;
-      const result = await storage.retrainShapeDetection(shapeType, threshold);
+      const result = await storage.updateDetectionRules(shapeType, threshold);
       res.json(result);
     } catch (error) {
-      res.status(500).json({ message: "Failed to retrain model" });
+      res.status(500).json({ message: "Failed to update detection rules" });
     }
   });
 

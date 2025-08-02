@@ -2117,7 +2117,6 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             )}
           </DialogContent>
         </Dialog>
-        </div>
       </DialogContent>
     </Dialog>
   );

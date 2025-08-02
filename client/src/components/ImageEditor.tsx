@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import html2canvas from 'html2canvas';
 
@@ -71,6 +71,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
+  // Fetch learned thresholds for dynamic detection
+  const { data: learnedThresholds } = useQuery({
+    queryKey: ['/api/training/analysis/patterns'],
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    refetchInterval: 10 * 60 * 1000, // Refetch every 10 minutes
+  });
+
   // Training data mutation
   const submitTrainingMutation = useMutation({
     mutationFn: async (trainingData: any) => {
@@ -90,6 +97,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       setShowTrainingDialog(false);
       setPendingTraining(null);
       setTrainingShape('');
+      // Refetch patterns to get updated thresholds
+      queryClient.invalidateQueries({ queryKey: ['/api/training/analysis/patterns'] });
     },
     onError: () => {
       toast({
@@ -100,8 +109,52 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   });
 
-  // Enhanced shape recognition with line connection
+  // Get dynamic thresholds with fallbacks to hardcoded values
+  const getThresholds = useCallback(() => {
+    const defaultThresholds = {
+      straightness: { line: 0.90, arrow: 0.90 },
+      angleDiff: { arrow: { min: 1.0, max: Math.PI - 1.0 }, curvedArrow: { min: 0.8, max: Math.PI - 0.8 } },
+      aspectRatio: { circle: 2.5, rectangle: { min: 0.3, max: 4.0 } },
+      thickness: { thickArrow: 15 },
+      closureTolerance: 25,
+      minSize: { rectangle: 40, circle: 25 }
+    };
+
+    if (!learnedThresholds || !learnedThresholds.aspectRatioRanges) return defaultThresholds;
+
+    // Use learned data to adjust thresholds
+    const learned = {
+      straightness: {
+        line: learnedThresholds.aspectRatioRanges.line?.avg ? Math.max(0.85, Math.min(0.95, learnedThresholds.aspectRatioRanges.line.avg / 10)) : defaultThresholds.straightness.line,
+        arrow: learnedThresholds.aspectRatioRanges.arrow?.avg ? Math.max(0.85, Math.min(0.95, learnedThresholds.aspectRatioRanges.arrow.avg / 10)) : defaultThresholds.straightness.arrow
+      },
+      angleDiff: {
+        arrow: {
+          min: learnedThresholds.rotationPatterns?.arrow?.length > 5 ? 0.8 : defaultThresholds.angleDiff.arrow.min,
+          max: learnedThresholds.rotationPatterns?.arrow?.length > 5 ? Math.PI - 0.8 : defaultThresholds.angleDiff.arrow.max
+        },
+        curvedArrow: defaultThresholds.angleDiff.curvedArrow
+      },
+      aspectRatio: {
+        circle: learnedThresholds.aspectRatioRanges.circle?.max || defaultThresholds.aspectRatio.circle,
+        rectangle: {
+          min: learnedThresholds.aspectRatioRanges.rectangle?.min || defaultThresholds.aspectRatio.rectangle.min,
+          max: learnedThresholds.aspectRatioRanges.rectangle?.max || defaultThresholds.aspectRatio.rectangle.max
+        }
+      },
+      thickness: {
+        thickArrow: learnedThresholds.aspectRatioRanges['thick-arrow']?.avg ? learnedThresholds.aspectRatioRanges['thick-arrow'].avg * 2 : defaultThresholds.thickness.thickArrow
+      },
+      closureTolerance: defaultThresholds.closureTolerance,
+      minSize: defaultThresholds.minSize
+    };
+
+    return learned;
+  }, [learnedThresholds]);
+
+  // Enhanced shape recognition with dynamic thresholds
   const analyzeShape = useCallback((points: number[]): DrawingPath['shape'] => {
+    const thresholds = getThresholds();
     if (points.length < 4) return 'freehand';
     
     const startX = points[0];
@@ -120,8 +173,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     const straightness = straightDistance / pathDistance;
     
-    // If it's mostly straight (> 0.90), check for arrow or line - higher threshold to reduce false arrows
-    if (straightness > 0.90 && straightDistance > 40) {
+    // Use dynamic straightness threshold for line/arrow detection
+    if (straightness > thresholds.straightness.arrow && straightDistance > 40) {
       // Enhanced arrow detection for different arrow types
       if (points.length > 12) {
         const lastSegments = points.slice(-16);
@@ -139,15 +192,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             const startEndAngle = Math.atan2(firstSegments[firstSegments.length-1] - firstSegments[firstSegments.length-5], firstSegments[firstSegments.length-2] - firstSegments[firstSegments.length-6]);
             const startAngleDiff = Math.abs(startMidAngle - startEndAngle);
             
-            if (angleDiff > 1.0 && angleDiff < Math.PI - 1.0 && startAngleDiff > 1.0 && startAngleDiff < Math.PI - 1.0) {
+            if (angleDiff > thresholds.angleDiff.arrow.min && angleDiff < thresholds.angleDiff.arrow.max && 
+                startAngleDiff > thresholds.angleDiff.arrow.min && startAngleDiff < thresholds.angleDiff.arrow.max) {
               return 'double-arrow';
             }
           }
           
           // Check for thick arrow (wider pattern)
           const thickness = calculatePathThickness(points);
-          if (angleDiff > 1.0 && angleDiff < Math.PI - 1.0) {
-            return thickness > 15 ? 'thick-arrow' : 'arrow';
+          if (angleDiff > thresholds.angleDiff.arrow.min && angleDiff < thresholds.angleDiff.arrow.max) {
+            return thickness > thresholds.thickness.thickArrow ? 'thick-arrow' : 'arrow';
           }
         }
       }
@@ -162,31 +216,31 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         const endAngle = Math.atan2(lastSegments[lastSegments.length-1] - lastSegments[lastSegments.length-5], lastSegments[lastSegments.length-2] - lastSegments[lastSegments.length-6]);
         const angleDiff = Math.abs(midAngle - endAngle);
         
-        if (angleDiff > 0.8 && angleDiff < Math.PI - 0.8) {
+        if (angleDiff > thresholds.angleDiff.curvedArrow.min && angleDiff < thresholds.angleDiff.curvedArrow.max) {
           return 'curved-arrow';
         }
       }
     }
     
     // Check for circle first if it's clearly circular
-    if (isRoughlyCircular(points)) {
+    if (isRoughlyCircular(points, thresholds)) {
       return 'circle';
     }
     
     // Check for rectangle after circle (to prevent circles becoming rectangles)
     // But only if it's clearly NOT circular
-    if (isClosedShape(points) && hasRoughly4Corners(points) && !isRoughlyCircular(points)) {
+    if (isClosedShape(points, thresholds) && hasRoughly4Corners(points, thresholds) && !isRoughlyCircular(points, thresholds)) {
       return 'rectangle';
     }
     
     // Check for custom shapes
-    if (isRoughlyTriangle(points)) return 'triangle';
-    if (isRoughlyDiamond(points)) return 'diamond';
-    if (isRoughlyStar(points)) return 'star';
-    if (isRoughlyHeart(points)) return 'heart';
+    if (isRoughlyTriangle(points, thresholds)) return 'triangle';
+    if (isRoughlyDiamond(points, thresholds)) return 'diamond';
+    if (isRoughlyStar(points, thresholds)) return 'star';
+    if (isRoughlyHeart(points, thresholds)) return 'heart';
     
     return 'freehand';
-  }, []);
+  }, [getThresholds]);
 
   // Helper function to calculate path thickness for thick arrow detection
   const calculatePathThickness = useCallback((points: number[]): number => {
@@ -254,7 +308,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
 
 
-  const isClosedShape = (points: number[]): boolean => {
+  const isClosedShape = (points: number[], thresholds: any): boolean => {
     if (points.length < 8) return false;
     const startX = points[0];
     const startY = points[1];
@@ -271,16 +325,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const shapeSize = Math.max(width, height);
     
     // Use dynamic tolerance based on shape size - bigger shapes get more tolerance
-    const tolerance = Math.max(25, shapeSize * 0.15); // At least 25px, or 15% of shape size
+    const tolerance = Math.max(thresholds.closureTolerance, shapeSize * 0.15); // At least threshold px, or 15% of shape size
     
     return distance < tolerance;
   };
 
-  const hasRoughly4Corners = (points: number[]): boolean => {
+  const hasRoughly4Corners = (points: number[], thresholds: any): boolean => {
     if (points.length < 12) return false;
     
     // Must be closed for rectangle detection
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     // Check if shape has roughly rectangular bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -294,7 +348,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const height = maxY - minY;
     
     // Must have reasonable size for a rectangle
-    if (width < 40 || height < 40) return false;
+    if (width < thresholds.minSize.rectangle || height < thresholds.minSize.rectangle) return false;
     
     // MOBILE-FRIENDLY APPROACH: Detect straight lines better for finger/thumb drawing
     let straightSegments = 0;
@@ -414,11 +468,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     return hasAxisAlignedRect || hasRotatedRect;
   };
 
-  const isRoughlyCircular = (points: number[]): boolean => {
+  const isRoughlyCircular = (points: number[], thresholds: any): boolean => {
     if (points.length < 12) return false;
     
     // Must be closed shape to be a circle
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     // DETECT SMOOTH CURVES vs SHARP CORNERS
     let sharpTurns = 0;
@@ -467,12 +521,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // SUPPORT OVALS/ELLIPSES - more lenient aspect ratio
     const aspectRatio = Math.max(width, height) / Math.min(width, height);
-    if (aspectRatio > 2.5) return false; // Allow ovals, but not too elongated
+    if (aspectRatio > thresholds.aspectRatio.circle) return false; // Allow ovals, but not too elongated
     
     // Calculate expected radii for ellipse (different for width/height)
     const radiusX = width / 2;
     const radiusY = height / 2;
-    if (Math.min(radiusX, radiusY) < 25) return false; // Too small
+    if (Math.min(radiusX, radiusY) < thresholds.minSize.circle) return false; // Too small
     
     // Check if points follow elliptical pattern
     let pointsNearEllipse = 0;
@@ -498,9 +552,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   };
 
   // Custom shape detection functions
-  const isRoughlyTriangle = useCallback((points: number[]): boolean => {
+  const isRoughlyTriangle = useCallback((points: number[], thresholds: any): boolean => {
     if (points.length < 12) return false;
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     // Look for 3 sharp corners (angles around 60°, 90°, or 120°)
     let sharpCorners = 0;
@@ -524,9 +578,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     return sharpCorners >= 3 && sharpCorners <= 4; // Should have exactly 3 corners
   }, []);
 
-  const isRoughlyDiamond = useCallback((points: number[]): boolean => {
+  const isRoughlyDiamond = useCallback((points: number[], thresholds: any): boolean => {
     if (points.length < 12) return false;
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     // Diamond is essentially a rotated square - 4 corners at ~45° angles
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -549,9 +603,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     return hasTopPoint && hasBottomPoint && hasLeftPoint && hasRightPoint;
   }, []);
 
-  const isRoughlyStar = useCallback((points: number[]): boolean => {
+  const isRoughlyStar = useCallback((points: number[], thresholds: any): boolean => {
     if (points.length < 20) return false; // Stars need more points
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     // Stars have alternating peaks and valleys - look for this pattern
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -582,9 +636,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     return peaks >= 3 && valleys >= 3; // At least 3 peaks and valleys for a star
   }, []);
 
-  const isRoughlyHeart = useCallback((points: number[]): boolean => {
+  const isRoughlyHeart = useCallback((points: number[], thresholds: any): boolean => {
     if (points.length < 16) return false;
-    if (!isClosedShape(points)) return false;
+    if (!isClosedShape(points, thresholds)) return false;
     
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);

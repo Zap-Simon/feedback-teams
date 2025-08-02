@@ -49,6 +49,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [trainingShape, setTrainingShape] = useState<string>('');
   const [showTrainingDialog, setShowTrainingDialog] = useState(false);
   const [showTrainingBanner, setShowTrainingBanner] = useState(true);
+  const [fixMode, setFixMode] = useState(false);
   
   // Auto-hide training banner after 5 seconds
   React.useEffect(() => {
@@ -648,6 +649,41 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     
+    // If in fix mode, try to select a shape for correction
+    if (fixMode && trainingMode) {
+      // Find which shape was clicked for correction
+      let selectedIndex: number | null = null;
+      const hitTolerance = 15;
+      
+      // Check from last drawn shape to first (top to bottom)
+      for (let i = drawings.length - 1; i >= 0; i--) {
+        const shape = drawings[i];
+        
+        // Simple hit test for any shape - check if click is near any point
+        for (let j = 0; j < shape.points.length; j += 2) {
+          const shapeX = shape.points[j];
+          const shapeY = shape.points[j + 1];
+          const distance = Math.sqrt(Math.pow(x - shapeX, 2) + Math.pow(y - shapeY, 2));
+          
+          if (distance <= hitTolerance * 2) { // Larger tolerance for fix mode
+            selectedIndex = i;
+            break;
+          }
+        }
+        
+        if (selectedIndex !== null) break;
+      }
+      
+      if (selectedIndex !== null) {
+        const shapeToCorrect = drawings[selectedIndex];
+        setPendingTraining(shapeToCorrect);
+        setTrainingShape('');
+        setShowTrainingDialog(true);
+        setSelectedShapeIndex(selectedIndex);
+      }
+      return;
+    }
+
     // If in move mode, try to select a shape instead of drawing
     if (moveMode) {
       // Inline shape finding logic to avoid circular dependency
@@ -1672,27 +1708,32 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </span>
             </div>
 
-            {/* Smart Button: Move Tool or Shape Correction */}
+            {/* Smart Button: Move Tool or Fix Mode Toggle */}
             <div className="flex flex-col items-center">
-              {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 ? (
+              {trainingMode ? (
                 <button
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    const lastDrawing = drawings[drawings.length - 1];
-                    setPendingTraining(lastDrawing);
-                    setTrainingShape('');
-                    setShowTrainingDialog(true);
+                    setFixMode(!fixMode);
+                    if (fixMode) {
+                      // Exiting fix mode, clear any selections
+                      setSelectedShapeIndex(null);
+                    }
                   }}
                   onTouchEnd={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    const lastDrawing = drawings[drawings.length - 1];
-                    setPendingTraining(lastDrawing);
-                    setTrainingShape('');
-                    setShowTrainingDialog(true);
+                    setFixMode(!fixMode);
+                    if (fixMode) {
+                      setSelectedShapeIndex(null);
+                    }
                   }}
-                  className="w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80"
+                  className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                    fixMode 
+                      ? 'bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80' 
+                      : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                  }`}
                   style={{ 
                     touchAction: 'manipulation',
                     userSelect: 'none',
@@ -1701,7 +1742,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     WebkitTapHighlightColor: 'transparent'
                   }}
                 >
-                  <X className="w-6 h-6 text-white" />
+                  {fixMode ? <Check className="w-6 h-6 text-white" /> : <X className="w-6 h-6 text-white" />}
                 </button>
               ) : (
                 <button
@@ -1732,12 +1773,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 </button>
               )}
               <span className="text-white text-xs mt-1 font-medium">
-                {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 ? 'Fix' : (moveMode ? 'Move' : 'Draw')}
+                {trainingMode ? (fixMode ? 'Exit' : 'Fix') : (moveMode ? 'Move' : 'Draw')}
               </span>
-              {moveMode && (!trainingMode || !lastRecognizedShape || lastRecognizedShape === 'freehand') && (
+              {moveMode && !trainingMode && (
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-green-600 animate-pulse"></div>
               )}
-              {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 && (
+              {fixMode && trainingMode && (
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-400 rounded-full border border-purple-600 animate-pulse"></div>
               )}
             </div>
@@ -1872,15 +1913,25 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 </div>
                 {trainingMode && (
                   <div className="text-xs text-green-100 mt-1">
-                    Learn Mode: Use "Fix" button below to correct shape
+                    {fixMode ? 'Tap any shape to correct it' : 'Use "Fix" button below to correct shapes'}
                   </div>
                 )}
               </div>
             </div>
           )}
 
+          {/* Fix Mode Indicator */}
+          {fixMode && trainingMode && (
+            <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
+              <div className="text-xs font-medium">🔧 Fix Mode Active</div>
+              <div className="text-xs text-purple-100 mt-1">
+                Tap any shape to correct it
+              </div>
+            </div>
+          )}
+
           {/* Compact Training Mode Indicator - Auto-hide after 3 seconds */}
-          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && (
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && !fixMode && (
             <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-2 py-1 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
               <div className="flex items-center gap-2">
                 <div className="text-xs font-medium">🎓 Learn Mode</div>

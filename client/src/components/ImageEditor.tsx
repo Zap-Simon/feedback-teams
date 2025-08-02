@@ -971,10 +971,21 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
 
     try {
-      // Force redraw to ensure all drawings are visible
-      setupCanvasWithDrawings();
+      // Immediately redraw canvas without any delay to prevent flickering
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       
-      // Wait a bit to ensure rendering is complete, then download
+      // Clear and redraw background
+      setupCanvas();
+      
+      // Immediately redraw all drawings without delay
+      drawings.forEach((path, index) => {
+        if (path.points.length < 2) return;
+        const isSelected = moveMode && selectedShapeIndex === index;
+        drawSmartShape(ctx, path, isSelected);
+      });
+      
+      // Small delay only to ensure the immediate redraw is complete
       setTimeout(() => {
         canvas.toBlob((blob) => {
           if (blob) {
@@ -1002,11 +1013,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             console.error('Failed to create image blob for download');
           }
         }, 'image/jpeg', 0.95);
-      }, 300);
+      }, 50); // Much shorter delay, just enough for rendering
     } catch (error) {
       console.error('Error in handleDownload:', error);
     }
-  }, [setupCanvasWithDrawings]);
+  }, [setupCanvas, drawings, drawSmartShape, moveMode, selectedShapeIndex]);
 
 
 

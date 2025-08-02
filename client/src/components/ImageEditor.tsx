@@ -175,7 +175,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 12) return false;
+    if (points.length < 20) return false; // Need more points for reliable circle detection
     
     // Calculate bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -189,8 +189,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const height = maxY - minY;
     const aspectRatio = Math.min(width, height) / Math.max(width, height);
     
-    // Circle should have reasonably square bounding box but not too strict
-    if (aspectRatio < 0.65) return false;
+    // Must be roughly square AND closed shape for circle detection
+    if (aspectRatio < 0.8) return false; // Much stricter aspect ratio
+    if (!isClosedShape(points)) return false; // Must be closed
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -204,7 +205,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
     const avgRadius = totalRadius / pointCount;
     
-    // Check radius consistency
+    // Check radius consistency - much stricter
     let variance = 0;
     for (let i = 0; i < points.length; i += 2) {
       const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
@@ -214,8 +215,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     const consistency = 1 - (Math.sqrt(variance) / avgRadius);
     
-    // Balanced criteria - detects circles without being too strict
-    return consistency > 0.7 && avgRadius > 20 && avgRadius < 200;
+    // Very strict criteria - only very round, closed shapes
+    return consistency > 0.85 && avgRadius > 30 && avgRadius < 150;
   };
 
   const colors = [

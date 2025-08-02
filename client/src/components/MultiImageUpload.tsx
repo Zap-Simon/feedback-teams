@@ -71,61 +71,36 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
   }, [longPressTimer]);
 
   const handleSaveEditedImage = useCallback(async (editedBlob: Blob) => {
-    try {
-      // Get upload URL
-      const response = await fetch('/api/objects/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const { uploadURL } = await response.json();
-      
-      // Upload the edited image
-      await fetch(uploadURL, {
-        method: 'PUT',
-        body: editedBlob,
-        headers: { 'Content-Type': editedBlob.type }
-      });
-      
-      // Convert uploadURL to our object path
-      const objectPath = uploadURL.replace('https://storage.googleapis.com', '').split('?')[0];
-      const normalizedPath = `/objects${objectPath.split('/.private')[1]}`;
-      
-      // Replace the original image with the edited version
-      if (editingImage) {
-        console.log('Saving edited image:', {
-          imageId: editingImage.id,
-          normalizedPath,
-          blobSize: editedBlob.size
-        });
-        
-        // Create a new blob URL for the edited image
-        const editedBlobUrl = URL.createObjectURL(editedBlob);
-        
-        // Replace the image entirely with the edited version
-        setImages(prev => prev.map(img => 
-          img.id === editingImage.id 
-            ? { 
-                ...img, 
-                preview: editedBlobUrl,  // Use edited blob for immediate preview
-                savedUrl: normalizedPath,  // Keep server URL for form submission
-                isEdited: true  // Mark as edited
-              }
-            : img
-        ));
-        
-        // For form submission, use the server URL
-        const currentUrls = images.map(img => 
-          img.id === editingImage.id ? normalizedPath : (img.savedUrl || img.preview)
-        );
-        console.log('Updated URLs for form:', currentUrls);
-        onImagesChange(currentUrls);
-      }
-      
-      setEditingImage(null);
-    } catch (error) {
-      console.error('Upload failed:', error);
-    }
-  }, [images, onImagesChange]);
+    if (!editingImage) return;
+    
+    console.log('Saving edited image - blob size:', editedBlob.size);
+    
+    // SIMPLE APPROACH: Just replace the image with the edited blob
+    // Create blob URL for the edited image
+    const editedBlobUrl = URL.createObjectURL(editedBlob);
+    
+    // Replace the image entirely - use blob for both display and form submission
+    setImages(prev => prev.map(img => 
+      img.id === editingImage.id 
+        ? { 
+            ...img, 
+            preview: editedBlobUrl,  // Show edited version in thumbnail
+            file: new File([editedBlob], `edited-${img.file.name}`, { type: editedBlob.type }), // Replace file
+            isEdited: true
+          }
+        : img
+    ));
+    
+    // Update the URLs for form submission - use blob URLs directly
+    const currentUrls = images.map(img => 
+      img.id === editingImage.id ? editedBlobUrl : img.preview
+    );
+    
+    console.log('Updated image URLs:', currentUrls);
+    onImagesChange(currentUrls);
+    
+    setEditingImage(null);
+  }, [editingImage, images, onImagesChange]);
 
   return (
     <div className="space-y-4">

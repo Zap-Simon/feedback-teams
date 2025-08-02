@@ -13,7 +13,7 @@ interface DrawingPath {
   points: number[];
   color: string;
   strokeWidth: number;
-  shape?: 'line' | 'arrow' | 'rectangle' | 'circle' | 'freehand';
+  shape?: 'line' | 'arrow' | 'rectangle' | 'circle' | 'triangle' | 'diamond' | 'star' | 'heart' | 'pentagon' | 'hexagon' | 'freehand';
   startPoint?: { x: number; y: number };
   endPoint?: { x: number; y: number };
   bounds?: { x: number; y: number; width: number; height: number };
@@ -130,6 +130,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     if (isClosedShape(points) && hasRoughly4Corners(points) && !isRoughlyCircular(points)) {
       return 'rectangle';
     }
+    
+    // Check for custom shapes
+    if (isRoughlyTriangle(points)) return 'triangle';
+    if (isRoughlyDiamond(points)) return 'diamond';
+    if (isRoughlyStar(points)) return 'star';
+    if (isRoughlyHeart(points)) return 'heart';
     
     return 'freehand';
   }, []);
@@ -419,6 +425,140 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     // Circle/oval if mostly smooth curves AND points follow elliptical pattern
     return smoothRatio >= 0.6 && ellipseRatio > 0.5 && sharpTurns <= 2;
   };
+
+  // Custom shape detection functions
+  const isRoughlyTriangle = useCallback((points: number[]): boolean => {
+    if (points.length < 12) return false;
+    if (!isClosedShape(points)) return false;
+    
+    // Look for 3 sharp corners (angles around 60°, 90°, or 120°)
+    let sharpCorners = 0;
+    const tolerance = 0.8; // ~45° tolerance
+    
+    for (let i = 8; i < points.length - 8; i += 4) {
+      const prevX = points[i - 8], prevY = points[i - 7];
+      const currX = points[i], currY = points[i + 1];
+      const nextX = points[i + 8], nextY = points[i + 9];
+      
+      const angle1 = Math.atan2(currY - prevY, currX - prevX);
+      const angle2 = Math.atan2(nextY - currY, nextX - currX);
+      let angleDiff = Math.abs(angle1 - angle2);
+      if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+      
+      if (angleDiff > tolerance && angleDiff < Math.PI - tolerance) {
+        sharpCorners++;
+      }
+    }
+    
+    return sharpCorners >= 3 && sharpCorners <= 4; // Should have exactly 3 corners
+  }, []);
+
+  const isRoughlyDiamond = useCallback((points: number[]): boolean => {
+    if (points.length < 12) return false;
+    if (!isClosedShape(points)) return false;
+    
+    // Diamond is essentially a rotated square - 4 corners at ~45° angles
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const centerX = (Math.min(...xCoords) + Math.max(...xCoords)) / 2;
+    const centerY = (Math.min(...yCoords) + Math.max(...yCoords)) / 2;
+    
+    // Check if it's roughly diamond-oriented (corners at top, bottom, left, right)
+    let hasTopPoint = false, hasBottomPoint = false, hasLeftPoint = false, hasRightPoint = false;
+    const threshold = 20;
+    
+    for (let i = 0; i < points.length; i += 2) {
+      const x = points[i], y = points[i + 1];
+      if (Math.abs(x - centerX) < threshold && y < centerY - threshold) hasTopPoint = true;
+      if (Math.abs(x - centerX) < threshold && y > centerY + threshold) hasBottomPoint = true;
+      if (x < centerX - threshold && Math.abs(y - centerY) < threshold) hasLeftPoint = true;
+      if (x > centerX + threshold && Math.abs(y - centerY) < threshold) hasRightPoint = true;
+    }
+    
+    return hasTopPoint && hasBottomPoint && hasLeftPoint && hasRightPoint;
+  }, []);
+
+  const isRoughlyStar = useCallback((points: number[]): boolean => {
+    if (points.length < 20) return false; // Stars need more points
+    if (!isClosedShape(points)) return false;
+    
+    // Stars have alternating peaks and valleys - look for this pattern
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const centerX = (Math.min(...xCoords) + Math.max(...xCoords)) / 2;
+    const centerY = (Math.min(...yCoords) + Math.max(...yCoords)) / 2;
+    
+    // Calculate distances from center for each point
+    const distances = [];
+    for (let i = 0; i < points.length; i += 2) {
+      const dist = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
+      distances.push(dist);
+    }
+    
+    // Look for alternating high and low distances (peaks and valleys)
+    let peaks = 0, valleys = 0;
+    const avgDist = distances.reduce((a, b) => a + b, 0) / distances.length;
+    
+    for (let i = 1; i < distances.length - 1; i++) {
+      if (distances[i] > distances[i-1] && distances[i] > distances[i+1] && distances[i] > avgDist * 1.2) {
+        peaks++;
+      }
+      if (distances[i] < distances[i-1] && distances[i] < distances[i+1] && distances[i] < avgDist * 0.8) {
+        valleys++;
+      }
+    }
+    
+    return peaks >= 3 && valleys >= 3; // At least 3 peaks and valleys for a star
+  }, []);
+
+  const isRoughlyHeart = useCallback((points: number[]): boolean => {
+    if (points.length < 16) return false;
+    if (!isClosedShape(points)) return false;
+    
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const minY = Math.min(...yCoords);
+    const maxY = Math.max(...yCoords);
+    const centerX = (Math.min(...xCoords) + Math.max(...xCoords)) / 2;
+    
+    // Hearts have a distinctive bottom point and two top lobes
+    let hasBottomPoint = false;
+    let hasTopLobes = false;
+    
+    // Check for bottom point (lowest Y value near center X)
+    for (let i = 0; i < points.length; i += 2) {
+      const x = points[i], y = points[i + 1];
+      if (Math.abs(y - maxY) < 10 && Math.abs(x - centerX) < 30) {
+        hasBottomPoint = true;
+        break;
+      }
+    }
+    
+    // Check for two bumps/lobes in the top half
+    const topHalfPoints = [];
+    const bottomHalfY = minY + (maxY - minY) * 0.6;
+    for (let i = 0; i < points.length; i += 2) {
+      if (points[i + 1] < bottomHalfY) {
+        topHalfPoints.push({ x: points[i], y: points[i + 1] });
+      }
+    }
+    
+    // Look for concave shape in top (heart's characteristic dip)
+    if (topHalfPoints.length > 4) {
+      const sortedByY = topHalfPoints.sort((a, b) => a.y - b.y);
+      const topPoints = sortedByY.slice(0, Math.floor(sortedByY.length / 3));
+      
+      let leftLobe = false, rightLobe = false;
+      topPoints.forEach(point => {
+        if (point.x < centerX - 20) leftLobe = true;
+        if (point.x > centerX + 20) rightLobe = true;
+      });
+      
+      hasTopLobes = leftLobe && rightLobe;
+    }
+    
+    return hasBottomPoint && hasTopLobes;
+  }, []);
 
   const colors = [
     "#ef4444", // Red
@@ -781,6 +921,95 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         ctx.stroke();
         break;
 
+      case 'triangle':
+        if (path.points.length >= 6) {
+          ctx.beginPath();
+          ctx.moveTo(path.points[0], path.points[1]);
+          for (let i = 2; i < path.points.length; i += 2) {
+            ctx.lineTo(path.points[i], path.points[i + 1]);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        break;
+
+      case 'diamond':
+        const xCoords = path.points.filter((_, i) => i % 2 === 0);
+        const yCoords = path.points.filter((_, i) => i % 2 === 1);
+        const diamondCenterX = (Math.min(...xCoords) + Math.max(...xCoords)) / 2;
+        const diamondCenterY = (Math.min(...yCoords) + Math.max(...yCoords)) / 2;
+        const diamondWidth = Math.max(...xCoords) - Math.min(...xCoords);
+        const diamondHeight = Math.max(...yCoords) - Math.min(...yCoords);
+        
+        ctx.beginPath();
+        ctx.moveTo(diamondCenterX, diamondCenterY - diamondHeight / 2); // Top
+        ctx.lineTo(diamondCenterX + diamondWidth / 2, diamondCenterY); // Right
+        ctx.lineTo(diamondCenterX, diamondCenterY + diamondHeight / 2); // Bottom
+        ctx.lineTo(diamondCenterX - diamondWidth / 2, diamondCenterY); // Left
+        ctx.closePath();
+        ctx.stroke();
+        break;
+
+      case 'star':
+        if (path.points.length >= 10) {
+          const starXCoords = path.points.filter((_, i) => i % 2 === 0);
+          const starYCoords = path.points.filter((_, i) => i % 2 === 1);
+          const starCenterX = (Math.min(...starXCoords) + Math.max(...starXCoords)) / 2;
+          const starCenterY = (Math.min(...starYCoords) + Math.max(...starYCoords)) / 2;
+          const outerRadius = Math.max(...starXCoords) - starCenterX;
+          const innerRadius = outerRadius * 0.4;
+          
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const angle = (i * Math.PI) / 5;
+            const radius = i % 2 === 0 ? outerRadius : innerRadius;
+            const x = starCenterX + radius * Math.cos(angle - Math.PI / 2);
+            const y = starCenterY + radius * Math.sin(angle - Math.PI / 2);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        break;
+
+      case 'heart':
+        if (path.points.length >= 8) {
+          const heartXCoords = path.points.filter((_, i) => i % 2 === 0);
+          const heartYCoords = path.points.filter((_, i) => i % 2 === 1);
+          const heartCenterX = (Math.min(...heartXCoords) + Math.max(...heartXCoords)) / 2;
+          const heartCenterY = (Math.min(...heartYCoords) + Math.max(...heartYCoords)) / 2;
+          const heartSize = Math.max(...heartXCoords) - Math.min(...heartXCoords);
+          
+          ctx.beginPath();
+          ctx.moveTo(heartCenterX, heartCenterY - heartSize * 0.3);
+          ctx.bezierCurveTo(
+            heartCenterX - heartSize * 0.3, heartCenterY - heartSize * 0.6,
+            heartCenterX - heartSize * 0.6, heartCenterY - heartSize * 0.1,
+            heartCenterX, heartCenterY + heartSize * 0.3
+          );
+          ctx.bezierCurveTo(
+            heartCenterX + heartSize * 0.6, heartCenterY - heartSize * 0.1,
+            heartCenterX + heartSize * 0.3, heartCenterY - heartSize * 0.6,
+            heartCenterX, heartCenterY - heartSize * 0.3
+          );
+          ctx.stroke();
+        }
+        break;
+
+      case 'pentagon':
+      case 'hexagon':
+        if (path.points.length >= 6) {
+          ctx.beginPath();
+          ctx.moveTo(path.points[0], path.points[1]);
+          for (let i = 2; i < path.points.length; i += 2) {
+            ctx.lineTo(path.points[i], path.points[i + 1]);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        break;
+
       default: // freehand
         if (path.points.length < 2) return;
         ctx.beginPath();
@@ -1043,13 +1272,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     let rotation = null;
     let aspectRatio = null;
     
-    if (trainingShape === 'rectangle') {
-      // Calculate rotation for rectangles
+    if (trainingShape === 'rectangle' || trainingShape === 'diamond') {
       const width = maxX - minX;
       const height = maxY - minY;
       aspectRatio = width / height;
       
-      // Simple rotation calculation based on first and last points
+      // Calculate rotation based on drawing direction
       const dx = points[points.length - 2] - points[0];
       const dy = points[points.length - 1] - points[1];
       rotation = Math.atan2(dy, dx) * (180 / Math.PI);
@@ -1065,8 +1293,38 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       strokeWidth: pendingTraining.strokeWidth,
     };
 
+    // Submit training data and immediately update local detection
     submitTrainingMutation.mutate(trainingData);
-  }, [pendingTraining, trainingShape, submitTrainingMutation]);
+    
+    // IMMEDIATELY update the drawing to show the corrected shape
+    setDrawings(prev => {
+      const newDrawings = [...prev];
+      const lastIndex = newDrawings.length - 1;
+      if (lastIndex >= 0) {
+        newDrawings[lastIndex] = {
+          ...newDrawings[lastIndex],
+          shape: trainingShape as DrawingPath['shape'] // Update to user's correction
+        };
+      }
+      return newDrawings;
+    });
+    
+    // Close dialog and clear state
+    setShowTrainingDialog(false);
+    setPendingTraining(null);
+    setTrainingShape('');
+    
+    // Redraw canvas with corrected shape
+    setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          setupCanvasWithDrawings();
+        }
+      }
+    }, 10);
+  }, [pendingTraining, trainingShape, submitTrainingMutation, setupCanvasWithDrawings]);
 
   const undoLastDrawing = useCallback(() => {
     if (drawings.length > 0) {
@@ -1556,6 +1814,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
                 {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
                 {lastRecognizedShape === 'circle' && '⭕ Circle!'}
+                {lastRecognizedShape === 'triangle' && '🔺 Triangle!'}
+                {lastRecognizedShape === 'diamond' && '💎 Diamond!'}
+                {lastRecognizedShape === 'star' && '⭐ Star!'}
+                {lastRecognizedShape === 'heart' && '❤️ Heart!'}
+                {lastRecognizedShape === 'pentagon' && '⬟ Pentagon!'}
+                {lastRecognizedShape === 'hexagon' && '⬡ Hexagon!'}
               </span>
             </div>
           )}

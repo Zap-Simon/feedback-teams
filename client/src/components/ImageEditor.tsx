@@ -2083,6 +2083,39 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               >
                 <Move className="w-4 h-4" />
               </button>
+              <span className="text-white text-xs mt-1 font-medium">Move</span>
+            </div>
+
+            {/* Learn Mode Toggle - Training functionality */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTrainingMode(!trainingMode);
+                  if (!trainingMode) {
+                    setShowTrainingBanner(true);
+                    toast({
+                      title: "🎓 Learn Mode ON",
+                      description: "AI will learn from your corrections to improve shape recognition.",
+                    });
+                  } else {
+                    setShowTrainingBanner(false);
+                    toast({
+                      title: "Learn Mode OFF",
+                      description: "Back to normal drawing mode.",
+                    });
+                  }
+                }}
+                className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  trainingMode 
+                    ? 'bg-purple-500/90 border-purple-300 text-white shadow-lg shadow-purple-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                } backdrop-blur-md hover:scale-105 active:scale-95`}
+              >
+                <GraduationCap className="w-4 h-4" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Learn</span>
             </div>
           </div>
 

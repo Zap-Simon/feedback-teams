@@ -235,51 +235,57 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 16) return false;
+    if (points.length < 20) return false; // Need more points for reliable circle detection
     
-    // Calculate bounding box
+    if (!isClosedShape(points)) return false;
+    
+    // Calculate centroid for more accurate center
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
-    const minX = Math.min(...xCoords);
-    const maxX = Math.max(...xCoords);
-    const minY = Math.min(...yCoords);
-    const maxY = Math.max(...yCoords);
+    const centerX = xCoords.reduce((a, b) => a + b, 0) / xCoords.length;
+    const centerY = yCoords.reduce((a, b) => a + b, 0) / yCoords.length;
     
-    const width = maxX - minX;
-    const height = maxY - minY;
-    const aspectRatio = Math.min(width, height) / Math.max(width, height);
+    // Calculate distances from center
+    const distances = [];
+    for (let i = 0; i < points.length; i += 2) {
+      const distance = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
+      distances.push(distance);
+    }
     
-    // Must be roughly square bounding box - make this stricter for better square/circle distinction
-    if (aspectRatio < 0.8) return false;
+    const avgDistance = distances.reduce((a, b) => a + b, 0) / distances.length;
+    const maxDistance = Math.max(...distances);
+    const minDistance = Math.min(...distances);
     
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
+    // Must have consistent radius (key difference from rectangles)
+    const radiusVariance = (maxDistance - minDistance) / avgDistance;
+    if (avgDistance < 30 || radiusVariance > 0.3) return false; // Stricter radius consistency
     
-    // Check for smooth circular motion - key insight from your observation
+    // Enhanced angular analysis for circular motion
     let smoothness = 0;
     let totalAngleChange = 0;
     let validAngles = 0;
     
     for (let i = 4; i < points.length - 4; i += 2) {
-      const prevAngle = Math.atan2(points[i - 3] - centerY, points[i - 4] - centerX);
-      const currentAngle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
-      const nextAngle = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
+      const angle1 = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
+      const angle2 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
       
-      // Check for consistent angular progression (smooth circular motion)
-      let angleDiff1 = currentAngle - prevAngle;
-      let angleDiff2 = nextAngle - currentAngle;
-      
-      // Normalize angles
+      let angleDiff1 = angle2 - angle1;
       if (angleDiff1 > Math.PI) angleDiff1 -= 2 * Math.PI;
       if (angleDiff1 < -Math.PI) angleDiff1 += 2 * Math.PI;
-      if (angleDiff2 > Math.PI) angleDiff2 -= 2 * Math.PI;
-      if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
+      
+      let angleDiff2 = 0;
+      if (i < points.length - 6) {
+        const angle3 = Math.atan2(points[i + 5] - centerY, points[i + 4] - centerX);
+        angleDiff2 = angle3 - angle2;
+        if (angleDiff2 > Math.PI) angleDiff2 -= 2 * Math.PI;
+        if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
+      }
       
       totalAngleChange += Math.abs(angleDiff1);
       validAngles++;
       
       // Check if angular changes are consistent (smooth circular motion)
-      if (Math.abs(angleDiff1 - angleDiff2) < 0.4) { // More tolerant
+      if (Math.abs(angleDiff1 - angleDiff2) < 0.3) { // Stricter for better detection
         smoothness++;
       }
     }
@@ -288,13 +294,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const expectedTotalAngle = 2 * Math.PI; // Full circle
     const angleRatio = validAngles > 0 ? Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle : 1;
     
-    // MORE STRICT: Circle detection to prevent squares being detected as circles
-    // Require BOTH smooth motion AND reasonable angle coverage AND closure
-    const isClosedOrNearlyClosed = isClosedShape(points) || 
-      (Math.sqrt(Math.pow(points[0] - points[points.length - 2], 2) + Math.pow(points[1] - points[points.length - 1], 2)) < 40);
-    
-    // Much stricter criteria - need good smoothness AND good angle coverage
-    return smoothnessRatio > 0.6 && angleRatio < 0.4 && isClosedOrNearlyClosed;
+    // Stricter circle criteria - require good smoothness, angle coverage, consistent radius, and closure
+    return smoothnessRatio > 0.7 && angleRatio < 0.25 && radiusVariance < 0.3;
   };
 
   const colors = [
@@ -530,20 +531,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       });
       
       setDragStartPos({ x, y });
-      // Redraw canvas immediately to show movement
+      // Immediately redraw canvas to show movement without delay
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          // Clear and redraw everything
+          // Clear and redraw everything immediately
           setupCanvas();
-          setTimeout(() => {
-            drawings.forEach((path, index) => {
-              if (path.points.length < 2) return;
-              const isSelected = moveMode && selectedShapeIndex === index;
-              drawSmartShape(ctx, path, isSelected);
-            });
-          }, 10);
+          // Immediate redraw without any setTimeout
+          drawings.forEach((path, index) => {
+            if (path.points.length < 2) return;
+            const isSelected = moveMode && selectedShapeIndex === index;
+            drawSmartShape(ctx, path, isSelected);
+          });
         }
       }
       return;
@@ -761,28 +761,44 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const setupCanvasWithDrawings = useCallback(() => {
     setupCanvas();
-    // Redraw all existing paths after a short delay using smart shapes
+    // Immediately redraw all existing paths without delay to prevent flickering
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    // Small delay only to ensure canvas is ready, but much shorter
     setTimeout(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      
       // Redraw all stored drawing paths using smart shapes
       drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
         const isSelected = moveMode && selectedShapeIndex === index;
         drawSmartShape(ctx, path, isSelected);
       });
-    }, 50);
+    }, 10); // Much shorter delay
   }, [setupCanvas, drawings, drawSmartShape, selectedShapeIndex, moveMode]);
 
   const stopDrawing = useCallback(() => {
     // Handle stopping move/drag mode
     if (moveMode && isDragging) {
       setIsDragging(false);
-      setSelectedShapeIndex(null);
       setDragStartPos(null);
+      // Clear selection after moving to prevent green highlighting
+      setTimeout(() => {
+        setSelectedShapeIndex(null);
+        // Immediately redraw to remove green highlighting
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            setupCanvas();
+            drawings.forEach((path) => {
+              if (path.points.length < 2) return;
+              drawSmartShape(ctx, path, false); // No selection highlighting
+            });
+          }
+        }
+      }, 100); // Small delay to ensure move is complete
       return;
     }
     
@@ -810,7 +826,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           lastDrawing.startPoint = { x: startX, y: startY };
           lastDrawing.endPoint = { x: endX, y: endY };
           
-          if (recognizedShape === 'rectangle') {
+          if (recognizedShape === 'rectangle' || recognizedShape === 'circle') {
             const minX = Math.min(...lastDrawing.points.filter((_, i) => i % 2 === 0));
             const maxX = Math.max(...lastDrawing.points.filter((_, i) => i % 2 === 0));
             const minY = Math.min(...lastDrawing.points.filter((_, i) => i % 2 === 1));
@@ -890,10 +906,23 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       setDrawings(newDrawings);
       setLastRecognizedShape(null);
       setSelectedShapeIndex(null);
-      // Immediately redraw canvas without delay to prevent flashing
-      setupCanvasWithDrawings();
+      
+      // Immediately redraw without any delay to prevent flickering
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          // Clear canvas and redraw background
+          setupCanvas();
+          // Immediately redraw all remaining drawings
+          newDrawings.forEach((path, index) => {
+            if (path.points.length < 2) return;
+            drawSmartShape(ctx, path, false); // Never selected during undo
+          });
+        }
+      }
     }
-  }, [drawings, setupCanvasWithDrawings]);
+  }, [drawings, setupCanvas, drawSmartShape]);
 
   const clearAllDrawings = useCallback(() => {
     setDrawings([]);

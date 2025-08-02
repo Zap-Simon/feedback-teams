@@ -262,15 +262,15 @@ export default function AdminDashboard() {
               <Download className="w-3 h-3 mr-1" />
               Export
             </Button>
-            <Button variant="ghost" size="sm" asChild className="opacity-70 hover:opacity-100">
-              <Link href="/training">
-                <Settings className="w-3 h-3" />
-              </Link>
-            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href="/">
                 <ArrowLeft className="w-3 h-3 mr-1" />
                 Back
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="opacity-50 hover:opacity-80 ml-2">
+              <Link href="/training">
+                <Settings className="w-3 h-3" />
               </Link>
             </Button>
           </div>

@@ -606,8 +606,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     });
   }, [isDrawing, analyzeShape, setupCanvasWithDrawings, smartMode]);
 
-  const clearDrawings = useCallback(() => {
+  const undoLastDrawing = useCallback(() => {
+    if (drawings.length > 0) {
+      const newDrawings = drawings.slice(0, -1); // Remove last drawing
+      setDrawings(newDrawings);
+      setLastRecognizedShape(null);
+      // Redraw canvas with remaining drawings
+      setTimeout(() => setupCanvasWithDrawings(), 10);
+    }
+  }, [drawings, setupCanvasWithDrawings]);
+
+  const clearAllDrawings = useCallback(() => {
     setDrawings([]);
+    setLastRecognizedShape(null);
     setupCanvas();
   }, [setupCanvas]);
 
@@ -792,12 +803,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  clearDrawings();
+                  undoLastDrawing();
                 }}
                 onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  clearDrawings();
+                  undoLastDrawing();
                 }}
                 className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
                 style={{ 
@@ -810,7 +821,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               >
                 <Undo className="w-6 h-6 text-white" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">Clear</span>
+              <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>
           </div>
 

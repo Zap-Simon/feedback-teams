@@ -429,9 +429,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       
+      console.log('Redrawing', drawings.length, 'shapes');
+      
       // Redraw all stored drawing paths using smart shapes
-      drawings.forEach((path) => {
+      drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
+        console.log(`Drawing shape ${index}:`, path.shape, 'with', path.points.length/2, 'points');
         drawSmartShape(ctx, path);
       });
     }, 50);
@@ -557,64 +560,26 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
   const handleSave = useCallback(() => {
     const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (!canvas || !img) return;
+    if (!canvas) return;
 
-    // Create a final composite canvas
-    const finalCanvas = document.createElement('canvas');
-    const finalCtx = finalCanvas.getContext('2d');
-    if (!finalCtx) return;
-
-    // Match the current canvas dimensions
-    finalCanvas.width = canvas.width;
-    finalCanvas.height = canvas.height;
-
-    // First, draw the base image using the same setup as the main canvas
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const imgAspect = img.width / img.height;
-    const canvasAspect = viewportWidth / viewportHeight;
+    console.log('Saving with drawings:', drawings.length);
     
-    let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+    // Force redraw to ensure all drawings are visible
+    setupCanvasWithDrawings();
     
-    // Fill entire screen like Snapchat - crop image to fit viewport
-    if (imgAspect > canvasAspect) {
-      // Image is wider - fit to height, crop sides
-      drawHeight = viewportHeight;
-      drawWidth = drawHeight * imgAspect;
-      offsetX = (viewportWidth - drawWidth) / 2; // Center horizontally
-      offsetY = 0;
-    } else {
-      // Image is taller - fit to width, crop top/bottom
-      drawWidth = viewportWidth;
-      drawHeight = drawWidth / imgAspect;
-      offsetX = 0;
-      offsetY = (viewportHeight - drawHeight) / 2; // Center vertically
-    }
-    
-    // Clear and draw with true fullscreen coverage
-    finalCtx.fillStyle = 'black';
-    finalCtx.fillRect(0, 0, viewportWidth, viewportHeight);
-    
-    // Use high-quality image rendering
-    finalCtx.imageSmoothingEnabled = true;
-    finalCtx.imageSmoothingQuality = 'high';
-    finalCtx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
-
-    // Now draw all the drawings on top
-    drawings.forEach((path) => {
-      if (path.points.length < 2) return;
-      drawSmartShape(finalCtx, path);
-    });
-
-    // Convert to blob and save
-    finalCanvas.toBlob((blob) => {
-      if (blob) {
-        onSave(blob);
-        onClose();
-      }
-    }, 'image/jpeg', 0.95);
-  }, [onSave, onClose, drawings, drawSmartShape]);
+    // Wait a bit to ensure rendering is complete, then capture
+    setTimeout(() => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          console.log('Blob created, size:', blob.size);
+          onSave(blob);
+          onClose();
+        } else {
+          console.error('Failed to create blob');
+        }
+      }, 'image/jpeg', 0.95);
+    }, 300);
+  }, [onSave, onClose, drawings, setupCanvasWithDrawings]);
 
 
 

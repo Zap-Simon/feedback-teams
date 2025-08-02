@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Undo, Save, Palette, Sparkles, Download, Move } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
 
@@ -37,7 +37,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [isDragging, setIsDragging] = useState(false);
   const [moveMode, setMoveMode] = useState(false);
   const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'success'>('idle');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -1037,7 +1037,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       return;
     }
 
-    setIsDownloading(true);
+    setDownloadState('downloading');
     console.log('Starting download - canvas dimensions:', canvas.width, 'x', canvas.height);
     console.log('Image natural dimensions:', img.naturalWidth, 'x', img.naturalHeight);
     console.log('Number of drawings:', drawings.length);
@@ -1061,21 +1061,53 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       // Draw the background image at its natural resolution
       downloadCtx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
       
-      // Calculate scaling factors to map canvas coordinates to image coordinates
-      const scaleX = img.naturalWidth / canvas.width;
-      const scaleY = img.naturalHeight / canvas.height;
+      // Get the actual rendered dimensions of the image on the canvas
+      const imageElement = imageRef.current;
+      const canvasRect = canvas.getBoundingClientRect();
       
+      // Calculate how the image is actually displayed on the canvas
+      const imageAspectRatio = img.naturalWidth / img.naturalHeight;
+      const canvasAspectRatio = canvas.width / canvas.height;
+      
+      let displayedImageWidth, displayedImageHeight;
+      let offsetX = 0, offsetY = 0;
+      
+      if (imageAspectRatio > canvasAspectRatio) {
+        // Image is wider - fit to canvas width
+        displayedImageWidth = canvas.width;
+        displayedImageHeight = canvas.width / imageAspectRatio;
+        offsetY = (canvas.height - displayedImageHeight) / 2;
+      } else {
+        // Image is taller - fit to canvas height  
+        displayedImageHeight = canvas.height;
+        displayedImageWidth = canvas.height * imageAspectRatio;
+        offsetX = (canvas.width - displayedImageWidth) / 2;
+      }
+      
+      // Calculate scaling factors from displayed size to natural size
+      const scaleX = img.naturalWidth / displayedImageWidth;
+      const scaleY = img.naturalHeight / displayedImageHeight;
+      
+      console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
+      console.log('Displayed image size:', displayedImageWidth, 'x', displayedImageHeight);
+      console.log('Image offsets:', offsetX, offsetY);
       console.log('Scale factors:', { scaleX, scaleY });
       
-      // Draw all the drawings on top with proper scaling
+      // Draw all the drawings on top with proper scaling and offset correction
       drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
         
-        // Scale the drawing points to match the natural image resolution
+        // Transform the drawing points: subtract offset, then scale to natural resolution
         const scaledPath = {
           ...path,
           points: path.points.map((coord, i) => {
-            return i % 2 === 0 ? coord * scaleX : coord * scaleY;
+            if (i % 2 === 0) {
+              // X coordinate: subtract offset, then scale
+              return (coord - offsetX) * scaleX;
+            } else {
+              // Y coordinate: subtract offset, then scale
+              return (coord - offsetY) * scaleY;
+            }
           })
         };
         
@@ -1107,12 +1139,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             });
             console.log('Shared successfully');
             
-            // Show success toast
+            // Show success toast and animation
             toast({
               title: "Image saved!",
               description: "Your edited image has been saved successfully.",
             });
-            setIsDownloading(false);
+            setDownloadState('success');
+            setTimeout(() => setDownloadState('idle'), 2000);
             return;
           } catch (shareError) {
             console.log('Share failed, falling back to download:', shareError);
@@ -1134,13 +1167,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         // Programmatic click
         link.click();
         
-        // Show success toast
+        // Show success toast and animation
         toast({
           title: "Download started!",
           description: "Your edited image is being downloaded.",
         });
         
-        setIsDownloading(false);
+        setDownloadState('success');
+        setTimeout(() => setDownloadState('idle'), 2000);
         
         // Clean up
         setTimeout(() => {
@@ -1152,7 +1186,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         
       } catch (error) {
         console.error('Error in download process:', error);
-        setIsDownloading(false);
+        setDownloadState('idle');
         toast({
           title: "Download failed",
           description: "There was an error downloading your image. Please try again.",
@@ -1161,7 +1195,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       }
     } catch (error) {
       console.error('Error in handleDownload:', error);
-      setIsDownloading(false);
+      setDownloadState('idle');
       toast({
         title: "Download failed",
         description: "There was an error downloading your image. Please try again.",
@@ -1414,23 +1448,27 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!isDownloading) handleDownload();
+                  if (downloadState === 'idle') handleDownload();
                 }}
                 onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!isDownloading) handleDownload();
+                  if (downloadState === 'idle') handleDownload();
                 }}
-                disabled={isDownloading}
-                className={`w-10 h-10 text-white rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation ${
-                  isDownloading 
-                    ? 'bg-green-500/90 animate-pulse cursor-not-allowed' 
+                disabled={downloadState !== 'idle'}
+                className={`w-10 h-10 text-white rounded-full transition-all duration-300 shadow-lg flex items-center justify-center touch-manipulation ${
+                  downloadState === 'downloading' 
+                    ? 'bg-blue-600/90 cursor-not-allowed' 
+                    : downloadState === 'success'
+                    ? 'bg-green-500/90 cursor-not-allowed'
                     : 'bg-blue-500/90 hover:bg-blue-500'
                 }`}
                 style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
-                {isDownloading ? (
+                {downloadState === 'downloading' ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : downloadState === 'success' ? (
+                  <Check className="w-5 h-5 animate-in zoom-in duration-300" />
                 ) : (
                   <Download className="w-5 h-5" />
                 )}

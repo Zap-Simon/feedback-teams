@@ -756,18 +756,15 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           )}
 
-          {/* Enhanced Shape Recognition Feedback - Positioned to avoid drawing area */}
+          {/* Compact Shape Recognition Feedback */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-20 right-4 bg-green-500/90 backdrop-blur-md text-white px-4 py-2 rounded-xl shadow-2xl border border-green-400/30 animate-in slide-in-from-right duration-300 z-30">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                <span className="text-xs font-medium tracking-wide">
-                  {lastRecognizedShape === 'line' && '📏 Perfect Line!'}
-                  {lastRecognizedShape === 'arrow' && '➡️ Smart Arrow!'}
-                  {lastRecognizedShape === 'rectangle' && '⬜ Clean Rectangle!'}
-                  {lastRecognizedShape === 'circle' && '⭕ Perfect Circle!'}
-                </span>
-              </div>
+            <div className="absolute top-20 right-4 bg-green-500/90 backdrop-blur-md text-white px-3 py-1 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-right duration-300 z-30">
+              <span className="text-xs font-medium">
+                {lastRecognizedShape === 'line' && '📏 Line!'}
+                {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
+                {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
+                {lastRecognizedShape === 'circle' && '⭕ Circle!'}
+              </span>
             </div>
           )}
 

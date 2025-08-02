@@ -1043,10 +1043,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // Create a download canvas that matches the original image's aspect ratio
+      // Simplified approach: create download canvas same size as display canvas first
       const downloadCanvas = document.createElement('canvas');
-      downloadCanvas.width = img.naturalWidth;
-      downloadCanvas.height = img.naturalHeight;
+      downloadCanvas.width = canvas.width;
+      downloadCanvas.height = canvas.height;
       const downloadCtx = downloadCanvas.getContext('2d');
       
       if (!downloadCtx) {
@@ -1058,67 +1058,41 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       downloadCtx.fillStyle = 'black';
       downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
       
-      // Draw the background image at its natural resolution
-      downloadCtx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
+      // Draw the background image exactly as it appears on the display canvas
+      downloadCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
       
-      // Get the actual rendered dimensions of the image on the canvas
-      const imageElement = imageRef.current;
-      const canvasRect = canvas.getBoundingClientRect();
-      
-      // Calculate how the image is actually displayed on the canvas
-      const imageAspectRatio = img.naturalWidth / img.naturalHeight;
-      const canvasAspectRatio = canvas.width / canvas.height;
-      
-      let displayedImageWidth, displayedImageHeight;
-      let offsetX = 0, offsetY = 0;
-      
-      if (imageAspectRatio > canvasAspectRatio) {
-        // Image is wider - fit to canvas width
-        displayedImageWidth = canvas.width;
-        displayedImageHeight = canvas.width / imageAspectRatio;
-        offsetY = (canvas.height - displayedImageHeight) / 2;
-      } else {
-        // Image is taller - fit to canvas height  
-        displayedImageHeight = canvas.height;
-        displayedImageWidth = canvas.height * imageAspectRatio;
-        offsetX = (canvas.width - displayedImageWidth) / 2;
-      }
-      
-      // Calculate scaling factors from displayed size to natural size
-      const scaleX = img.naturalWidth / displayedImageWidth;
-      const scaleY = img.naturalHeight / displayedImageHeight;
-      
-      console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
-      console.log('Displayed image size:', displayedImageWidth, 'x', displayedImageHeight);
-      console.log('Image offsets:', offsetX, offsetY);
-      console.log('Scale factors:', { scaleX, scaleY });
-      
-      // Draw all the drawings on top with proper scaling and offset correction
+      // Draw all the drawings exactly as they appear on screen
       drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
-        
-        // Transform the drawing points: subtract offset, then scale to natural resolution
-        const scaledPath = {
-          ...path,
-          points: path.points.map((coord, i) => {
-            if (i % 2 === 0) {
-              // X coordinate: subtract offset, then scale
-              return (coord - offsetX) * scaleX;
-            } else {
-              // Y coordinate: subtract offset, then scale
-              return (coord - offsetY) * scaleY;
-            }
-          })
-        };
-        
-        // Don't show selection highlights in downloads
-        drawSmartShape(downloadCtx, scaledPath, false);
+        // Use original coordinates - no scaling needed
+        drawSmartShape(downloadCtx, path, false);
       });
+      
+      // Now scale the entire result to high resolution
+      const finalCanvas = document.createElement('canvas');
+      const scaleFactor = Math.max(img.naturalWidth / canvas.width, img.naturalHeight / canvas.height);
+      finalCanvas.width = canvas.width * scaleFactor;
+      finalCanvas.height = canvas.height * scaleFactor;
+      const finalCtx = finalCanvas.getContext('2d');
+      
+      if (!finalCtx) {
+        console.error('Could not get final canvas context');
+        return;
+      }
+      
+      // Scale the entire composed image to high resolution
+      finalCtx.imageSmoothingEnabled = true;
+      finalCtx.imageSmoothingQuality = 'high';
+      finalCtx.drawImage(downloadCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
+      
+      console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
+      console.log('Final dimensions:', finalCanvas.width, 'x', finalCanvas.height);
+      console.log('Scale factor:', scaleFactor);
       
       // Use modern download approach
       try {
         const blob = await new Promise<Blob | null>((resolve) => {
-          downloadCanvas.toBlob(resolve, 'image/jpeg', 0.95);
+          finalCanvas.toBlob(resolve, 'image/jpeg', 0.95);
         });
         
         if (!blob) {

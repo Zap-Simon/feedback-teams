@@ -2038,7 +2038,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
           }`}>
             {/* Drawing Mode Toggle - Same size as other tools */}
-            <div className="flex flex-col items-center">
+            <div className="flex flex-col items-center relative">
+              {/* Flashing indicator when smart mode is active */}
+              {smartMode && (
+                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 bg-purple-400 rounded-full animate-pulse shadow-lg shadow-purple-400/50"></div>
+              )}
               <button
                 onClick={(e) => {
                   e.preventDefault();

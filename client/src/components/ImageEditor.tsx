@@ -20,11 +20,12 @@ interface ImageEditorProps {
   isOpen: boolean;
   onClose: () => void;
   imageSrc: string;
-  onSave: (editedImageBlob: Blob) => void;
+  onSave: (editedImageBlob: Blob, drawingsData: DrawingPath[]) => void;
+  initialDrawings?: DrawingPath[];
 }
 
-export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorProps) {
-  const [drawings, setDrawings] = useState<DrawingPath[]>([]);
+export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings = [] }: ImageEditorProps) {
+  const [drawings, setDrawings] = useState<DrawingPath[]>(initialDrawings);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
@@ -956,7 +957,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     setTimeout(() => {
       canvas.toBlob((blob) => {
         if (blob) {
-          onSave(blob);
+          console.log('Saving edited image - blob size:', blob.size);
+          onSave(blob, drawings);
           onClose();
         }
       }, 'image/jpeg', 0.95);
@@ -1032,6 +1034,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       setupCanvasWithDrawings();
     }
   }, [isOpen, setupCanvasWithDrawings]);
+
+  // Reset drawings when initialDrawings changes or when editor opens
+  React.useEffect(() => {
+    if (isOpen) {
+      setDrawings(initialDrawings);
+      setSelectedShapeIndex(null);
+      setMoveMode(false);
+      setIsDragging(false);
+    }
+  }, [isOpen, initialDrawings]);
 
   // Set up resize listener
   React.useEffect(() => {

@@ -9,6 +9,8 @@ interface ImageWithData {
   preview: string;
   savedUrl?: string; // Track the actual saved URL
   isEdited?: boolean; // Track if image has been edited
+  originalUrl?: string; // Store original unedited image URL
+  drawingsData?: any[]; // Store drawing data for re-editing
 }
 
 interface MultiImageUploadProps {
@@ -70,7 +72,7 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
     }
   }, [longPressTimer]);
 
-  const handleSaveEditedImage = useCallback(async (editedBlob: Blob) => {
+  const handleSaveEditedImage = useCallback(async (editedBlob: Blob, drawingsData: any[]) => {
     if (!editingImage) return;
     
     console.log('Saving edited image - blob size:', editedBlob.size);
@@ -86,7 +88,9 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
             ...img, 
             preview: editedBlobUrl,  // Show edited version in thumbnail
             file: new File([editedBlob], `edited-${img.file.name}`, { type: editedBlob.type }), // Replace file
-            isEdited: true
+            isEdited: true,
+            originalUrl: img.originalUrl || img.preview, // Store original if not already stored
+            drawingsData: drawingsData // Store drawings data for re-editing
           }
         : img
     ));
@@ -203,8 +207,9 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
         <ImageEditor
           isOpen={!!editingImage}
           onClose={() => setEditingImage(null)}
-          imageSrc={editingImage.preview} // Always use preview (edited blob URL if edited, original if not)
+          imageSrc={editingImage.originalUrl || editingImage.preview} // Use original if available, otherwise preview
           onSave={handleSaveEditedImage}
+          initialDrawings={editingImage.drawingsData}
         />
       )}
     </div>

@@ -10,6 +10,15 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 2, 2025)
+✅ **Drawing Coordinate and Learning Mode Fixes Complete**
+- Fixed zoom coordinate calculation - drawing now accurately positions when zoomed in/out
+- Changed hide icon from Sparkles to Eye/EyeOff - distinct from smart mode icon
+- Added zoom lock when hide mode is active - prevents accidental zoom during drawing
+- Implemented mobile URL hiding with fullscreen API for maximum drawing space
+- Fixed learning mode validation errors in training data submission
+- Added immediate shape update when user corrects detection - no need to redraw
+- Enhanced training data payload structure for backend compatibility
+
 ✅ **Draw Application Mobile Optimization Complete**
 - Fixed fullscreen display issues with dynamic viewport height (dvh) support
 - Added zoom and pan functionality with pinch-to-zoom and scroll wheel support

@@ -1678,20 +1678,25 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       rotation = Math.atan2(dy, dx) * (180 / Math.PI);
     }
     
-    const trainingData = {
+    const trainingData: any = {
       points: pendingTraining.points,
       actualShape: trainingShape,
-      rotation,
-      aspectRatio,
       boundingBox: { minX, maxX, minY, maxY },
       detectedShape: pendingTraining.shape || 'freehand',
-      strokeWidth: pendingTraining.strokeWidth,
+      strokeWidth: pendingTraining.strokeWidth || 4,
     };
 
-    // Submit training data and immediately update local detection
-    submitTrainingMutation.mutate(trainingData);
-    
-    // IMMEDIATELY update the drawing to show the corrected shape
+    // Only include optional fields if they have values
+    if (rotation !== null) {
+      trainingData.rotation = rotation;
+    }
+    if (aspectRatio !== null) {
+      trainingData.aspectRatio = aspectRatio;
+    }
+
+    console.log('Submitting training data:', trainingData);
+
+    // IMMEDIATELY update the drawing to show the corrected shape BEFORE API call
     setDrawings(prev => {
       const newDrawings = [...prev];
       const lastIndex = newDrawings.length - 1;
@@ -1703,6 +1708,20 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       }
       return newDrawings;
     });
+
+    // Immediately redraw canvas to show the corrected shape
+    setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          setupCanvasWithDrawings();
+        }
+      }
+    }, 10);
+
+    // Submit training data to backend for learning
+    submitTrainingMutation.mutate(trainingData);
     
     // Close dialog and clear state
     setShowTrainingDialog(false);

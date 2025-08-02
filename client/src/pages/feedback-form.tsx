@@ -176,25 +176,7 @@ export default function FeedbackForm() {
                       )}
                     />
 
-                    {/* Optional Name Field */}
-                    <FormField
-                      control={form.control}
-                      name="submitterName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Name</FormLabel>
-                          <FormControl>
-                            <input
-                              type="text"
-                              placeholder="Your name (for community visibility)"
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+
 
                     {/* Multi-Image Upload with Drawing */}
                     <div className="space-y-2">

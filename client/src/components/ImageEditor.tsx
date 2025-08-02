@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1960,6 +1960,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     AI detected: <span className="font-semibold text-green-600">{pendingTraining.shape}</span>
                   </p>
+                  {trainingShape && trainingShape !== pendingTraining.shape && (
+                    <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <p className="text-sm text-blue-600 dark:text-blue-300">
+                        Will change to: <span className="font-semibold">{trainingShape}</span>
+                      </p>
+                      <p className="text-xs text-blue-500 dark:text-blue-400 mt-1">
+                        The shape will be redrawn as a {trainingShape} using your original drawing points
+                      </p>
+                    </div>
+                  )}
                 </div>
                 
                 <div className="grid grid-cols-2 gap-2">
@@ -2017,15 +2027,20 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 <Button 
                   onClick={() => {
                     if (trainingShape && pendingTraining) {
-                      // Update the shape immediately
+                      // Transform the shape visually on screen
                       const updatedDrawings = [...drawings];
                       const lastIndex = updatedDrawings.length - 1;
                       if (lastIndex >= 0) {
+                        const originalDrawing = updatedDrawings[lastIndex];
+                        
+                        // Simply update the shape type - the rendering will handle the visual change
                         updatedDrawings[lastIndex] = {
-                          ...updatedDrawings[lastIndex],
-                          shape: trainingShape as any
+                          ...originalDrawing,
+                          shape: trainingShape as DrawingPath['shape']
                         };
                         setDrawings(updatedDrawings);
+                        
+                        // The component will automatically re-render with the new shape
                       }
 
                       // Submit training data
@@ -2044,17 +2059,26 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     }
                   }}
                   disabled={!trainingShape || submitTrainingMutation.isPending}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
+                  className={`flex-1 transition-all duration-200 ${
+                    trainingShape && trainingShape !== pendingTraining?.shape
+                      ? 'bg-orange-600 hover:bg-orange-700' 
+                      : 'bg-green-600 hover:bg-green-700'
+                  }`}
                 >
                   {submitTrainingMutation.isPending ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
                       Updating...
                     </>
+                  ) : trainingShape && trainingShape !== pendingTraining?.shape ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Transform to {trainingShape}
+                    </>
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-2" />
-                      Fix & Learn
+                      Confirm Correct
                     </>
                   )}
                 </Button>

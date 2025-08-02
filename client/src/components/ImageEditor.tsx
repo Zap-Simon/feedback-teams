@@ -1827,25 +1827,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
           {/* Enhanced Shape Recognition Feedback with Correction Option */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-20 right-4 z-50">
-              <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-right duration-300">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium">
-                    {lastRecognizedShape === 'line' && '📏 Line!'}
-                    {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
-                    {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
-                    {lastRecognizedShape === 'circle' && '⭕ Circle!'}
-                    {lastRecognizedShape === 'triangle' && '🔺 Triangle!'}
-                    {lastRecognizedShape === 'diamond' && '💎 Diamond!'}
-                    {lastRecognizedShape === 'star' && '⭐ Star!'}
-                    {lastRecognizedShape === 'heart' && '❤️ Heart!'}
-                    {lastRecognizedShape === 'pentagon' && '⬟ Pentagon!'}
-                    {lastRecognizedShape === 'hexagon' && '⬡ Hexagon!'}
+            <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-50">
+              <div className="bg-green-500/90 backdrop-blur-md text-white px-4 py-3 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-top duration-300">
+                <div className="text-center">
+                  <span className="text-sm font-semibold">
+                    {lastRecognizedShape === 'line' && '📏 Line detected!'}
+                    {lastRecognizedShape === 'arrow' && '➡️ Arrow detected!'}
+                    {lastRecognizedShape === 'rectangle' && '⬜ Rectangle detected!'}
+                    {lastRecognizedShape === 'circle' && '⭕ Circle detected!'}
+                    {lastRecognizedShape === 'triangle' && '🔺 Triangle detected!'}
+                    {lastRecognizedShape === 'diamond' && '💎 Diamond detected!'}
+                    {lastRecognizedShape === 'star' && '⭐ Star detected!'}
+                    {lastRecognizedShape === 'heart' && '❤️ Heart detected!'}
+                    {lastRecognizedShape === 'pentagon' && '⬟ Pentagon detected!'}
+                    {lastRecognizedShape === 'hexagon' && '⬡ Hexagon detected!'}
                   </span>
-
                 </div>
                 {trainingMode && (
-                  <div className="flex gap-2 mt-2">
+                  <div className="flex gap-3 mt-3 justify-center">
                     <button
                       onClick={(e) => {
                         e.preventDefault();
@@ -1868,7 +1867,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                           setShowQuickCorrection(true);
                         }
                       }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors touch-manipulation"
+                      className="text-sm bg-red-500/80 hover:bg-red-600/80 px-3 py-2 rounded-lg border border-red-400/50 transition-colors touch-manipulation font-medium"
                       style={{ 
                         touchAction: 'manipulation',
                         userSelect: 'none',
@@ -1877,7 +1876,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                         WebkitTapHighlightColor: 'transparent'
                       }}
                     >
-                      Wrong? Fix it
+                      ❌ Wrong? Fix it
                     </button>
                     <button
                       onClick={() => {
@@ -1888,9 +1887,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                           description: "Great! The AI got it right.",
                         });
                       }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                      className="text-sm bg-green-600/80 hover:bg-green-700/80 px-3 py-2 rounded-lg border border-green-500/50 transition-colors font-medium"
                     >
-                      ✓ Correct
+                      ✅ Correct
                     </button>
                   </div>
                 )}

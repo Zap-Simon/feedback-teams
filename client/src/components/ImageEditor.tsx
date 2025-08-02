@@ -1000,26 +1000,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         drawSmartShape(downloadCtx, path, false);
       });
       
-      // Now scale the entire result to high resolution
-      const finalCanvas = document.createElement('canvas');
-      const scaleFactor = Math.max(img.naturalWidth / canvas.width, img.naturalHeight / canvas.height);
-      finalCanvas.width = canvas.width * scaleFactor;
-      finalCanvas.height = canvas.height * scaleFactor;
-      const finalCtx = finalCanvas.getContext('2d');
-      
-      if (!finalCtx) {
-        console.error('Could not get final canvas context');
-        return;
-      }
-      
-      // Scale the entire composed image to high resolution
-      finalCtx.imageSmoothingEnabled = true;
-      finalCtx.imageSmoothingQuality = 'high';
-      finalCtx.drawImage(downloadCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
+      // KEEP THE DOWNLOAD EXACTLY AS DISPLAYED - NO SCALING TO NATURAL DIMENSIONS
+      // This preserves the exact visual appearance that the user sees on screen
+      const finalCanvas = downloadCanvas; // Use the display canvas directly
       
       console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
-      console.log('Final dimensions:', finalCanvas.width, 'x', finalCanvas.height);
-      console.log('Scale factor:', scaleFactor);
+      console.log('Final dimensions (same as display):', finalCanvas.width, 'x', finalCanvas.height);
       
       // Use modern download approach
       try {
@@ -1070,7 +1056,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               setDownloadState('idle');
               
               // If user explicitly canceled (AbortError), don't show error
-              if (shareError.name === 'AbortError') {
+              if ((shareError as Error).name === 'AbortError') {
                 toast({
                   title: "Share Canceled",
                   description: "You can try again or use the download fallback.",

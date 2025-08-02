@@ -104,12 +104,52 @@
   left: 0 !important;
   top: 0 !important;
   z-index: 100 !important;
+  overflow: hidden !important;
+  /* Prevent any dialog content from being scrollable */
+  display: flex !important;
+  flex-direction: column !important;
 }
 
-/* Ensure mobile viewport handling */
+/* Ensure mobile viewport handling - address iOS Safari viewport issues */
 @supports (-webkit-touch-callout: none) {
   .fullscreen-editor-dialog {
-    height: -webkit-fill-available !important;
+    height: 100vh !important;
+    height: 100dvh !important; /* Dynamic viewport height for modern browsers */
+    min-height: -webkit-fill-available !important;
+  }
+}
+
+/* Additional mobile-specific fixes */
+@media screen and (max-height: 900px) {
+  .fullscreen-editor-dialog {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+  }
+}
+
+/* Ensure the canvas container takes full space without clipping */
+.fullscreen-editor-dialog > div {
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Mobile safari specific fixes */
+@supports (-webkit-appearance: none) {
+  .fullscreen-editor-dialog {
+    height: calc(100vh - env(safe-area-inset-bottom)) !important;
+    height: calc(100dvh - env(safe-area-inset-bottom)) !important;
+  }
+  
+  .fullscreen-editor-dialog > div {
+    height: calc(100vh - env(safe-area-inset-bottom)) !important;
+    height: calc(100dvh - env(safe-area-inset-bottom)) !important;
   }
 }
 

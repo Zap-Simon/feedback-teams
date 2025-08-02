@@ -706,9 +706,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const container = canvas.parentElement;
     if (!container) return;
     
-    // True fullscreen like Snapchat - use entire viewport
+    // True fullscreen like Snapchat - use entire viewport with mobile-safe measurements
     const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+    // Use visualViewport for better mobile support, fallback to innerHeight
+    const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const pixelRatio = window.devicePixelRatio || 1;
     
     // Scale canvas for high DPI displays
@@ -1883,14 +1884,23 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [isOpen, imageSrc]); // React to isOpen and imageSrc changes, not initialDrawings
 
-  // Set up resize listener
+  // Set up resize listener including visual viewport for mobile
   React.useEffect(() => {
     if (isOpen) {
       window.addEventListener('resize', handleResize);
       window.addEventListener('orientationchange', handleResize);
+      
+      // Listen for visual viewport changes (mobile browser UI showing/hiding)
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleResize);
+      }
+      
       return () => {
         window.removeEventListener('resize', handleResize);
         window.removeEventListener('orientationchange', handleResize);
+        if (window.visualViewport) {
+          window.visualViewport.removeEventListener('resize', handleResize);
+        }
       };
     }
   }, [isOpen, handleResize]);

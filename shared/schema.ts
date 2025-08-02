@@ -91,7 +91,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   message: z.string().min(10, "Feedback must be at least 10 characters long"),
   screenshotUrls: z.array(z.string()).optional(),
   mood: z.string().optional(), // Optional mood emoji
-  submitterName: z.string().optional(), // Optional name for field users
+  submitterName: z.string().min(1, "Name is required"), // Required name for field users
 });
 
 // Admin update schema for updating feedback

@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { MessageSquare, Settings, Send, CheckCircle, Shield, Users } from "lucide-react";
+import { MessageSquare, Settings, Send, CheckCircle, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -182,7 +182,7 @@ export default function FeedbackForm() {
                       name="submitterName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Name (optional)</FormLabel>
+                          <FormLabel className="text-sm font-medium text-gray-700">Name</FormLabel>
                           <FormControl>
                             <input
                               type="text"
@@ -249,12 +249,7 @@ export default function FeedbackForm() {
                 <MessageSquare className="w-4 h-4 mr-2" />
                 Submit Another
               </Button>
-              <Link href="/community">
-                <Button variant="outline" className="w-full h-12 text-base font-medium animate-in slide-in-from-bottom duration-500 delay-400">
-                  <Users className="w-4 h-4 mr-2" />
-                  View Community Feedback
-                </Button>
-              </Link>
+
             </div>
           </div>
         )}

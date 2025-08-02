@@ -10,6 +10,14 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 2, 2025)
+✅ **Community Forum Integration Complete**
+- Integrated forum features (comments and likes) directly into admin system
+- Made name field required instead of optional in feedback form
+- Removed separate community forum page and routing
+- Added lightweight commenting and liking system to admin dashboard
+- Enhanced admin interface with expandable comments sections
+- Community features now part of existing admin experience with same classes
+
 ✅ **Production Optimization Complete**
 - Implemented lazy loading with React.lazy() for all major components
 - Created code-splitting strategy reducing bundle sizes by 99.86%

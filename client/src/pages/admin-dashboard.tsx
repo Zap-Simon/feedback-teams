@@ -18,6 +18,10 @@ import {
   Eye,
   EyeOff,
   Settings,
+  Heart,
+  Send,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,13 +33,60 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Feedback, UpdateFeedback } from "@shared/schema";
+import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 
 interface EditingFeedback {
   id: string;
   title: string;
   adminComment: string;
   isArchived: boolean;
+}
+
+// Comments component for displaying feedback comments
+function CommentsSection({ feedbackId }: { feedbackId: string }) {
+  const { data: comments = [], isLoading } = useQuery<FeedbackComment[]>({
+    queryKey: ['/api/feedback', feedbackId, 'comments'],
+    queryFn: async () => {
+      const response = await fetch(`/api/feedback/${feedbackId}/comments`);
+      if (!response.ok) throw new Error('Failed to fetch comments');
+      return response.json();
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    );
+  }
+
+  if (comments.length === 0) {
+    return (
+      <div className="text-sm text-gray-500 italic">
+        No comments yet. Be the first to comment!
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {comments.map((comment) => (
+        <div key={comment.id} className="bg-white border rounded-lg p-3">
+          <div className="flex justify-between items-start mb-2">
+            <span className="font-medium text-sm text-gray-900">
+              {comment.commenterName || 'Anonymous'}
+            </span>
+            <span className="text-xs text-gray-500">
+              {format(new Date(comment.createdAt), "MMM d, h:mm a")}
+            </span>
+          </div>
+          <p className="text-sm text-gray-700">{comment.comment}</p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function AdminDashboard() {
@@ -45,6 +96,9 @@ export default function AdminDashboard() {
   const [editingFeedback, setEditingFeedback] = useState<EditingFeedback | null>(null);
   const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);
   const [mergeMode, setMergeMode] = useState(false);
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [newComments, setNewComments] = useState<Record<string, string>>({});
+  const [commenterNames, setCommenterNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -154,6 +208,35 @@ export default function AdminDashboard() {
     },
   });
 
+  // Like mutation for admin
+  const likeMutation = useMutation<{ count: number; liked: boolean }, Error, string>({
+    mutationFn: async (feedbackId: string) => {
+      const result = await apiRequest(`/api/feedback/${feedbackId}/like`, 'POST');
+      return result as unknown as { count: number; liked: boolean };
+    },
+    onSuccess: (data: { count: number; liked: boolean }, feedbackId: string) => {
+      queryClient.setQueryData(['/api/feedback', categoryFilter], (old: Feedback[] | undefined) => 
+        old?.map((item: Feedback) => 
+          item.id === feedbackId 
+            ? { ...item, likesCount: data.count }
+            : item
+        ) || []
+      );
+    },
+  });
+
+  // Comment mutation for admin
+  const commentMutation = useMutation({
+    mutationFn: async ({ feedbackId, comment, commenterName }: { feedbackId: string; comment: string; commenterName?: string }) => 
+      await apiRequest(`/api/feedback/${feedbackId}/comments`, 'POST', { comment, commenterName }),
+    onSuccess: (data, { feedbackId }) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/feedback', feedbackId, 'comments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/feedback'] });
+      setNewComments(prev => ({ ...prev, [feedbackId]: '' }));
+      setCommenterNames(prev => ({ ...prev, [feedbackId]: '' }));
+    },
+  });
+
   const getBadgeVariant = (category: string) => {
     switch (category) {
       case "ideas": return "default";
@@ -211,6 +294,34 @@ export default function AdminDashboard() {
         ? prev.filter(item => item !== id)
         : [...prev, id]
     );
+  };
+
+  // Community feature helpers
+  const handleLike = (feedbackId: string) => {
+    likeMutation.mutate(feedbackId);
+  };
+
+  const handleAddComment = (feedbackId: string) => {
+    const comment = newComments[feedbackId]?.trim();
+    if (!comment) return;
+    
+    commentMutation.mutate({
+      feedbackId,
+      comment,
+      commenterName: commenterNames[feedbackId]?.trim() || undefined,
+    });
+  };
+
+  const toggleComments = (feedbackId: string) => {
+    setExpandedComments(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(feedbackId)) {
+        newSet.delete(feedbackId);
+      } else {
+        newSet.add(feedbackId);
+      }
+      return newSet;
+    });
   };
 
   const handleMerge = () => {
@@ -599,6 +710,92 @@ export default function AdminDashboard() {
                             </div>
                           </div>
                         )}
+
+                        {/* Community Features - Likes and Comments */}
+                        <div className="border-t pt-3 mt-3 space-y-3">
+                          {/* Submitter and Community Stats */}
+                          <div className="flex items-center justify-between text-sm text-gray-600">
+                            <div className="flex items-center space-x-4">
+                              {item.submitterName && (
+                                <span className="font-medium">By: {item.submitterName}</span>
+                              )}
+                              <span className="flex items-center space-x-1">
+                                <Heart className="w-4 h-4" />
+                                <span>{item.likesCount || 0} likes</span>
+                              </span>
+                              <span className="flex items-center space-x-1">
+                                <MessageSquare className="w-4 h-4" />
+                                <span>{item.commentsCount || 0} comments</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Like and Comment Actions */}
+                          <div className="flex items-center space-x-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleLike(item.id)}
+                              disabled={likeMutation.isPending}
+                            >
+                              <Heart className="w-4 h-4 mr-1" />
+                              Like
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => toggleComments(item.id)}
+                            >
+                              {expandedComments.has(item.id) ? (
+                                <ChevronUp className="w-4 h-4 mr-1" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 mr-1" />
+                              )}
+                              {expandedComments.has(item.id) ? 'Hide' : 'Show'} Comments
+                            </Button>
+                          </div>
+
+                          {/* Comments Section */}
+                          {expandedComments.has(item.id) && <CommentsSection feedbackId={item.id} />}
+
+                          {/* Add Comment Form */}
+                          {expandedComments.has(item.id) && (
+                            <div className="bg-gray-50 p-3 rounded-lg space-y-2">
+                              <Input
+                                placeholder="Your name (optional)"
+                                value={commenterNames[item.id] || ''}
+                                onChange={(e) => setCommenterNames(prev => ({ 
+                                  ...prev, 
+                                  [item.id]: e.target.value 
+                                }))}
+                                className="text-sm"
+                              />
+                              <div className="flex space-x-2">
+                                <Input
+                                  placeholder="Add a comment..."
+                                  value={newComments[item.id] || ''}
+                                  onChange={(e) => setNewComments(prev => ({ 
+                                    ...prev, 
+                                    [item.id]: e.target.value 
+                                  }))}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleAddComment(item.id);
+                                    }
+                                  }}
+                                  className="flex-1"
+                                />
+                                <Button 
+                                  size="sm"
+                                  onClick={() => handleAddComment(item.id)}
+                                  disabled={commentMutation.isPending || !newComments[item.id]?.trim()}
+                                >
+                                  <Send className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

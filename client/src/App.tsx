@@ -8,7 +8,6 @@ import {
   LazyWrapper,
   LazyFeedbackForm,
   LazyAdminDashboard,
-  LazyCommunity,
   LazyTrainingDashboard
 } from "@/components/LazyComponents";
 
@@ -25,11 +24,7 @@ function Router() {
           <LazyAdminDashboard />
         </LazyWrapper>
       )} />
-      <Route path="/community" component={() => (
-        <LazyWrapper>
-          <LazyCommunity />
-        </LazyWrapper>
-      )} />
+
       <Route path="/training" component={() => (
         <LazyWrapper>
           <LazyTrainingDashboard />

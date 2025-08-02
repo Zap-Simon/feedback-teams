@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw, RotateCcw } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw, RotateCcw, EyeOff, Eye } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -109,6 +109,48 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       setShowToolsDelayed(true);
     }
   }, [isOpen, isDrawing]);
+
+  // Mobile URL hiding functionality
+  React.useEffect(() => {
+    const requestFullscreen = async () => {
+      if (isOpen && isMobile()) {
+        try {
+          // Request fullscreen to hide URL bar on mobile
+          if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (error) {
+          // Fallback: try to trigger viewport resize to hide URL bar
+          window.scrollTo(0, 1);
+          setTimeout(() => window.scrollTo(0, 0), 100);
+        }
+      }
+    };
+
+    const exitFullscreen = async () => {
+      if (!isOpen && isMobile()) {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (error) {
+          // Silent fail
+        }
+      }
+    };
+
+    if (isOpen) {
+      requestFullscreen();
+    } else {
+      exitFullscreen();
+    }
+  }, [isOpen]);
+
+  // Helper function to detect mobile devices
+  const isMobile = () => {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+           (window.innerWidth <= 768 && window.innerHeight <= 1024);
+  };
   
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -163,30 +205,33 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       minSize: { rectangle: 40, circle: 25 }
     };
 
-    if (!learnedThresholds || !learnedThresholds.aspectRatioRanges) return defaultThresholds;
+    if (!learnedThresholds || typeof learnedThresholds !== 'object') return defaultThresholds;
 
     // Use learned data to adjust thresholds
+    const aspectRatioRanges = (learnedThresholds as any)?.aspectRatioRanges || {};
+    const rotationPatterns = (learnedThresholds as any)?.rotationPatterns || {};
+
     const learned = {
       straightness: {
-        line: learnedThresholds.aspectRatioRanges.line?.avg ? Math.max(0.85, Math.min(0.95, learnedThresholds.aspectRatioRanges.line.avg / 10)) : defaultThresholds.straightness.line,
-        arrow: learnedThresholds.aspectRatioRanges.arrow?.avg ? Math.max(0.85, Math.min(0.95, learnedThresholds.aspectRatioRanges.arrow.avg / 10)) : defaultThresholds.straightness.arrow
+        line: aspectRatioRanges.line?.avg ? Math.max(0.85, Math.min(0.95, aspectRatioRanges.line.avg / 10)) : defaultThresholds.straightness.line,
+        arrow: aspectRatioRanges.arrow?.avg ? Math.max(0.85, Math.min(0.95, aspectRatioRanges.arrow.avg / 10)) : defaultThresholds.straightness.arrow
       },
       angleDiff: {
         arrow: {
-          min: learnedThresholds.rotationPatterns?.arrow?.length > 5 ? 0.8 : defaultThresholds.angleDiff.arrow.min,
-          max: learnedThresholds.rotationPatterns?.arrow?.length > 5 ? Math.PI - 0.8 : defaultThresholds.angleDiff.arrow.max
+          min: rotationPatterns?.arrow?.length > 5 ? 0.8 : defaultThresholds.angleDiff.arrow.min,
+          max: rotationPatterns?.arrow?.length > 5 ? Math.PI - 0.8 : defaultThresholds.angleDiff.arrow.max
         },
         curvedArrow: defaultThresholds.angleDiff.curvedArrow
       },
       aspectRatio: {
-        circle: learnedThresholds.aspectRatioRanges.circle?.max || defaultThresholds.aspectRatio.circle,
+        circle: aspectRatioRanges.circle?.max || defaultThresholds.aspectRatio.circle,
         rectangle: {
-          min: learnedThresholds.aspectRatioRanges.rectangle?.min || defaultThresholds.aspectRatio.rectangle.min,
-          max: learnedThresholds.aspectRatioRanges.rectangle?.max || defaultThresholds.aspectRatio.rectangle.max
+          min: aspectRatioRanges.rectangle?.min || defaultThresholds.aspectRatio.rectangle.min,
+          max: aspectRatioRanges.rectangle?.max || defaultThresholds.aspectRatio.rectangle.max
         }
       },
       thickness: {
-        thickArrow: learnedThresholds.aspectRatioRanges['thick-arrow']?.avg ? learnedThresholds.aspectRatioRanges['thick-arrow'].avg * 2 : defaultThresholds.thickness.thickArrow
+        thickArrow: aspectRatioRanges['thick-arrow']?.avg ? aspectRatioRanges['thick-arrow'].avg * 2 : defaultThresholds.thickness.thickArrow
       },
       closureTolerance: defaultThresholds.closureTolerance,
       minSize: defaultThresholds.minSize
@@ -797,8 +842,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    // Account for zoom scaling and panning
+    const canvasX = (clientX - rect.left - rect.width / 2) / scale + rect.width / 2 - panX;
+    const canvasY = (clientY - rect.top - rect.height / 2) / scale + rect.height / 2 - panY;
+    
+    const x = canvasX;
+    const y = canvasY;
     
 
 
@@ -922,8 +971,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    // Account for zoom scaling and panning
+    const canvasX = (clientX - rect.left - rect.width / 2) / scale + rect.width / 2 - panX;
+    const canvasY = (clientY - rect.top - rect.height / 2) / scale + rect.height / 2 - panY;
+    
+    const x = canvasX;
+    const y = canvasY;
     
     // Handle shape dragging in move mode
     if (moveMode && isDragging && selectedShapeIndex !== null) {
@@ -1514,7 +1567,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           }
           
           // Mark arrow types as grouped items that move together as one unit
-          if (recognizedShape.includes('arrow')) {
+          if (recognizedShape && recognizedShape.includes('arrow')) {
             lastDrawing.grouped = true;
             // Set arrow type for enhanced grouping behavior
             if (recognizedShape === 'double-arrow') lastDrawing.arrowType = 'double';
@@ -1992,22 +2045,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               if (isPanning) {
                 setIsPanning(false);
               } else {
-                stopDrawing(e);
+                stopDrawing();
               }
             }}
             onMouseLeave={(e) => {
               setIsPanning(false);
-              stopDrawing(e);
+              stopDrawing();
             }}
             onWheel={(e) => {
               e.preventDefault();
-              const delta = e.deltaY > 0 ? 0.9 : 1.1;
-              setScale(prev => Math.min(Math.max(prev * delta, 0.5), 3));
+              if (!toolsHidden) {
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                setScale(prev => Math.min(Math.max(prev * delta, 0.5), 3));
+              }
             }}
             onTouchStart={(e) => {
               setShowColorPicker(false);
-              if (e.touches.length === 2) {
-                // Two finger pinch for zoom
+              if (e.touches.length === 2 && !toolsHidden) {
+                // Two finger pinch for zoom (disabled when tools hidden)
                 e.preventDefault();
                 const touch1 = e.touches[0];
                 const touch2 = e.touches[1];
@@ -2021,8 +2076,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               }
             }}
             onTouchMove={(e) => {
-              if (e.touches.length === 2) {
-                // Pinch zoom
+              if (e.touches.length === 2 && !toolsHidden) {
+                // Pinch zoom (disabled when tools hidden)
                 e.preventDefault();
                 const touch1 = e.touches[0];
                 const touch2 = e.touches[1];
@@ -2039,7 +2094,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
             onTouchEnd={(e) => {
               if (e.touches.length === 0) {
-                stopDrawing(e);
+                stopDrawing();
               }
             }}
             className="cursor-crosshair touch-none max-w-full max-h-full"
@@ -2152,7 +2207,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
+                {toolsHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
               </button>
               <span className="text-white text-xs mt-1 font-medium">
                 {toolsHidden ? 'Show' : 'Hide'}

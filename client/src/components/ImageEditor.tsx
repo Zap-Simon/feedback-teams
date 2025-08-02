@@ -2039,9 +2039,17 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           }`}>
             {/* Drawing Mode Toggle - Same size as other tools */}
             <div className="flex flex-col items-center relative">
-              {/* Flashing indicator when smart mode is active */}
-              {smartMode && (
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 bg-purple-400 rounded-full animate-pulse shadow-lg shadow-purple-400/50"></div>
+              {/* Universal status indicator above Smart button */}
+              {(smartMode || moveMode || isDrawing) && (
+                <div className={`absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full animate-pulse shadow-lg ${
+                  moveMode 
+                    ? 'bg-green-400 shadow-green-400/50' 
+                    : smartMode 
+                    ? 'bg-purple-400 shadow-purple-400/50'
+                    : isDrawing
+                    ? 'bg-orange-400 shadow-orange-400/50'
+                    : 'bg-purple-400 shadow-purple-400/50'
+                }`}></div>
               )}
               <button
                 onClick={(e) => {

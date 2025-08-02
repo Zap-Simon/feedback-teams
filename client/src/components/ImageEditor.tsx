@@ -13,13 +13,15 @@ interface DrawingPath {
   points: number[];
   color: string;
   strokeWidth: number;
-  shape?: 'line' | 'arrow' | 'rectangle' | 'circle' | 'triangle' | 'diamond' | 'star' | 'heart' | 'pentagon' | 'hexagon' | 'freehand';
+  shape?: 'line' | 'arrow' | 'double-arrow' | 'curved-arrow' | 'thick-arrow' | 'rectangle' | 'circle' | 'triangle' | 'diamond' | 'star' | 'heart' | 'pentagon' | 'hexagon' | 'freehand';
   startPoint?: { x: number; y: number };
   endPoint?: { x: number; y: number };
   bounds?: { x: number; y: number; width: number; height: number };
   originalFreehand?: DrawingPath; // Track original before smart conversion
   isSmartConverted?: boolean; // Flag for smart conversions
   rotation?: number; // Rotation angle in degrees
+  arrowType?: 'single' | 'double' | 'curved' | 'thick'; // Different arrow styles
+  grouped?: boolean; // Flag for shapes that should move as a group
 }
 
 interface ImageEditorProps {
@@ -65,12 +67,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [trainingMode, showTrainingBanner]);
   
-  // Redraw canvas when preview rotation changes for live preview
-  React.useEffect(() => {
-    if (pendingTraining && previewRotation !== 0) {
-      setupCanvasWithDrawings();
-    }
-  }, [previewRotation, pendingTraining, setupCanvasWithDrawings]);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -125,22 +122,50 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // If it's mostly straight (> 0.90), check for arrow or line - higher threshold to reduce false arrows
     if (straightness > 0.90 && straightDistance > 40) {
-      // Only detect arrow if there's a very clear hook pattern at the end
+      // Enhanced arrow detection for different arrow types
       if (points.length > 12) {
-        const lastSegments = points.slice(-16); // More points for better detection
+        const lastSegments = points.slice(-16);
+        const firstSegments = points.slice(0, 16);
+        
         if (lastSegments.length >= 12) {
-          // Check for sharp direction change at the very end (arrow hook)
+          // Check for sharp direction change at the very end (single arrow)
           const midAngle = Math.atan2(lastSegments[7] - lastSegments[1], lastSegments[6] - lastSegments[0]);
           const endAngle = Math.atan2(lastSegments[lastSegments.length-1] - lastSegments[lastSegments.length-5], lastSegments[lastSegments.length-2] - lastSegments[lastSegments.length-6]);
           const angleDiff = Math.abs(midAngle - endAngle);
           
-          // Much stricter criteria for arrow detection
+          // Check for double arrow (hooks at both ends)
+          if (firstSegments.length >= 12) {
+            const startMidAngle = Math.atan2(firstSegments[7] - firstSegments[1], firstSegments[6] - firstSegments[0]);
+            const startEndAngle = Math.atan2(firstSegments[firstSegments.length-1] - firstSegments[firstSegments.length-5], firstSegments[firstSegments.length-2] - firstSegments[firstSegments.length-6]);
+            const startAngleDiff = Math.abs(startMidAngle - startEndAngle);
+            
+            if (angleDiff > 1.0 && angleDiff < Math.PI - 1.0 && startAngleDiff > 1.0 && startAngleDiff < Math.PI - 1.0) {
+              return 'double-arrow';
+            }
+          }
+          
+          // Check for thick arrow (wider pattern)
+          const thickness = calculatePathThickness(points);
           if (angleDiff > 1.0 && angleDiff < Math.PI - 1.0) {
-            return 'arrow';
+            return thickness > 15 ? 'thick-arrow' : 'arrow';
           }
         }
       }
       return 'line';
+    }
+    
+    // Check for curved arrow (curved line with hook at end)
+    if (straightness < 0.80 && straightness > 0.60 && points.length > 16) {
+      const lastSegments = points.slice(-12);
+      if (lastSegments.length >= 8) {
+        const midAngle = Math.atan2(lastSegments[5] - lastSegments[1], lastSegments[4] - lastSegments[0]);
+        const endAngle = Math.atan2(lastSegments[lastSegments.length-1] - lastSegments[lastSegments.length-5], lastSegments[lastSegments.length-2] - lastSegments[lastSegments.length-6]);
+        const angleDiff = Math.abs(midAngle - endAngle);
+        
+        if (angleDiff > 0.8 && angleDiff < Math.PI - 0.8) {
+          return 'curved-arrow';
+        }
+      }
     }
     
     // Check for circle first if it's clearly circular
@@ -161,6 +186,29 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     if (isRoughlyHeart(points)) return 'heart';
     
     return 'freehand';
+  }, []);
+
+  // Helper function to calculate path thickness for thick arrow detection
+  const calculatePathThickness = useCallback((points: number[]): number => {
+    if (points.length < 8) return 0;
+    
+    let maxDistance = 0;
+    const segments = Math.min(10, Math.floor(points.length / 4)); // Sample segments
+    
+    for (let i = 0; i < segments - 1; i++) {
+      const idx1 = Math.floor((i / segments) * (points.length / 2)) * 2;
+      const idx2 = Math.floor(((i + 1) / segments) * (points.length / 2)) * 2;
+      
+      if (idx2 < points.length - 1) {
+        const dist = Math.sqrt(
+          Math.pow(points[idx2] - points[idx1], 2) + 
+          Math.pow(points[idx2 + 1] - points[idx1 + 1], 2)
+        );
+        maxDistance = Math.max(maxDistance, dist);
+      }
+    }
+    
+    return maxDistance;
   }, []);
 
   // Advanced line connection system
@@ -932,6 +980,122 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         ctx.stroke();
         break;
 
+      case 'double-arrow':
+        // Draw main line
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        
+        const doubleAngle = Math.atan2(endY - startY, endX - startX);
+        const doubleArrowLength = 20;
+        const doubleArrowAngle = Math.PI / 6;
+        
+        // Draw end arrowhead
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(
+          endX - doubleArrowLength * Math.cos(doubleAngle - doubleArrowAngle),
+          endY - doubleArrowLength * Math.sin(doubleAngle - doubleArrowAngle)
+        );
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(
+          endX - doubleArrowLength * Math.cos(doubleAngle + doubleArrowAngle),
+          endY - doubleArrowLength * Math.sin(doubleAngle + doubleArrowAngle)
+        );
+        
+        // Draw start arrowhead (reversed direction)
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(
+          startX + doubleArrowLength * Math.cos(doubleAngle - doubleArrowAngle),
+          startY + doubleArrowLength * Math.sin(doubleAngle - doubleArrowAngle)
+        );
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(
+          startX + doubleArrowLength * Math.cos(doubleAngle + doubleArrowAngle),
+          startY + doubleArrowLength * Math.sin(doubleAngle + doubleArrowAngle)
+        );
+        ctx.stroke();
+        break;
+
+      case 'thick-arrow':
+        const thickAngle = Math.atan2(endY - startY, endX - startX);
+        const thickArrowLength = 25;
+        const thickArrowWidth = 15;
+        const shaftWidth = 8;
+        
+        // Calculate arrow points for thick arrow
+        const shaftEndX = endX - thickArrowLength * 0.6 * Math.cos(thickAngle);
+        const shaftEndY = endY - thickArrowLength * 0.6 * Math.sin(thickAngle);
+        
+        // Draw thick shaft
+        const originalLineWidth = ctx.lineWidth;
+        ctx.lineWidth = shaftWidth;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+        ctx.lineWidth = originalLineWidth;
+        
+        // Draw thick arrowhead as filled triangle
+        const originalFillStyle = ctx.fillStyle;
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(
+          shaftEndX - thickArrowWidth * Math.sin(thickAngle),
+          shaftEndY + thickArrowWidth * Math.cos(thickAngle)
+        );
+        ctx.lineTo(
+          shaftEndX + thickArrowWidth * Math.sin(thickAngle),
+          shaftEndY - thickArrowWidth * Math.cos(thickAngle)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = originalFillStyle;
+        break;
+
+      case 'curved-arrow':
+        if (path.points.length >= 4) {
+          // Draw curved path using original points
+          ctx.beginPath();
+          ctx.moveTo(path.points[0], path.points[1]);
+          
+          // Use quadratic curves for smooth path
+          for (let i = 2; i < path.points.length - 2; i += 2) {
+            const xc = (path.points[i] + path.points[i + 2]) / 2;
+            const yc = (path.points[i + 1] + path.points[i + 3]) / 2;
+            ctx.quadraticCurveTo(path.points[i], path.points[i + 1], xc, yc);
+          }
+          ctx.stroke();
+          
+          // Add arrowhead at the end
+          if (path.points.length >= 8) {
+            const curvedEndX = path.points[path.points.length - 2];
+            const curvedEndY = path.points[path.points.length - 1];
+            const curvedPrevX = path.points[path.points.length - 4];
+            const curvedPrevY = path.points[path.points.length - 3];
+            
+            const curvedAngle = Math.atan2(curvedEndY - curvedPrevY, curvedEndX - curvedPrevX);
+            const curvedArrowLength = 15;
+            const curvedArrowAngle = Math.PI / 6;
+            
+            ctx.beginPath();
+            ctx.moveTo(curvedEndX, curvedEndY);
+            ctx.lineTo(
+              curvedEndX - curvedArrowLength * Math.cos(curvedAngle - curvedArrowAngle),
+              curvedEndY - curvedArrowLength * Math.sin(curvedAngle - curvedArrowAngle)
+            );
+            ctx.moveTo(curvedEndX, curvedEndY);
+            ctx.lineTo(
+              curvedEndX - curvedArrowLength * Math.cos(curvedAngle + curvedArrowAngle),
+              curvedEndY - curvedArrowLength * Math.sin(curvedAngle + curvedArrowAngle)
+            );
+            ctx.stroke();
+          }
+        }
+        break;
+
       case 'rectangle':
         const minX = Math.min(...path.points.filter((_, i) => i % 2 === 0));
         const maxX = Math.max(...path.points.filter((_, i) => i % 2 === 0));
@@ -1119,10 +1283,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       switch (shape.shape) {
         case 'line':
         case 'arrow':
+        case 'double-arrow':
+        case 'thick-arrow':
+        case 'curved-arrow':
           if (shape.startPoint && shape.endPoint) {
-            // Distance from point to line segment
+            // Distance from point to line segment for all arrow types
             const dist = distanceToLineSegment(x, y, shape.startPoint.x, shape.startPoint.y, shape.endPoint.x, shape.endPoint.y);
             if (dist <= hitTolerance) return i;
+          } else if (shape.points.length >= 4) {
+            // For curved arrows, check proximity to the curved path
+            for (let j = 0; j < shape.points.length - 2; j += 2) {
+              const dist = Math.sqrt(Math.pow(x - shape.points[j], 2) + Math.pow(y - shape.points[j + 1], 2));
+              if (dist <= hitTolerance) return i;
+            }
           }
           break;
           
@@ -1185,6 +1358,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }, 10); // Much shorter delay
   }, [setupCanvas, drawings, drawSmartShape, selectedShapeIndex, moveMode, pendingTraining, previewRotation]);
 
+  // Redraw canvas when preview rotation changes for live preview
+  React.useEffect(() => {
+    if (pendingTraining && previewRotation !== 0) {
+      setupCanvasWithDrawings();
+    }
+  }, [previewRotation, pendingTraining, setupCanvasWithDrawings]);
+
   const stopDrawing = useCallback(() => {
     // Handle stopping move/drag mode
     if (moveMode && isDragging) {
@@ -1241,76 +1421,86 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             lastDrawing.bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
           }
           
-          // Check for line connections if Smart mode is enabled
-          if (smartMode && recognizedShape === 'line') {
-            // Find existing line endpoints to potentially connect to
-            const snapThreshold = 25;
-            const startX = lastDrawing.points[0];
-            const startY = lastDrawing.points[1];
-            const endX = lastDrawing.points[lastDrawing.points.length - 2];
-            const endY = lastDrawing.points[lastDrawing.points.length - 1];
-            
-            // Check against all other drawings
-            newDrawings.forEach((existingDrawing, index) => {
-              if (index === newDrawings.length - 1) return; // Skip self
-              if (existingDrawing.shape === 'line' || existingDrawing.shape === 'arrow') {
-                const existingStartX = existingDrawing.points[0];
-                const existingStartY = existingDrawing.points[1];
-                const existingEndX = existingDrawing.points[existingDrawing.points.length - 2];
-                const existingEndY = existingDrawing.points[existingDrawing.points.length - 1];
-                
-                // Check if current line's start is near existing line's endpoints
-                const distToExistingStart = Math.sqrt(Math.pow(startX - existingStartX, 2) + Math.pow(startY - existingStartY, 2));
-                const distToExistingEnd = Math.sqrt(Math.pow(startX - existingEndX, 2) + Math.pow(startY - existingEndY, 2));
-                
-                if (distToExistingStart < snapThreshold) {
-                  lastDrawing.points[0] = existingStartX;
-                  lastDrawing.points[1] = existingStartY;
-                } else if (distToExistingEnd < snapThreshold) {
-                  lastDrawing.points[0] = existingEndX;
-                  lastDrawing.points[1] = existingEndY;
-                }
-                
-                // Check if current line's end is near existing line's endpoints
-                const endDistToExistingStart = Math.sqrt(Math.pow(endX - existingStartX, 2) + Math.pow(endY - existingStartY, 2));
-                const endDistToExistingEnd = Math.sqrt(Math.pow(endX - existingEndX, 2) + Math.pow(endY - existingEndY, 2));
-                
-                if (endDistToExistingStart < snapThreshold) {
-                  lastDrawing.points[lastDrawing.points.length - 2] = existingStartX;
-                  lastDrawing.points[lastDrawing.points.length - 1] = existingStartY;
-                } else if (endDistToExistingEnd < snapThreshold) {
-                  lastDrawing.points[lastDrawing.points.length - 2] = existingEndX;
-                  lastDrawing.points[lastDrawing.points.length - 1] = existingEndY;
-                }
-              }
-            });
+          // Mark arrow types as grouped items that move together as one unit
+          if (recognizedShape.includes('arrow')) {
+            lastDrawing.grouped = true;
+            // Set arrow type for enhanced grouping behavior
+            if (recognizedShape === 'double-arrow') lastDrawing.arrowType = 'double';
+            else if (recognizedShape === 'thick-arrow') lastDrawing.arrowType = 'thick';
+            else if (recognizedShape === 'curved-arrow') lastDrawing.arrowType = 'curved';
+            else lastDrawing.arrowType = 'single';
           }
-          
-          // Show shape recognition feedback
-          setLastRecognizedShape(recognizedShape || null);
-          
-          // In training mode, don't auto-hide the popup so user can use correction buttons
-          if (!trainingMode) {
-            setTimeout(() => setLastRecognizedShape(null), 2000);
-          }
-          
-          // Training mode - ask user to correct shape if in training mode
-          if (trainingMode) {
-            setPendingTraining(lastDrawing);
-            setShowTrainingDialog(true);
-          }
-          
-          // Redraw the canvas with the smart shape
-          setTimeout(() => {
-            const canvas = canvasRef.current;
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            
-            // Clear and redraw everything
-            setupCanvasWithDrawings();
-          }, 10);
         }
+        
+        // Check for line connections if Smart mode is enabled
+        if (smartMode && recognizedShape === 'line') {
+          // Find existing line endpoints to potentially connect to
+          const snapThreshold = 25;
+          const startX = lastDrawing.points[0];
+          const startY = lastDrawing.points[1];
+          const endX = lastDrawing.points[lastDrawing.points.length - 2];
+          const endY = lastDrawing.points[lastDrawing.points.length - 1];
+          
+          // Check against all other drawings
+          newDrawings.forEach((existingDrawing, index) => {
+            if (index === newDrawings.length - 1) return; // Skip self
+            if (existingDrawing.shape === 'line' || existingDrawing.shape === 'arrow') {
+              const existingStartX = existingDrawing.points[0];
+              const existingStartY = existingDrawing.points[1];
+              const existingEndX = existingDrawing.points[existingDrawing.points.length - 2];
+              const existingEndY = existingDrawing.points[existingDrawing.points.length - 1];
+              
+              // Check if current line's start is near existing line's endpoints
+              const distToExistingStart = Math.sqrt(Math.pow(startX - existingStartX, 2) + Math.pow(startY - existingStartY, 2));
+              const distToExistingEnd = Math.sqrt(Math.pow(startX - existingEndX, 2) + Math.pow(startY - existingEndY, 2));
+              
+              if (distToExistingStart < snapThreshold) {
+                lastDrawing.points[0] = existingStartX;
+                lastDrawing.points[1] = existingStartY;
+              } else if (distToExistingEnd < snapThreshold) {
+                lastDrawing.points[0] = existingEndX;
+                lastDrawing.points[1] = existingEndY;
+              }
+              
+              // Check if current line's end is near existing line's endpoints
+              const endDistToExistingStart = Math.sqrt(Math.pow(endX - existingStartX, 2) + Math.pow(endY - existingStartY, 2));
+              const endDistToExistingEnd = Math.sqrt(Math.pow(endX - existingEndX, 2) + Math.pow(endY - existingEndY, 2));
+              
+              if (endDistToExistingStart < snapThreshold) {
+                lastDrawing.points[lastDrawing.points.length - 2] = existingStartX;
+                lastDrawing.points[lastDrawing.points.length - 1] = existingStartY;
+              } else if (endDistToExistingEnd < snapThreshold) {
+                lastDrawing.points[lastDrawing.points.length - 2] = existingEndX;
+                lastDrawing.points[lastDrawing.points.length - 1] = existingEndY;
+              }
+            }
+          });
+        }
+        
+        // Show shape recognition feedback
+        setLastRecognizedShape(recognizedShape || null);
+        
+        // In training mode, don't auto-hide the popup so user can use correction buttons
+        if (!trainingMode) {
+          setTimeout(() => setLastRecognizedShape(null), 2000);
+        }
+        
+        // Training mode - ask user to correct shape if in training mode
+        if (trainingMode) {
+          setPendingTraining(lastDrawing);
+          setShowTrainingDialog(true);
+        }
+        
+        // Redraw the canvas with the smart shape
+        setTimeout(() => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          
+          // Clear and redraw everything
+          setupCanvasWithDrawings();
+        }, 10);
       }
       
       return newDrawings;
@@ -1875,6 +2065,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   <span className="text-xs font-medium">
                     {lastRecognizedShape === 'line' && '📏 Line!'}
                     {lastRecognizedShape === 'arrow' && '➡️ Arrow!'}
+                    {lastRecognizedShape === 'double-arrow' && '↔️ Double Arrow!'}
+                    {lastRecognizedShape === 'thick-arrow' && '🔸 Thick Arrow!'}
+                    {lastRecognizedShape === 'curved-arrow' && '↪️ Curved Arrow!'}
                     {lastRecognizedShape === 'rectangle' && '⬜ Rectangle!'}
                     {lastRecognizedShape === 'circle' && '⭕ Circle!'}
                     {lastRecognizedShape === 'triangle' && '🔺 Triangle!'}
@@ -2100,6 +2293,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     {[
                       { value: 'line', label: '📏 Line' },
                       { value: 'arrow', label: '➡️ Arrow' },
+                      { value: 'double-arrow', label: '↔️ Double Arrow' },
+                      { value: 'thick-arrow', label: '🔸 Thick Arrow' },
+                      { value: 'curved-arrow', label: '↪️ Curved Arrow' },
                       { value: 'rectangle', label: '⬜ Rectangle' },
                       { value: 'circle', label: '⭕ Circle' },
                       { value: 'triangle', label: '🔺 Triangle' },

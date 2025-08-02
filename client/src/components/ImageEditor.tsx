@@ -1827,7 +1827,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
           {/* Enhanced Shape Recognition Feedback with Correction Option */}
           {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
-            <div className="absolute top-20 right-4 z-30">
+            <div className="absolute top-20 right-4 z-50">
               <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-right duration-300">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium">
@@ -1847,13 +1847,35 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 {trainingMode && (
                   <div className="flex gap-2 mt-2">
                     <button
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         const lastDrawing = drawings[drawings.length - 1];
-                        setPendingTraining(lastDrawing);
-                        setTrainingShape('');
-                        setShowQuickCorrection(true);
+                        if (lastDrawing) {
+                          setPendingTraining(lastDrawing);
+                          setTrainingShape('');
+                          setShowQuickCorrection(true);
+                          console.log('Opening correction dialog for:', lastDrawing.shape);
+                        }
                       }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const lastDrawing = drawings[drawings.length - 1];
+                        if (lastDrawing) {
+                          setPendingTraining(lastDrawing);
+                          setTrainingShape('');
+                          setShowQuickCorrection(true);
+                        }
+                      }}
+                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors touch-manipulation"
+                      style={{ 
+                        touchAction: 'manipulation',
+                        userSelect: 'none',
+                        WebkitUserSelect: 'none',
+                        WebkitTouchCallout: 'none',
+                        WebkitTapHighlightColor: 'transparent'
+                      }}
                     >
                       Wrong? Fix it
                     </button>
@@ -1958,7 +1980,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         {/* Quick Correction Dialog - Simple and Direct */}
         <Dialog open={showQuickCorrection} onOpenChange={setShowQuickCorrection}>
-          <DialogContent className="sm:max-w-md" aria-describedby="correction-dialog-description">
+          <DialogContent className="sm:max-w-md z-[100]" aria-describedby="correction-dialog-description">
             <DialogHeader>
               <DialogTitle>What shape did you actually draw?</DialogTitle>
             </DialogHeader>

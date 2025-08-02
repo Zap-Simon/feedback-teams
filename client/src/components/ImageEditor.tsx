@@ -74,14 +74,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [trainingMode, showTrainingBanner]);
 
-  // Delayed tool appearance after drawing - only hide/show during active drawing
+  // Delayed tool appearance after drawing - longer delay for multi-part drawings
   React.useEffect(() => {
     if (isDrawing) {
       setShowToolsDelayed(false);
     } else {
       const timer = setTimeout(() => {
         setShowToolsDelayed(true);
-      }, 800); // 800ms delay only after drawing stops
+      }, 2000); // 2 second delay for multi-part drawings like arrows
       return () => clearTimeout(timer);
     }
   }, [isDrawing]);

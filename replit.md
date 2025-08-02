@@ -27,8 +27,9 @@ A mobile-first collaborative feedback collection platform with advanced intellig
   * Green: Move mode active (pan/zoom)  
   * Orange: Drawing in progress
 - Hide/show functionality with recovery button when tools are hidden
-- Proper spacing between status indicator and Smart button
+- Proper spacing between status indicator and Smart button  
 - Removed visual dividers for cleaner appearance
+- Extended tool reappearance delay to 2 seconds for multi-part drawings (arrows, complex shapes)
 
 ✅ **Community Forum Integration Complete**
 - Integrated forum features (comments and likes) directly into admin system

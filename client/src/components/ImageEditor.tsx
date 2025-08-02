@@ -73,14 +73,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       return 'line';
     }
     
-    // Check for rectangle first (more common and easier to detect reliably)
-    if (isClosedShape(points) && hasRoughly4Corners(points)) {
-      return 'rectangle';
-    }
-    
-    // Check for circle last and with very strict criteria (only very round shapes)
+    // Check for circle first if it's clearly circular
     if (isRoughlyCircular(points)) {
       return 'circle';
+    }
+    
+    // Check for rectangle after circle (to prevent circles becoming rectangles)
+    if (isClosedShape(points) && hasRoughly4Corners(points)) {
+      return 'rectangle';
     }
     
     return 'freehand';
@@ -175,9 +175,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 16) return false; // Need more points for reliable circle detection
+    if (points.length < 12) return false;
     
-    // Calculate bounding box to check if shape is roughly square (circles should be)
+    // Calculate bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
     const minX = Math.min(...xCoords);
@@ -189,8 +189,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const height = maxY - minY;
     const aspectRatio = Math.min(width, height) / Math.max(width, height);
     
-    // Circle should have roughly square bounding box
-    if (aspectRatio < 0.75) return false; // Much stricter aspect ratio
+    // Circle should have reasonably square bounding box but not too strict
+    if (aspectRatio < 0.65) return false;
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -204,7 +204,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
     const avgRadius = totalRadius / pointCount;
     
-    // Check how consistent the radius is - much stricter
+    // Check radius consistency
     let variance = 0;
     for (let i = 0; i < points.length; i += 2) {
       const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
@@ -214,8 +214,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     const consistency = 1 - (Math.sqrt(variance) / avgRadius);
     
-    // Much stricter criteria - only very consistent circular shapes
-    return consistency > 0.8 && avgRadius > 25 && avgRadius < 150;
+    // Balanced criteria - detects circles without being too strict
+    return consistency > 0.7 && avgRadius > 20 && avgRadius < 200;
   };
 
   const colors = [
@@ -688,16 +688,22 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             {/* Smart/Freeform Toggle */}
             <div className="flex flex-col items-center">
               <button
-                onClick={() => setSmartMode(!smartMode)}
-                onTouchStart={(e) => {
+                onClick={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
                   setSmartMode(!smartMode);
                 }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 ${
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSmartMode(!smartMode);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
                   smartMode 
                     ? 'bg-blue-500/60 border-blue-400/60 hover:bg-blue-500/80 active:bg-blue-600/80' 
                     : 'bg-orange-500/60 border-orange-400/60 hover:bg-orange-500/80 active:bg-orange-600/80'
                 }`}
+                style={{ touchAction: 'manipulation' }}
               >
                 <Sparkles className="w-6 h-6 text-white" />
               </button>
@@ -709,13 +715,18 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             {/* Color Button */}
             <div className="flex flex-col items-center">
               <button
-                onClick={() => setShowColorPicker(!showColorPicker)}
-                onTouchStart={(e) => {
+                onClick={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
                   setShowColorPicker(!showColorPicker);
                 }}
-                className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95"
-                style={{ backgroundColor: currentColor }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowColorPicker(!showColorPicker);
+                }}
+                className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95 touch-manipulation"
+                style={{ backgroundColor: currentColor, touchAction: 'manipulation' }}
               />
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
@@ -725,12 +736,18 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
           <div className="absolute bottom-20 left-4 z-20">
             <div className="flex flex-col items-center">
               <button
-                onClick={clearDrawings}
-                onTouchStart={(e) => {
+                onClick={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
                   clearDrawings();
                 }}
-                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200"
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  clearDrawings();
+                }}
+                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <Undo className="w-6 h-6 text-white" />
               </button>

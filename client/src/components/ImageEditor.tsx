@@ -81,7 +81,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     } else {
       const timer = setTimeout(() => {
         setShowToolsDelayed(true);
-      }, 2000); // 2 second delay for multi-part drawings like arrows
+      }, 4000); // 4 second delay for multi-part drawings like arrows
       return () => clearTimeout(timer);
     }
   }, [isDrawing]);

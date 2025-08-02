@@ -29,7 +29,7 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - Hide/show functionality with recovery button when tools are hidden
 - Proper spacing between status indicator and Smart button  
 - Removed visual dividers for cleaner appearance
-- Extended tool reappearance delay to 2 seconds for multi-part drawings (arrows, complex shapes)
+- Extended tool reappearance delay to 4 seconds for multi-part drawings (arrows, complex shapes)
 - Status indicator positioned off-center following Smart button radius for better visual balance
 
 ✅ **Community Forum Integration Complete**

@@ -33,6 +33,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [selectedShapeIndex, setSelectedShapeIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [moveMode, setMoveMode] = useState(false);
+  const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -371,6 +372,105 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     
+    // If in move mode, try to select a shape instead of drawing
+    if (moveMode) {
+      // Inline shape finding logic to avoid circular dependency
+      let selectedIndex: number | null = null;
+      const hitTolerance = 15;
+      
+      // Check from last drawn shape to first (top to bottom)
+      for (let i = drawings.length - 1; i >= 0; i--) {
+        const shape = drawings[i];
+        
+        // Check different shape types
+        switch (shape.shape) {
+          case 'line':
+          case 'arrow':
+            if (shape.startPoint && shape.endPoint) {
+              // Distance from point to line segment using inline calculation
+              const A = x - shape.startPoint.x;
+              const B = y - shape.startPoint.y;
+              const C = shape.endPoint.x - shape.startPoint.x;
+              const D = shape.endPoint.y - shape.startPoint.y;
+              
+              const dot = A * C + B * D;
+              const lenSq = C * C + D * D;
+              let param = -1;
+              
+              if (lenSq !== 0) {
+                param = dot / lenSq;
+              }
+              
+              let xx, yy;
+              if (param < 0) {
+                xx = shape.startPoint.x;
+                yy = shape.startPoint.y;
+              } else if (param > 1) {
+                xx = shape.endPoint.x;
+                yy = shape.endPoint.y;
+              } else {
+                xx = shape.startPoint.x + param * C;
+                yy = shape.startPoint.y + param * D;
+              }
+              
+              const dx = x - xx;
+              const dy = y - yy;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              
+              if (dist <= hitTolerance) {
+                selectedIndex = i;
+                break;
+              }
+            }
+            break;
+            
+          case 'rectangle':
+            if (shape.bounds) {
+              const { x: rectX, y: rectY, width, height } = shape.bounds;
+              if (x >= rectX - hitTolerance && x <= rectX + width + hitTolerance &&
+                  y >= rectY - hitTolerance && y <= rectY + height + hitTolerance) {
+                selectedIndex = i;
+                break;
+              }
+            }
+            break;
+            
+          case 'circle':
+            if (shape.bounds) {
+              const centerX = shape.bounds.x + shape.bounds.width / 2;
+              const centerY = shape.bounds.y + shape.bounds.height / 2;
+              const radius = Math.max(shape.bounds.width, shape.bounds.height) / 2;
+              const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+              if (Math.abs(distance - radius) <= hitTolerance) {
+                selectedIndex = i;
+                break;
+              }
+            }
+            break;
+            
+          default: // freehand
+            // Check if point is near any part of the freehand path
+            for (let j = 0; j < shape.points.length - 2; j += 2) {
+              const dist = Math.sqrt(Math.pow(x - shape.points[j], 2) + Math.pow(y - shape.points[j + 1], 2));
+              if (dist <= hitTolerance) {
+                selectedIndex = i;
+                break;
+              }
+            }
+            break;
+        }
+        
+        if (selectedIndex !== null) break;
+      }
+      
+      setSelectedShapeIndex(selectedIndex);
+      if (selectedIndex !== null) {
+        setIsDragging(true);
+        setDragStartPos({ x, y });
+      }
+      return;
+    }
+    
     setIsDrawing(true);
     
     const newPath: DrawingPath = {
@@ -380,17 +480,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     };
     
     setDrawings(prev => [...prev, newPath]);
-  }, [currentColor]);
+  }, [currentColor, moveMode, drawings]);
 
   const draw = useCallback((e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     e.preventDefault();
-    if (!isDrawing) return;
     
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
     
     const rect = canvas.getBoundingClientRect();
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
@@ -398,6 +494,63 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     const x = clientX - rect.left;
     const y = clientY - rect.top;
+    
+    // Handle shape dragging in move mode
+    if (moveMode && isDragging && selectedShapeIndex !== null) {
+      const dx = x - (dragStartPos?.x || 0);
+      const dy = y - (dragStartPos?.y || 0);
+      
+      setDrawings(prev => {
+        const newDrawings = [...prev];
+        const shape = newDrawings[selectedShapeIndex];
+        if (shape) {
+          // Update all points by the drag offset
+          for (let i = 0; i < shape.points.length; i += 2) {
+            shape.points[i] += dx;
+            shape.points[i + 1] += dy;
+          }
+          
+          // Update metadata if present
+          if (shape.startPoint) {
+            shape.startPoint.x += dx;
+            shape.startPoint.y += dy;
+          }
+          if (shape.endPoint) {
+            shape.endPoint.x += dx;
+            shape.endPoint.y += dy;
+          }
+          if (shape.bounds) {
+            shape.bounds.x += dx;
+            shape.bounds.y += dy;
+          }
+        }
+        return newDrawings;
+      });
+      
+      setDragStartPos({ x, y });
+      // Redraw canvas immediately to show movement
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          // Clear and redraw everything
+          setupCanvas();
+          setTimeout(() => {
+            drawings.forEach((path) => {
+              if (path.points.length < 2) return;
+              drawSmartShape(ctx, path);
+            });
+          }, 10);
+        }
+      }
+      return;
+    }
+    
+    // Regular drawing mode
+    if (!isDrawing) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     
     setDrawings(prev => {
       const newDrawings = [...prev];
@@ -422,7 +575,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       }
       return newDrawings;
     });
-  }, [isDrawing]);
+  }, [isDrawing, moveMode, isDragging, selectedShapeIndex, dragStartPos]);
 
   const drawSmartShape = useCallback((ctx: CanvasRenderingContext2D, path: DrawingPath) => {
     ctx.strokeStyle = path.color;
@@ -520,6 +673,89 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
   }, []);
 
+  // Helper function to calculate distance from point to line segment
+  const distanceToLineSegment = useCallback((px: number, py: number, x1: number, y1: number, x2: number, y2: number): number => {
+    const A = px - x1;
+    const B = py - y1;
+    const C = x2 - x1;
+    const D = y2 - y1;
+    
+    const dot = A * C + B * D;
+    const lenSq = C * C + D * D;
+    let param = -1;
+    
+    if (lenSq !== 0) {
+      param = dot / lenSq;
+    }
+    
+    let xx, yy;
+    if (param < 0) {
+      xx = x1;
+      yy = y1;
+    } else if (param > 1) {
+      xx = x2;
+      yy = y2;
+    } else {
+      xx = x1 + param * C;
+      yy = y1 + param * D;
+    }
+    
+    const dx = px - xx;
+    const dy = py - yy;
+    return Math.sqrt(dx * dx + dy * dy);
+  }, []);
+
+  // Function to find if a point hits any drawn shape
+  const findShapeAtPoint = useCallback((x: number, y: number): number | null => {
+    // Check from last drawn shape to first (top to bottom)
+    for (let i = drawings.length - 1; i >= 0; i--) {
+      const shape = drawings[i];
+      const hitTolerance = 15; // Tolerance for touch interaction
+      
+      // Check different shape types
+      switch (shape.shape) {
+        case 'line':
+        case 'arrow':
+          if (shape.startPoint && shape.endPoint) {
+            // Distance from point to line segment
+            const dist = distanceToLineSegment(x, y, shape.startPoint.x, shape.startPoint.y, shape.endPoint.x, shape.endPoint.y);
+            if (dist <= hitTolerance) return i;
+          }
+          break;
+          
+        case 'rectangle':
+          if (shape.bounds) {
+            // Check if point is inside rectangle or near its border
+            const { x: rectX, y: rectY, width, height } = shape.bounds;
+            if (x >= rectX - hitTolerance && x <= rectX + width + hitTolerance &&
+                y >= rectY - hitTolerance && y <= rectY + height + hitTolerance) {
+              return i;
+            }
+          }
+          break;
+          
+        case 'circle':
+          if (shape.bounds) {
+            const centerX = shape.bounds.x + shape.bounds.width / 2;
+            const centerY = shape.bounds.y + shape.bounds.height / 2;
+            const radius = Math.max(shape.bounds.width, shape.bounds.height) / 2;
+            const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+            if (Math.abs(distance - radius) <= hitTolerance) return i;
+          }
+          break;
+          
+        default: // freehand
+          // Check if point is near any part of the freehand path
+          for (let j = 0; j < shape.points.length - 2; j += 2) {
+            const dist = Math.sqrt(Math.pow(x - shape.points[j], 2) + Math.pow(y - shape.points[j + 1], 2));
+            if (dist <= hitTolerance) return i;
+          }
+          break;
+      }
+    }
+    return null;
+  }, [drawings, distanceToLineSegment]);
+
   const setupCanvasWithDrawings = useCallback(() => {
     setupCanvas();
     // Redraw all existing paths after a short delay using smart shapes
@@ -538,6 +774,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   }, [setupCanvas, drawings, drawSmartShape]);
 
   const stopDrawing = useCallback(() => {
+    // Handle stopping move/drag mode
+    if (moveMode && isDragging) {
+      setIsDragging(false);
+      setSelectedShapeIndex(null);
+      setDragStartPos(null);
+      return;
+    }
+    
     if (!isDrawing) return;
     
     setIsDrawing(false);
@@ -634,15 +878,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       
       return newDrawings;
     });
-  }, [isDrawing, analyzeShape, setupCanvasWithDrawings, smartMode]);
+  }, [isDrawing, analyzeShape, smartMode, moveMode, isDragging]);
 
   const undoLastDrawing = useCallback(() => {
     if (drawings.length > 0) {
       const newDrawings = drawings.slice(0, -1); // Remove last drawing
       setDrawings(newDrawings);
       setLastRecognizedShape(null);
-      // Redraw canvas with remaining drawings
-      setTimeout(() => setupCanvasWithDrawings(), 10);
+      setSelectedShapeIndex(null);
+      // Immediately redraw canvas without delay to prevent flashing
+      setupCanvasWithDrawings();
     }
   }, [drawings, setupCanvasWithDrawings]);
 

@@ -1920,7 +1920,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden" aria-describedby="editor-description" hideCloseButton>
+      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden" aria-describedby="editor-description">
         <VisuallyHidden>
           <DialogHeader>
             <DialogTitle>Image Editor</DialogTitle>
@@ -2026,11 +2026,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
           />
 
-          {/* Smart Drawing Tools - Left side positioning */}
-          <div className={`absolute left-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20 transition-all duration-500 ${
-            (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
+          {/* Snapchat-style Tool Layout: Vertical tools on right side */}
+          <div className={`absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-20 transition-all duration-500 ${
+            (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
           }`}>
-            {/* Drawing Mode Toggle - Primary tool */}
+            {/* Drawing Mode Toggle - Large primary tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2051,7 +2051,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </span>
             </div>
 
-            {/* Color Picker - Secondary tool */}
+            {/* Color Picker - Clean color circle */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2059,15 +2059,29 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   setShowColorPicker(!showColorPicker);
                 }}
-                className="w-12 h-12 rounded-full border-2 border-white/50 backdrop-blur-md hover:scale-105 active:scale-95 transition-all duration-200 touch-manipulation"
+                className="w-10 h-10 rounded-full border-2 border-white/60 backdrop-blur-md hover:scale-105 active:scale-95 transition-all duration-200 touch-manipulation"
                 style={{ backgroundColor: currentColor }}
               >
-                <Palette className="w-5 h-5 text-white" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
 
-            {/* Move Mode - Tertiary tool */}
+            {/* Undo - Large action button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  undoLastDrawing();
+                }}
+                className="w-14 h-14 bg-blue-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-blue-300 hover:bg-blue-500 active:bg-blue-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/30"
+              >
+                <Undo className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Undo</span>
+            </div>
+
+            {/* Move Mode - Small secondary tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2086,7 +2100,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Move</span>
             </div>
 
-            {/* Learn Mode Toggle - Training functionality */}
+            {/* Learn Mode Toggle - Small secondary tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2117,35 +2131,49 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </button>
               <span className="text-white text-xs mt-1 font-medium">Learn</span>
             </div>
-          </div>
 
-          {/* Action Tools - Right side positioning */}
-          <div className={`absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20 transition-all duration-500 ${
-            (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
-          }`}>
-            {/* Undo - Most used action */}
+            {/* Hide Tools Toggle - Small utility tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  undoLastDrawing();
+                  setToolsHidden(!toolsHidden);
                 }}
-                className="w-14 h-14 bg-blue-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-blue-300 hover:bg-blue-500 active:bg-blue-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/30"
+                className={`w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  toolsHidden 
+                    ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                }`}
               >
-                <Undo className="w-6 h-6 text-white" />
+                <Sparkles className="w-4 h-4" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">Undo</span>
+              <span className="text-white text-xs mt-1 font-medium">
+                {toolsHidden ? 'Show' : 'Hide'}
+              </span>
             </div>
-
-
           </div>
 
-          {/* Bottom Action Bar - Primary actions */}
-          <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-all duration-500 ${
+          {/* Snapchat-style Bottom Bar - Save and Close */}
+          <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-6 z-20 transition-all duration-500 ${
             (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
           }`}>
-            {/* Save - PRIMARY action, properly sized */}
+            {/* Close - Clear X button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onClose();
+                }}
+                className="w-14 h-14 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-white/40 hover:bg-black/80 active:bg-black/90 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
+              >
+                <X className="w-7 h-7 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Close</span>
+            </div>
+
+            {/* Save - PRIMARY action */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2161,34 +2189,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
 
-          {/* Full Screen Drawing Toggle - Right side with other tools */}
-          <div className={`absolute right-4 bottom-1/2 translate-y-1/2 z-20 transition-all duration-500 ${
-            (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
-          }`}>
-            <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setToolsHidden(!toolsHidden);
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border-2 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 ${
-                  toolsHidden 
-                    ? 'bg-yellow-500/90 border-yellow-300 text-white shadow-lg shadow-yellow-500/30' 
-                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
-                }`}
-              >
-                <Sparkles className="w-5 h-5" />
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">
-                {toolsHidden ? 'Show' : 'Hide'}
-              </span>
-            </div>
-          </div>
 
-          {/* Color Picker Popup - positioned near left tools */}
+
+          {/* Color Picker Popup - positioned near right tools */}
           {showColorPicker && showToolsDelayed && !toolsHidden && (
-            <div className="absolute left-28 top-1/2 -translate-y-1/2 bg-black/80 backdrop-blur-md rounded-2xl p-4 z-30 border border-white/20 shadow-xl">
+            <div className="absolute right-28 top-1/2 -translate-y-1/2 bg-black/80 backdrop-blur-md rounded-2xl p-4 z-30 border border-white/20 shadow-xl">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button

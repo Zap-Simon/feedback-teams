@@ -17,6 +17,7 @@ import {
   Check,
   Eye,
   EyeOff,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -260,6 +261,11 @@ export default function AdminDashboard() {
             <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="w-3 h-3 mr-1" />
               Export
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="opacity-70 hover:opacity-100">
+              <Link href="/training">
+                <Settings className="w-3 h-3" />
+              </Link>
             </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href="/">

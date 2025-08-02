@@ -306,25 +306,39 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     // Must be closed shape to be a circle
     if (!isClosedShape(points)) return false;
     
-    // FIRST: Check if this might be a rectangle/square - if so, not a circle
-    // Count sharp corners - circles shouldn't have many sharp turns
-    let sharpCorners = 0;
-    for (let i = 6; i < points.length - 6; i += 2) {
-      const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
-      const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
+    // DETECT SMOOTH CURVES vs SHARP CORNERS
+    let sharpTurns = 0;
+    let smoothCurves = 0;
+    
+    for (let i = 8; i < points.length - 8; i += 4) { // Sample every 4th point for efficiency
+      const prevX = points[i - 8];
+      const prevY = points[i - 7];
+      const currX = points[i];
+      const currY = points[i + 1];
+      const nextX = points[i + 8];
+      const nextY = points[i + 9];
+      
+      // Calculate change in direction
+      const angle1 = Math.atan2(currY - prevY, currX - prevX);
+      const angle2 = Math.atan2(nextY - currY, nextX - currX);
       let angleDiff = Math.abs(angle1 - angle2);
       if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
       
-      // Detect sharp corners (likely rectangle corners)
-      if (angleDiff > 0.8 && angleDiff < 2.2) {
-        sharpCorners++;
+      // Sharp corner detection (90° corners like rectangles)
+      if (angleDiff > 1.2 && angleDiff < 2.0) { // ~70° to ~115°
+        sharpTurns++;
+      }
+      // Smooth curve detection (gradual direction changes)
+      else if (angleDiff > 0.1 && angleDiff < 0.8) { // ~6° to ~45°
+        smoothCurves++;
       }
     }
     
-    // If we found 3+ sharp corners, this is likely a rectangle, not a circle
-    if (sharpCorners >= 3) return false;
+    // Circles should have mostly smooth curves, very few sharp turns
+    const smoothRatio = smoothCurves / Math.max(1, smoothCurves + sharpTurns);
+    if (smoothRatio < 0.6 || sharpTurns > 2) return false; // Must be mostly smooth
     
-    // Calculate bounding box to find center and dimensions
+    // Calculate bounding box for oval/ellipse support
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
     const minX = Math.min(...xCoords);
@@ -337,29 +351,36 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
     
-    // Must be roughly square-shaped to be a circle
+    // SUPPORT OVALS/ELLIPSES - more lenient aspect ratio
     const aspectRatio = Math.max(width, height) / Math.min(width, height);
-    if (aspectRatio > 1.3) return false; // Stricter - circles should be nearly square
+    if (aspectRatio > 2.5) return false; // Allow ovals, but not too elongated
     
-    // Calculate expected radius
-    const expectedRadius = Math.min(width, height) / 2;
-    if (expectedRadius < 25) return false; // Too small
+    // Calculate expected radii for ellipse (different for width/height)
+    const radiusX = width / 2;
+    const radiusY = height / 2;
+    if (Math.min(radiusX, radiusY) < 25) return false; // Too small
     
-    // Check how many points are roughly at the expected radius
-    let pointsNearRadius = 0;
-    const tolerance = expectedRadius * 0.3; // Stricter tolerance for circles
+    // Check if points follow elliptical pattern
+    let pointsNearEllipse = 0;
+    const tolerance = Math.max(radiusX, radiusY) * 0.35; // Generous tolerance
     
     for (let i = 0; i < points.length; i += 2) {
-      const distance = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
-      if (Math.abs(distance - expectedRadius) < tolerance) {
-        pointsNearRadius++;
+      const x = points[i] - centerX;
+      const y = points[i + 1] - centerY;
+      
+      // Distance from ellipse edge (ellipse equation: x²/a² + y²/b² = 1)
+      const ellipseValue = (x * x) / (radiusX * radiusX) + (y * y) / (radiusY * radiusY);
+      const distanceFromEllipse = Math.abs(ellipseValue - 1) * Math.max(radiusX, radiusY);
+      
+      if (distanceFromEllipse < tolerance) {
+        pointsNearEllipse++;
       }
     }
     
-    const radiusRatio = pointsNearRadius / (points.length / 2);
+    const ellipseRatio = pointsNearEllipse / (points.length / 2);
     
-    // Stricter check: most points should be at consistent radius for circles
-    return radiusRatio > 0.7 && sharpCorners <= 1; // 70% at radius + max 1 sharp corner
+    // Circle/oval if mostly smooth curves AND points follow elliptical pattern
+    return smoothRatio >= 0.6 && ellipseRatio > 0.5 && sharpTurns <= 2;
   };
 
   const colors = [

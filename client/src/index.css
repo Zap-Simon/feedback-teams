@@ -202,3 +202,46 @@
   -webkit-touch-callout: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
+
+/* Snapchat-style camera flash animation */
+@keyframes flash {
+  0% { 
+    opacity: 1; 
+    background-color: rgba(255, 255, 255, 0.9);
+  }
+  100% { 
+    opacity: 0; 
+    background-color: rgba(255, 255, 255, 0);
+  }
+}
+
+/* Snapchat-style download button animations */
+@keyframes snapchat-success {
+  0% { 
+    transform: scale(1); 
+    background-color: rgb(34 197 94 / 0.9); 
+  }
+  50% { 
+    transform: scale(1.15); 
+    background-color: rgb(34 197 94);
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+  }
+  100% { 
+    transform: scale(1); 
+    background-color: rgb(34 197 94 / 0.9); 
+  }
+}
+
+@keyframes snapchat-downloading {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.snapchat-download-success {
+  animation: snapchat-success 0.6s ease-out;
+}
+
+.snapchat-download-loading {
+  animation: snapchat-downloading 1s ease-in-out infinite;
+}

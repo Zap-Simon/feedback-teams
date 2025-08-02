@@ -38,6 +38,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [moveMode, setMoveMode] = useState(false);
   const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'success'>('idle');
+  const [showFlash, setShowFlash] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -1102,61 +1103,86 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         console.log('Created download blob with size:', blob.size);
 
-        // Try multiple download methods for better compatibility
-        if (navigator.share && /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-          // Use Web Share API on mobile devices
-          const file = new File([blob], `edited-image-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        // Snapchat-style saving - try native photo save first on mobile
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
           try {
-            await navigator.share({
-              files: [file],
-              title: 'Edited Image'
-            });
-            console.log('Shared successfully');
+            // Try Web Share API for native saving on mobile
+            if (navigator.share && navigator.canShare) {
+              const file = new File([blob], `edited-image-${Date.now()}.jpg`, { type: 'image/jpeg' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                  files: [file],
+                  title: 'Save to Photos'
+                });
+                
+                // Snapchat-style success feedback with flash
+                setShowFlash(true);
+                setTimeout(() => setShowFlash(false), 200);
+                setDownloadState('success');
+                toast({
+                  title: "📸 Saved to Photos!",
+                  description: "Your edited image has been saved to your device.",
+                });
+                setTimeout(() => setDownloadState('idle'), 1500);
+                return;
+              }
+            }
             
-            // Show success toast and animation
-            toast({
-              title: "Image saved!",
-              description: "Your edited image has been saved successfully.",
-            });
+            // Fallback to download link for mobile browsers that don't support file sharing
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `photo-${Date.now()}.jpg`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            
+            // Cleanup
+            setTimeout(() => {
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+            }, 1000);
+            
+            // Mobile download success with flash
+            setShowFlash(true);
+            setTimeout(() => setShowFlash(false), 200);
             setDownloadState('success');
-            setTimeout(() => setDownloadState('idle'), 2000);
-            return;
-          } catch (shareError) {
-            console.log('Share failed, falling back to download:', shareError);
-            // Fall through to download method
+            toast({
+              title: "📱 Download Complete!",
+              description: "Check your Downloads folder or Gallery.",
+            });
+            setTimeout(() => setDownloadState('idle'), 1500);
+            
+          } catch (error) {
+            console.log('Mobile save failed:', error);
+            // Fall through to desktop method
           }
+        } else {
+          // Desktop: standard download
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `edited-image-${Date.now()}.jpg`;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          
+          // Cleanup
+          setTimeout(() => {
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          }, 1000);
+          
+          // Desktop success with flash
+          setShowFlash(true);
+          setTimeout(() => setShowFlash(false), 200);
+          setDownloadState('success');
+          toast({
+            title: "💾 Download Complete!",
+            description: "Your edited image has been saved to Downloads.",
+          });
+          setTimeout(() => setDownloadState('idle'), 1500);
         }
-
-        // Standard download method
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `edited-image-${Date.now()}.jpg`;
-        
-        // Force download attribute and click
-        link.setAttribute('download', `edited-image-${Date.now()}.jpg`);
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        
-        // Programmatic click
-        link.click();
-        
-        // Show success toast and animation
-        toast({
-          title: "Download started!",
-          description: "Your edited image is being downloaded.",
-        });
-        
-        setDownloadState('success');
-        setTimeout(() => setDownloadState('idle'), 2000);
-        
-        // Clean up
-        setTimeout(() => {
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-        }, 1000);
-        
-        console.log('Download initiated successfully');
         
       } catch (error) {
         console.error('Error in download process:', error);
@@ -1223,6 +1249,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         </VisuallyHidden>
         {/* Full Screen Canvas */}
         <div className="relative w-full h-full" style={{ width: '100vw', height: '100vh' }}>
+          {/* Snapchat-style camera flash overlay */}
+          {showFlash && (
+            <div className="absolute inset-0 bg-white z-50 animate-pulse pointer-events-none" 
+                 style={{ animation: 'flash 0.2s ease-out' }} />
+          )}
           <img
             ref={imageRef}
             src={imageSrc}
@@ -1410,14 +1441,15 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             {/* Close button - Snapchat style */}
             <button
               onClick={onClose}
-              className="w-10 h-10 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 transition-all duration-200"
+              className="w-12 h-12 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-white/30 hover:bg-black/70 hover:scale-105 active:scale-95 transition-all duration-200 shadow-xl"
+              style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
             >
-              <X className="w-5 h-5 text-white" />
+              <X className="w-5 h-5 text-white drop-shadow-lg" />
             </button>
 
             {/* Right side buttons - Icons only */}
             <div className="flex gap-3">
-              {/* Download button - Icon only */}
+              {/* Download button - Snapchat style */}
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -1430,21 +1462,21 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   if (downloadState === 'idle') handleDownload();
                 }}
                 disabled={downloadState !== 'idle'}
-                className={`w-10 h-10 text-white rounded-full transition-all duration-300 shadow-lg flex items-center justify-center touch-manipulation ${
+                className={`w-12 h-12 text-white rounded-full shadow-xl flex items-center justify-center touch-manipulation border-2 transition-all duration-200 ${
                   downloadState === 'downloading' 
-                    ? 'bg-blue-600/90 cursor-not-allowed' 
+                    ? 'bg-blue-500/90 border-blue-400 snapchat-download-loading cursor-not-allowed' 
                     : downloadState === 'success'
-                    ? 'bg-green-500/90 cursor-not-allowed'
-                    : 'bg-blue-500/90 hover:bg-blue-500'
+                    ? 'bg-green-500/90 border-green-400 snapchat-download-success cursor-not-allowed'
+                    : 'bg-blue-500/90 border-blue-400 hover:bg-blue-500 hover:scale-105 active:scale-95'
                 }`}
                 style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
                 {downloadState === 'downloading' ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : downloadState === 'success' ? (
-                  <Check className="w-5 h-5 animate-in zoom-in duration-300" />
+                  <Check className="w-6 h-6 drop-shadow-lg" />
                 ) : (
-                  <Download className="w-5 h-5" />
+                  <Download className="w-5 h-5 drop-shadow-lg" />
                 )}
               </button>
 

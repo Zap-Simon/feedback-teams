@@ -2,7 +2,14 @@
 
 ## Overview
 
-A mobile-first feedback collection app for AroFlo field glaziers with anonymous submissions and admin dashboard. Built with React frontend and Express backend, featuring AroFlo's branding and screenshot upload functionality. The system allows glaziers to submit categorized feedback (ideas, confusion, issues) with optional screenshots through a mobile-optimized interface, while administrators can view submissions and statistics through a desktop dashboard.
+A mobile-first feedback collection app for AroFlo field glaziers with anonymous submissions and admin dashboard. Built with React frontend and Express backend, featuring AroFlo's branding and advanced screenshot editing capabilities. The system allows glaziers to submit categorized feedback (ideas, confusion, issues) with optional screenshots through a mobile-optimized interface that includes a Snapchat-style fullscreen image editor with intelligent shape recognition, while administrators can view submissions and statistics through a desktop dashboard.
+
+## Drawing System Technology
+- **Core Technology**: Custom HTML5 Canvas implementation with TypeScript
+- **Shape Recognition**: Mathematical algorithms for detecting lines, arrows, circles, and rectangles
+- **Smart Features**: Automatic line connection, shape cleanup, and intelligent drawing assistance
+- **Mobile Optimized**: Touch-friendly interface with fullscreen editing like Snapchat
+- **No External Libraries**: Pure canvas-based drawing system with custom shape detection algorithms
 
 ## User Preferences
 

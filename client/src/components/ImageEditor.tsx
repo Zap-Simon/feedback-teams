@@ -28,6 +28,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [smartMode, setSmartMode] = useState(true);
+  const [selectedShapeIndex, setSelectedShapeIndex] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -675,18 +677,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             style={{ background: 'black' }}
           />
 
-          {/* Drawing Tool Icon - Top Right */}
-          <div className="absolute right-4 top-20 z-20">
-            <div className="flex flex-col items-center">
-              <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20">
-                <Palette className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-white text-xs mt-1 font-medium">Draw</span>
-            </div>
-          </div>
-
-          {/* Smart Recognition Tool - Right Middle */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 z-20">
+          {/* Right Side Tool Group */}
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-20">
+            {/* Smart Recognition Tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={() => setSmartMode(!smartMode)}
@@ -704,10 +697,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               </button>
               <span className="text-white text-xs mt-1 font-medium">Smart</span>
             </div>
-          </div>
 
-          {/* Color Button - Bottom Right */}
-          <div className="absolute bottom-20 right-4 z-20">
+            {/* Color Button */}
             <div className="flex flex-col items-center">
               <button
                 onClick={() => setShowColorPicker(!showColorPicker)}
@@ -722,7 +713,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
             </div>
           </div>
 
-          {/* Clear Tool - Bottom Left */}
+          {/* Bottom Left Tool Group */}
           <div className="absolute bottom-20 left-4 z-20">
             <div className="flex flex-col items-center">
               <button
@@ -741,7 +732,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
 
           {/* Color Picker Popup */}
           {showColorPicker && (
-            <div className="absolute bottom-36 right-4 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
+            <div className="absolute top-1/2 right-20 -translate-y-1/2 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
                   <button

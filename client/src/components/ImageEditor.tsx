@@ -999,7 +999,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       // Use modern download approach
       try {
         const blob = await new Promise<Blob | null>((resolve) => {
-          finalCanvas.toBlob(resolve, 'image/jpeg', 0.98); // Higher quality
+          finalCanvas.toBlob(resolve, 'image/jpeg', 1.0); // 100% quality
         });
         
         if (!blob) {

@@ -73,12 +73,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       return 'line';
     }
     
-    // Check for rectangle (closed shape with 4 corners)
+    // Check for rectangle first (more common and easier to detect reliably)
     if (isClosedShape(points) && hasRoughly4Corners(points)) {
       return 'rectangle';
     }
     
-    // Check for circle (roughly circular - doesn't need to be closed)
+    // Check for circle last and with very strict criteria (only very round shapes)
     if (isRoughlyCircular(points)) {
       return 'circle';
     }
@@ -140,33 +140,57 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   };
 
   const hasRoughly4Corners = (points: number[]): boolean => {
-    // Simplified corner detection - count significant direction changes
-    let corners = 0;
-    const threshold = 0.7; // Radians
-    
-    for (let i = 4; i < points.length - 4; i += 2) {
-      const angle1 = Math.atan2(points[i + 1] - points[i - 1], points[i] - points[i - 2]);
-      const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
-      const angleDiff = Math.abs(angle1 - angle2);
-      
-      if (angleDiff > threshold && angleDiff < Math.PI - threshold) {
-        corners++;
-      }
-    }
-    
-    return corners >= 3 && corners <= 5; // Roughly 4 corners
-  };
-
-  const isRoughlyCircular = (points: number[]): boolean => {
     if (points.length < 12) return false;
     
-    // Calculate bounding box center (works better for incomplete circles)
+    // Check if shape has roughly rectangular bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
     const minX = Math.min(...xCoords);
     const maxX = Math.max(...xCoords);
     const minY = Math.min(...yCoords);
     const maxY = Math.max(...yCoords);
+    
+    const width = maxX - minX;
+    const height = maxY - minY;
+    
+    // Must have reasonable size for a rectangle
+    if (width < 30 || height < 30) return false;
+    
+    // Count significant direction changes (corners)
+    let corners = 0;
+    const threshold = 0.6; // More lenient for corner detection
+    
+    for (let i = 6; i < points.length - 6; i += 4) { // Sample fewer points
+      const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
+      const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
+      const angleDiff = Math.abs(angle1 - angle2);
+      const normalizedDiff = Math.min(angleDiff, Math.PI * 2 - angleDiff);
+      
+      if (normalizedDiff > threshold && normalizedDiff < Math.PI - threshold) {
+        corners++;
+      }
+    }
+    
+    return corners >= 2 && corners <= 6; // More lenient corner count
+  };
+
+  const isRoughlyCircular = (points: number[]): boolean => {
+    if (points.length < 16) return false; // Need more points for reliable circle detection
+    
+    // Calculate bounding box to check if shape is roughly square (circles should be)
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const minX = Math.min(...xCoords);
+    const maxX = Math.max(...xCoords);
+    const minY = Math.min(...yCoords);
+    const maxY = Math.max(...yCoords);
+    
+    const width = maxX - minX;
+    const height = maxY - minY;
+    const aspectRatio = Math.min(width, height) / Math.max(width, height);
+    
+    // Circle should have roughly square bounding box
+    if (aspectRatio < 0.75) return false; // Much stricter aspect ratio
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -180,7 +204,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }
     const avgRadius = totalRadius / pointCount;
     
-    // Check how consistent the radius is (more lenient for incomplete circles)
+    // Check how consistent the radius is - much stricter
     let variance = 0;
     for (let i = 0; i < points.length; i += 2) {
       const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
@@ -190,8 +214,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     
     const consistency = 1 - (Math.sqrt(variance) / avgRadius);
     
-    // More lenient criteria - works for incomplete circles too
-    return consistency > 0.6 && avgRadius > 20 && avgRadius < 200;
+    // Much stricter criteria - only very consistent circular shapes
+    return consistency > 0.8 && avgRadius > 25 && avgRadius < 150;
   };
 
   const colors = [

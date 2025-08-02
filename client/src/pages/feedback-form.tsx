@@ -42,10 +42,7 @@ export default function FeedbackForm() {
       setIsSubmitted(true);
       queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
       queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
-      toast({
-        title: "Feedback submitted!",
-        description: "Thank you for helping us improve.",
-      });
+      // Toast removed as requested - acknowledgment shown on screen instead
     },
     onError: (error: any) => {
       console.error('Feedback submission error:', error);

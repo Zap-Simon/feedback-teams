@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema } from "@shared/schema";
+import { insertFeedbackSchema, updateFeedbackSchema } from "@shared/schema";
 import { z } from "zod";
 import {
   ObjectStorageService,
@@ -75,6 +75,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error getting upload URL:', error);
       res.status(500).json({ error: 'Failed to get upload URL' });
+    }
+  });
+
+  // Admin API routes
+  
+  // Update feedback (admin only)
+  app.patch("/api/feedback/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = updateFeedbackSchema.parse(req.body);
+      const feedback = await storage.updateFeedback(id, validatedData);
+      
+      if (!feedback) {
+        return res.status(404).json({ message: "Feedback not found" });
+      }
+      
+      res.json(feedback);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Validation error",
+          errors: error.errors 
+        });
+      } else {
+        res.status(500).json({ message: "Failed to update feedback" });
+      }
+    }
+  });
+
+  // Delete feedback (admin only)
+  app.delete("/api/feedback/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteFeedback(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Feedback not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete feedback" });
+    }
+  });
+
+  // Merge feedback (admin only)
+  app.post("/api/feedback/:targetId/merge/:sourceId", async (req, res) => {
+    try {
+      const { targetId, sourceId } = req.params;
+      const feedback = await storage.mergeFeedback(targetId, sourceId);
+      
+      if (!feedback) {
+        return res.status(404).json({ message: "One or both feedback items not found" });
+      }
+      
+      res.json(feedback);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to merge feedback" });
     }
   });
 

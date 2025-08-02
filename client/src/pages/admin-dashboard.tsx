@@ -1,27 +1,50 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import {
   ClipboardList,
   MessageSquare,
-  Settings,
-  MessageCircle,
-  Archive,
   Download,
-  MoreHorizontal,
-  Lightbulb,
-  AlertTriangle,
+  Edit,
+  Trash2,
+  Archive,
+  Merge,
+  Save,
+  X,
+  Plus,
+  ArrowLeft,
+  Check,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Feedback } from "@shared/schema";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { Feedback, UpdateFeedback } from "@shared/schema";
+
+interface EditingFeedback {
+  id: string;
+  title: string;
+  adminComment: string;
+  isArchived: boolean;
+}
 
 export default function AdminDashboard() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [showArchived, setShowArchived] = useState(false);
+  const [editingFeedback, setEditingFeedback] = useState<EditingFeedback | null>(null);
+  const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);
+  const [mergeMode, setMergeMode] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/feedback/stats"],
@@ -40,41 +63,146 @@ export default function AdminDashboard() {
     },
   });
 
+  // Filter feedback based on archived status
+  const filteredFeedback = feedback?.filter(item => 
+    showArchived ? item.isArchived : !item.isArchived
+  ) || [];
+
+  const updateFeedbackMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: UpdateFeedback }) => {
+      const response = await fetch(`/api/feedback/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error("Failed to update feedback");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+      toast({ title: "Feedback updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update feedback", variant: "destructive" });
+    },
+  });
+
+  const deleteFeedbackMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/feedback/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed to delete feedback");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+      toast({ title: "Feedback deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete feedback", variant: "destructive" });
+    },
+  });
+
+  const mergeFeedbackMutation = useMutation({
+    mutationFn: async ({ targetId, sourceId }: { targetId: string; sourceId: string }) => {
+      const response = await fetch(`/api/feedback/${targetId}/merge/${sourceId}`, { method: "POST" });
+      if (!response.ok) throw new Error("Failed to merge feedback");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+      setSelectedForMerge([]);
+      setMergeMode(false);
+      toast({ title: "Feedback merged successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to merge feedback", variant: "destructive" });
+    },
+  });
+
   const getBadgeVariant = (category: string) => {
     switch (category) {
-      case "ideas":
-        return "success";
-      case "confusion":
-        return "warning";
-      case "issues":
-        return "error";
-      default:
-        return "default";
+      case "ideas": return "default";
+      case "confusion": return "secondary";
+      case "issues": return "destructive";
+      default: return "outline";
     }
   };
 
   const getCategoryLabel = (category: string) => {
     switch (category) {
-      case "ideas":
-        return "Ideas";
-      case "confusion":
-        return "Confusion";
-      case "issues":
-        return "Issues";
-      default:
-        return category;
+      case "ideas": return "Ideas";
+      case "confusion": return "Confusion";
+      case "issues": return "Issues";
+      default: return category;
     }
+  };
+
+  const handleEdit = (item: Feedback) => {
+    setEditingFeedback({
+      id: item.id,
+      title: item.title || "",
+      adminComment: item.adminComment || "",
+      isArchived: item.isArchived || false,
+    });
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingFeedback) return;
+    
+    updateFeedbackMutation.mutate({
+      id: editingFeedback.id,
+      updates: {
+        title: editingFeedback.title || undefined,
+        adminComment: editingFeedback.adminComment || undefined,
+        isArchived: editingFeedback.isArchived,
+      },
+    });
+    setEditingFeedback(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingFeedback(null);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this feedback?")) {
+      deleteFeedbackMutation.mutate(id);
+    }
+  };
+
+  const handleMergeToggle = (id: string) => {
+    setSelectedForMerge(prev => 
+      prev.includes(id) 
+        ? prev.filter(item => item !== id)
+        : [...prev, id]
+    );
+  };
+
+  const handleMerge = () => {
+    if (selectedForMerge.length !== 2) {
+      toast({ title: "Please select exactly 2 items to merge", variant: "destructive" });
+      return;
+    }
+
+    const [targetId, sourceId] = selectedForMerge;
+    mergeFeedbackMutation.mutate({ targetId, sourceId });
   };
 
   const handleExport = () => {
     if (!feedback) return;
     
     const csvContent = [
-      ["Timestamp", "Category", "Message", "Screenshot"],
+      ["Timestamp", "Category", "Title", "Message", "Admin Comment", "Archived", "Screenshot"],
       ...feedback.map(item => [
         format(new Date(item.submittedAt), "yyyy-MM-dd HH:mm:ss"),
         item.category,
+        item.title || "",
         `"${item.message.replace(/"/g, '""')}"`,
+        item.adminComment || "",
+        item.isArchived ? "Yes" : "No",
         (item.screenshotUrls && item.screenshotUrls.length > 0) ? item.screenshotUrls.join('; ') : "No screenshots"
       ])
     ].map(row => row.join(",")).join("\n");
@@ -90,7 +218,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Mobile Navigation Header */}
+      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="flex items-center justify-between p-3 sm:p-4">
           <div className="flex items-center space-x-2 flex-1 min-w-0">
@@ -98,136 +226,133 @@ export default function AdminDashboard() {
             <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">AroFlo Admin Dashboard</h1>
           </div>
           <div className="flex space-x-1 sm:space-x-2 flex-shrink-0">
-            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" asChild>
-              <Link href="/">
-                <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 mr-0 sm:mr-1" />
-                <span className="hidden sm:inline">Submit</span>
-              </Link>
+            <Button variant="outline" size="sm" onClick={handleExport}>
+              <Download className="w-4 h-4 mr-1" />
+              Export
             </Button>
-            <Button size="sm" className="text-xs sm:text-sm px-2 py-1.5 sm:px-3 hidden sm:flex">
-              <Settings className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-              Admin
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/">
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Back
+              </Link>
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto p-4 space-y-6">
-        {/* Dashboard Header */}
-        <div className="flex flex-col space-y-4">
-          <div className="text-center sm:text-left">
-            <h2 className="text-xl sm:text-2xl font-semibold text-gray-900">Field Feedback Dashboard</h2>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">Monitor and analyze feedback from AroFlo field teams</p>
-          </div>
-          
-          {/* Filter Controls */}
-          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3 sm:items-center sm:justify-between">
-            <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-full sm:w-48">
-                  <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  <SelectItem value="ideas">Ideas & Suggestions</SelectItem>
-                  <SelectItem value="confusion">Questions & Confusion</SelectItem>
-                  <SelectItem value="issues">Issues & Problems</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex space-x-2">
-              <Button variant="outline" onClick={handleExport} disabled={!feedback?.length} className="text-xs sm:text-sm">
-                <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Export CSV
-              </Button>
-            </div>
-          </div>
+      <div className="p-3 sm:p-6 space-y-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          {statsLoading ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <Card key={i}>
+                <CardContent className="p-3 sm:p-4">
+                  <Skeleton className="h-8 w-full mb-2" />
+                  <Skeleton className="h-4 w-16" />
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="text-xl sm:text-2xl font-bold text-gray-900">{(stats as any)?.total || 0}</div>
+                  <p className="text-xs sm:text-sm text-gray-600">Total</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="text-xl sm:text-2xl font-bold text-blue-600">{(stats as any)?.ideas || 0}</div>
+                  <p className="text-xs sm:text-sm text-gray-600">Ideas</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="text-xl sm:text-2xl font-bold text-yellow-600">{(stats as any)?.confusion || 0}</div>
+                  <p className="text-xs sm:text-sm text-gray-600">Confusion</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="text-xl sm:text-2xl font-bold text-red-600">{(stats as any)?.issues || 0}</div>
+                  <p className="text-xs sm:text-sm text-gray-600">Issues</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="text-xl sm:text-2xl font-bold text-gray-600">{(stats as any)?.archived || 0}</div>
+                  <p className="text-xs sm:text-sm text-gray-600">Archived</p>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
-                  <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm text-gray-600 truncate">Total Feedback</p>
-                  {statsLoading ? (
-                    <Skeleton className="h-6 sm:h-8 w-8 sm:w-12" />
-                  ) : (
-                    <p className="text-lg sm:text-2xl font-semibold text-gray-900">{stats?.total || 0}</p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-green-100 rounded-lg flex-shrink-0">
-                  <Lightbulb className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm text-gray-600 truncate">Ideas</p>
-                  {statsLoading ? (
-                    <Skeleton className="h-6 sm:h-8 w-8 sm:w-12" />
-                  ) : (
-                    <p className="text-lg sm:text-2xl font-semibold text-gray-900">{stats?.ideas || 0}</p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-yellow-100 rounded-lg flex-shrink-0">
-                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm text-gray-600 truncate">Questions</p>
-                  {statsLoading ? (
-                    <Skeleton className="h-6 sm:h-8 w-8 sm:w-12" />
-                  ) : (
-                    <p className="text-lg sm:text-2xl font-semibold text-gray-900">{stats?.confusion || 0}</p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-red-100 rounded-lg flex-shrink-0">
-                  <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm text-gray-600 truncate">Issues</p>
-                  {statsLoading ? (
-                    <Skeleton className="h-6 sm:h-8 w-8 sm:w-12" />
-                  ) : (
-                    <p className="text-lg sm:text-2xl font-semibold text-gray-900">{stats?.issues || 0}</p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Filters and Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue placeholder="Filter by category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="ideas">Ideas</SelectItem>
+                <SelectItem value="confusion">Confusion</SelectItem>
+                <SelectItem value="issues">Issues</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="show-archived" 
+                checked={showArchived} 
+                onCheckedChange={(checked) => setShowArchived(!!checked)}
+              />
+              <label htmlFor="show-archived" className="text-sm">
+                {showArchived ? <Eye className="w-4 h-4 inline mr-1" /> : <EyeOff className="w-4 h-4 inline mr-1" />}
+                {showArchived ? "Showing archived" : "Show archived"}
+              </label>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Button 
+              variant={mergeMode ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => {
+                setMergeMode(!mergeMode);
+                setSelectedForMerge([]);
+              }}
+            >
+              <Merge className="w-4 h-4 mr-1" />
+              {mergeMode ? "Cancel Merge" : "Merge Mode"}
+            </Button>
+            
+            {mergeMode && selectedForMerge.length === 2 && (
+              <Button size="sm" onClick={handleMerge}>
+                <Check className="w-4 h-4 mr-1" />
+                Merge Selected
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Feedback List */}
         <Card>
           <div className="p-4 border-b border-gray-200">
-            <h3 className="font-medium text-gray-900">Recent Feedback</h3>
+            <h3 className="font-medium text-gray-900">
+              {showArchived ? "Archived Feedback" : "Active Feedback"}
+              {mergeMode && (
+                <span className="ml-2 text-sm text-blue-600">
+                  (Select 2 items to merge - {selectedForMerge.length}/2 selected)
+                </span>
+              )}
+            </h3>
           </div>
           
           <div className="divide-y divide-gray-200">
             {feedbackLoading ? (
-              // Loading skeletons
               Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="p-4 space-y-3">
                   <div className="flex items-center space-x-2">
@@ -238,75 +363,185 @@ export default function AdminDashboard() {
                   <Skeleton className="h-3 w-1/2" />
                 </div>
               ))
-            ) : feedback?.length === 0 ? (
+            ) : filteredFeedback.length === 0 ? (
               <div className="p-8 text-center text-gray-500">
                 <MessageSquare className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No feedback yet</h3>
-                <p>Feedback submissions will appear here once glaziers start sharing their thoughts.</p>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  {showArchived ? "No archived feedback" : "No active feedback"}
+                </h3>
+                <p>
+                  {showArchived 
+                    ? "Archived feedback will appear here." 
+                    : "Feedback submissions will appear here once glaziers start sharing their thoughts."
+                  }
+                </p>
               </div>
             ) : (
-              feedback?.map((item) => (
-                <div key={item.id} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors border-l-4 border-l-transparent hover:border-l-primary">
+              filteredFeedback.map((item) => (
+                <div key={item.id} className={`p-3 sm:p-4 hover:bg-gray-50 transition-colors border-l-4 ${
+                  mergeMode && selectedForMerge.includes(item.id) 
+                    ? "border-l-blue-500 bg-blue-50" 
+                    : item.isArchived 
+                      ? "border-l-gray-400" 
+                      : "border-l-transparent hover:border-l-primary"
+                }`}>
                   <div className="space-y-3">
+                    {/* Header with actions */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
                       <div className="flex items-center space-x-2 flex-wrap">
+                        {mergeMode && (
+                          <Checkbox 
+                            checked={selectedForMerge.includes(item.id)}
+                            onCheckedChange={() => handleMergeToggle(item.id)}
+                          />
+                        )}
                         <Badge variant={getBadgeVariant(item.category)} className="text-xs">
                           {getCategoryLabel(item.category)}
                         </Badge>
                         <span className="text-xs text-gray-500">
                           {format(new Date(item.submittedAt), "MMM d, h:mm a")}
                         </span>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between">
-                        <p className="text-gray-900 text-sm sm:text-base leading-relaxed flex-1">{item.message}</p>
-                        {item.mood && (
-                          <div className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full">
-                            <span className="text-lg">{item.mood}</span>
-                            <span className="text-xs text-yellow-700 font-medium">mood</span>
-                          </div>
+                        {item.isArchived && (
+                          <Badge variant="outline" className="text-xs">
+                            <Archive className="w-3 h-3 mr-1" />
+                            Archived
+                          </Badge>
                         )}
                       </div>
                       
-                      {item.screenshotUrls && item.screenshotUrls.length > 0 && (
-                        <div className="bg-gray-50 rounded-lg p-3">
-                          <p className="text-xs text-gray-600 mb-2">
-                            Attached Screenshot{item.screenshotUrls.length > 1 ? 's' : ''}:
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {item.screenshotUrls.map((url, index) => (
-                              <div key={index} className="group relative">
-                                <img 
-                                  src={url} 
-                                  alt={`Feedback screenshot ${index + 1}`} 
-                                  className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
-                                  onClick={() => window.open(url, '_blank')}
-                                />
-                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
-                                  <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                    Click to view full size
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                      {!mergeMode && (
+                        <div className="flex items-center space-x-1">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => handleEdit(item)}
+                            disabled={editingFeedback?.id === item.id}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => handleDelete(item.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       )}
                     </div>
+                    
+                    {/* Editing mode */}
+                    {editingFeedback?.id === item.id ? (
+                      <div className="space-y-3 p-3 bg-blue-50 rounded">
+                        <div>
+                          <label className="text-sm font-medium text-gray-700">Title</label>
+                          <Input
+                            placeholder="Add a title..."
+                            value={editingFeedback.title}
+                            onChange={(e) => setEditingFeedback({
+                              ...editingFeedback,
+                              title: e.target.value
+                            })}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium text-gray-700">Admin Comment</label>
+                          <Textarea
+                            placeholder="Add admin notes..."
+                            value={editingFeedback.adminComment}
+                            onChange={(e) => setEditingFeedback({
+                              ...editingFeedback,
+                              adminComment: e.target.value
+                            })}
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox 
+                            id="archive-checkbox"
+                            checked={editingFeedback.isArchived}
+                            onCheckedChange={(checked) => setEditingFeedback({
+                              ...editingFeedback,
+                              isArchived: !!checked
+                            })}
+                          />
+                          <label htmlFor="archive-checkbox" className="text-sm">Archive this feedback</label>
+                        </div>
+                        <div className="flex space-x-2">
+                          <Button size="sm" onClick={handleSaveEdit}>
+                            <Save className="w-4 h-4 mr-1" />
+                            Save
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={handleCancelEdit}>
+                            <X className="w-4 h-4 mr-1" />
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {/* Title */}
+                        {item.title && (
+                          <h4 className="font-medium text-gray-900">{item.title}</h4>
+                        )}
+
+                        {/* Message and mood */}
+                        <div className="flex items-start justify-between">
+                          <p className="text-gray-900 text-sm sm:text-base leading-relaxed flex-1">{item.message}</p>
+                          {item.mood && (
+                            <div className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full">
+                              <span className="text-lg">{item.mood}</span>
+                              <span className="text-xs text-yellow-700 font-medium">mood</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Admin comment */}
+                        {item.adminComment && (
+                          <div className="bg-green-50 border-l-4 border-green-400 p-3 rounded">
+                            <p className="text-sm text-gray-700">
+                              <strong>Admin Note:</strong> {item.adminComment}
+                            </p>
+                          </div>
+                        )}
+                        
+                        {/* Screenshots */}
+                        {item.screenshotUrls && item.screenshotUrls.length > 0 && (
+                          <div className="bg-gray-50 rounded-lg p-3">
+                            <p className="text-xs text-gray-600 mb-2">
+                              Attached Screenshot{item.screenshotUrls.length > 1 ? 's' : ''}:
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {item.screenshotUrls.map((url, index) => (
+                                <div key={index} className="group relative">
+                                  <img 
+                                    src={url} 
+                                    alt={`Feedback screenshot ${index + 1}`} 
+                                    className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
+                                    onClick={() => window.open(url, '_blank')}
+                                  />
+                                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
+                                    <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                      Click to view full size
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))
             )}
           </div>
 
-          {feedback && feedback.length > 0 && (
+          {filteredFeedback.length > 0 && (
             <div className="p-4 border-t border-gray-200 text-center">
-              <Button variant="outline">
-                <MoreHorizontal className="w-4 h-4 mr-2" />
-                Load More
-              </Button>
+              <p className="text-sm text-gray-500">
+                Showing {filteredFeedback.length} {showArchived ? "archived" : "active"} feedback item{filteredFeedback.length !== 1 ? 's' : ''}
+              </p>
             </div>
           )}
         </Card>

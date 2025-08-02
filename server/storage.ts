@@ -1,4 +1,4 @@
-import { type Feedback, type InsertFeedback } from "@shared/schema";
+import { type Feedback, type InsertFeedback, type UpdateFeedback } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -10,11 +10,15 @@ export interface IStorage {
   getFeedback(): Promise<Feedback[]>;
   getFeedbackByCategory(category: string): Promise<Feedback[]>;
   createFeedback(feedback: InsertFeedback): Promise<Feedback>;
+  updateFeedback(id: string, updates: UpdateFeedback): Promise<Feedback | null>;
+  deleteFeedback(id: string): Promise<boolean>;
+  mergeFeedback(targetId: string, sourceId: string): Promise<Feedback | null>;
   getFeedbackStats(): Promise<{
     total: number;
     ideas: number;
     confusion: number;
     issues: number;
+    archived: number;
   }>;
 }
 
@@ -61,9 +65,57 @@ export class MemStorage implements IStorage {
       ...insertFeedback,
       id,
       submittedAt: new Date(),
+      title: null,
+      adminComment: null,
+      isArchived: false,
+      mergedWithId: null,
+      updatedAt: new Date(),
+      screenshotUrls: insertFeedback.screenshotUrls || null,
     };
     this.feedbackList.set(id, feedback);
     return feedback;
+  }
+
+  async updateFeedback(id: string, updates: UpdateFeedback): Promise<Feedback | null> {
+    const existing = this.feedbackList.get(id);
+    if (!existing) return null;
+
+    const updated: Feedback = {
+      ...existing,
+      ...updates,
+      updatedAt: new Date(),
+    };
+    this.feedbackList.set(id, updated);
+    return updated;
+  }
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    return this.feedbackList.delete(id);
+  }
+
+  async mergeFeedback(targetId: string, sourceId: string): Promise<Feedback | null> {
+    const target = this.feedbackList.get(targetId);
+    const source = this.feedbackList.get(sourceId);
+    
+    if (!target || !source) return null;
+
+    // Mark source as merged with target
+    const updatedSource: Feedback = {
+      ...source,
+      mergedWithId: targetId,
+      isArchived: true,
+      updatedAt: new Date(),
+    };
+    this.feedbackList.set(sourceId, updatedSource);
+
+    // Update target with combined information if needed
+    const updatedTarget: Feedback = {
+      ...target,
+      updatedAt: new Date(),
+    };
+    this.feedbackList.set(targetId, updatedTarget);
+
+    return updatedTarget;
   }
 
   async getFeedbackStats(): Promise<{
@@ -71,13 +123,15 @@ export class MemStorage implements IStorage {
     ideas: number;
     confusion: number;
     issues: number;
+    archived: number;
   }> {
     const allFeedback = await this.getFeedback();
     return {
       total: allFeedback.length,
-      ideas: allFeedback.filter(f => f.category === "ideas").length,
-      confusion: allFeedback.filter(f => f.category === "confusion").length,
-      issues: allFeedback.filter(f => f.category === "issues").length,
+      ideas: allFeedback.filter(f => f.category === "ideas" && !f.isArchived).length,
+      confusion: allFeedback.filter(f => f.category === "confusion" && !f.isArchived).length,
+      issues: allFeedback.filter(f => f.category === "issues" && !f.isArchived).length,
+      archived: allFeedback.filter(f => f.isArchived).length,
     };
   }
 }

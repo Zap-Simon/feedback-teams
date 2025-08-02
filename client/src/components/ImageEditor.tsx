@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send, RefreshCw, RotateCw } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +19,7 @@ interface DrawingPath {
   bounds?: { x: number; y: number; width: number; height: number };
   originalFreehand?: DrawingPath; // Track original before smart conversion
   isSmartConverted?: boolean; // Flag for smart conversions
+  rotation?: number; // Rotation angle in degrees
 }
 
 interface ImageEditorProps {
@@ -51,6 +52,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [showTrainingBanner, setShowTrainingBanner] = useState(true);
   const [fixMode, setFixMode] = useState(false);
   const [showQuickCorrection, setShowQuickCorrection] = useState(false);
+  const [previewRotation, setPreviewRotation] = useState(0);
+  const [showRotationControls, setShowRotationControls] = useState(false);
   
   // Auto-hide training banner after 5 seconds
   React.useEffect(() => {
@@ -61,6 +64,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       return () => clearTimeout(timer);
     }
   }, [trainingMode, showTrainingBanner]);
+  
+  // Redraw canvas when preview rotation changes for live preview
+  React.useEffect(() => {
+    if (pendingTraining && previewRotation !== 0) {
+      setupCanvasWithDrawings();
+    }
+  }, [previewRotation, pendingTraining, setupCanvasWithDrawings]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -868,6 +878,25 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const startY = path.points[1];
     const endX = path.points[path.points.length - 2];
     const endY = path.points[path.points.length - 1];
+    
+    // Handle rotation if specified
+    const rotation = path.rotation || 0;
+    const needsRotation = rotation !== 0 && path.shape !== 'circle' && path.shape !== 'freehand';
+    
+    if (needsRotation) {
+      // Calculate center point for rotation
+      const minX = Math.min(...path.points.filter((_, i) => i % 2 === 0));
+      const maxX = Math.max(...path.points.filter((_, i) => i % 2 === 0));
+      const minY = Math.min(...path.points.filter((_, i) => i % 2 === 1));
+      const maxY = Math.max(...path.points.filter((_, i) => i % 2 === 1));
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+      
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-centerX, -centerY);
+    }
 
     switch (path.shape) {
       case 'line':
@@ -1040,6 +1069,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         ctx.stroke();
         break;
     }
+    
+    // Restore canvas context if rotation was applied
+    if (needsRotation) {
+      ctx.restore();
+    }
   }, [selectedShapeIndex, moveMode]);
 
   // Helper function to calculate distance from point to line segment
@@ -1139,10 +1173,17 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       drawings.forEach((path, index) => {
         if (path.points.length < 2) return;
         const isSelected = moveMode && selectedShapeIndex === index;
-        drawSmartShape(ctx, path, isSelected);
+        
+        // Apply preview rotation if this is the last shape and we're in correction mode
+        const isLastShape = index === drawings.length - 1;
+        const pathToRender = (isLastShape && pendingTraining && previewRotation !== 0) 
+          ? { ...path, rotation: previewRotation }
+          : path;
+        
+        drawSmartShape(ctx, pathToRender, isSelected);
       });
     }, 10); // Much shorter delay
-  }, [setupCanvas, drawings, drawSmartShape, selectedShapeIndex, moveMode]);
+  }, [setupCanvas, drawings, drawSmartShape, selectedShapeIndex, moveMode, pendingTraining, previewRotation]);
 
   const stopDrawing = useCallback(() => {
     // Handle stopping move/drag mode
@@ -2005,6 +2046,55 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   )}
                 </div>
                 
+                {/* Rotation Controls - Show when same shape but different angle needed */}
+                {(trainingShape === pendingTraining.shape || !trainingShape) && pendingTraining.shape !== 'circle' && pendingTraining.shape !== 'freehand' && (
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-yellow-700 dark:text-yellow-300">
+                        🔄 Correct Angle?
+                      </p>
+                      <button
+                        onClick={() => setShowRotationControls(!showRotationControls)}
+                        className="text-xs text-yellow-600 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-200 transition-colors"
+                      >
+                        {showRotationControls ? 'Hide' : 'Adjust'}
+                      </button>
+                    </div>
+                    
+                    {showRotationControls && (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setPreviewRotation(previewRotation - 15)}
+                            className="p-1 bg-white dark:bg-gray-700 rounded border border-yellow-300 dark:border-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800 transition-colors"
+                          >
+                            <RotateCw className="w-3 h-3 transform rotate-180" />
+                          </button>
+                          <div className="flex-1 text-center">
+                            <span className="text-xs text-yellow-700 dark:text-yellow-300">
+                              {previewRotation}°
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => setPreviewRotation(previewRotation + 15)}
+                            className="p-1 bg-white dark:bg-gray-700 rounded border border-yellow-300 dark:border-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800 transition-colors"
+                          >
+                            <RotateCw className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <div className="text-center">
+                          <button
+                            onClick={() => setPreviewRotation(0)}
+                            className="text-xs text-yellow-600 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-200 transition-colors"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
                 <div className="max-h-60 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-1.5">
                     {[
@@ -2051,6 +2141,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     setShowQuickCorrection(false);
                     setPendingTraining(null);
                     setTrainingShape('');
+                    setPreviewRotation(0);
+                    setShowRotationControls(false);
                   }}
                   variant="outline" 
                   size="sm"
@@ -2060,27 +2152,27 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 </Button>
                 <Button 
                   onClick={() => {
-                    if (trainingShape && pendingTraining) {
+                    if (pendingTraining) {
                       // Transform the shape visually on screen
                       const updatedDrawings = [...drawings];
                       const lastIndex = updatedDrawings.length - 1;
                       if (lastIndex >= 0) {
                         const originalDrawing = updatedDrawings[lastIndex];
                         
-                        // Simply update the shape type - the rendering will handle the visual change
+                        // Update shape type and rotation
                         updatedDrawings[lastIndex] = {
                           ...originalDrawing,
-                          shape: trainingShape as DrawingPath['shape']
+                          shape: trainingShape ? trainingShape as DrawingPath['shape'] : originalDrawing.shape,
+                          rotation: previewRotation !== 0 ? previewRotation : originalDrawing.rotation
                         };
                         setDrawings(updatedDrawings);
-                        
-                        // The component will automatically re-render with the new shape
                       }
 
                       // Submit training data
                       submitTrainingMutation.mutate({
                         originalShape: pendingTraining.shape,
-                        correctedShape: trainingShape,
+                        correctedShape: trainingShape || pendingTraining.shape,
+                        rotation: previewRotation,
                         points: pendingTraining.points,
                         boundingBox: pendingTraining.bounds || { minX: 0, minY: 0, maxX: 100, maxY: 100 }
                       });
@@ -2089,12 +2181,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                       setShowQuickCorrection(false);
                       setPendingTraining(null);
                       setTrainingShape('');
+                      setPreviewRotation(0);
+                      setShowRotationControls(false);
                       setLastRecognizedShape(null);
                     }
                   }}
-                  disabled={!trainingShape || submitTrainingMutation.isPending}
+                  disabled={(!trainingShape && previewRotation === 0) || submitTrainingMutation.isPending}
                   className={`flex-1 transition-all duration-200 ${
-                    trainingShape && trainingShape !== pendingTraining?.shape
+                    (trainingShape && trainingShape !== pendingTraining?.shape) || previewRotation !== 0
                       ? 'bg-orange-600 hover:bg-orange-700' 
                       : 'bg-green-600 hover:bg-green-700'
                   }`}
@@ -2104,10 +2198,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
                       Updating...
                     </>
-                  ) : trainingShape && trainingShape !== pendingTraining?.shape ? (
+                  ) : (trainingShape && trainingShape !== pendingTraining?.shape) || previewRotation !== 0 ? (
                     <>
                       <RefreshCw className="w-4 h-4 mr-2" />
-                      Transform to {trainingShape}
+                      {trainingShape && trainingShape !== pendingTraining?.shape 
+                        ? `Transform to ${trainingShape}` 
+                        : previewRotation !== 0 
+                        ? `Rotate ${previewRotation}°` 
+                        : 'Apply Changes'}
                     </>
                   ) : (
                     <>

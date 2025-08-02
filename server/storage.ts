@@ -1,4 +1,4 @@
-import { type Feedback, type InsertFeedback, type UpdateFeedback } from "@shared/schema";
+import { type Feedback, type InsertFeedback, type UpdateFeedback, type InsertComment, type FeedbackComment } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -20,15 +20,24 @@ export interface IStorage {
     issues: number;
     archived: number;
   }>;
+  
+  // Community methods
+  toggleLike(feedbackId: string, userIdentifier: string): Promise<{ liked: boolean; count: number }>;
+  addComment(feedbackId: string, comment: InsertComment): Promise<FeedbackComment>;
+  getComments(feedbackId: string): Promise<FeedbackComment[]>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, any>;
   private feedbackList: Map<string, Feedback>;
+  private likes: Map<string, Set<string>>; // feedbackId -> Set of userIdentifiers
+  private comments: Map<string, FeedbackComment[]>; // feedbackId -> comments
 
   constructor() {
     this.users = new Map();
     this.feedbackList = new Map();
+    this.likes = new Map();
+    this.comments = new Map();
   }
 
   async getUser(id: string): Promise<any | undefined> {
@@ -71,6 +80,9 @@ export class MemStorage implements IStorage {
       mergedWithId: null,
       updatedAt: new Date(),
       screenshotUrls: insertFeedback.screenshotUrls || null,
+      likesCount: 0,
+      commentsCount: 0,
+      submitterName: insertFeedback.submitterName || null,
     };
     this.feedbackList.set(id, feedback);
     return feedback;
@@ -133,6 +145,65 @@ export class MemStorage implements IStorage {
       issues: allFeedback.filter(f => f.category === "issues" && !f.isArchived).length,
       archived: allFeedback.filter(f => f.isArchived).length,
     };
+  }
+
+  async toggleLike(feedbackId: string, userIdentifier: string): Promise<{ liked: boolean; count: number }> {
+    if (!this.likes.has(feedbackId)) {
+      this.likes.set(feedbackId, new Set());
+    }
+    
+    const likesSet = this.likes.get(feedbackId)!;
+    const wasLiked = likesSet.has(userIdentifier);
+    
+    if (wasLiked) {
+      likesSet.delete(userIdentifier);
+    } else {
+      likesSet.add(userIdentifier);
+    }
+    
+    // Update the feedback's likes count
+    const feedback = this.feedbackList.get(feedbackId);
+    if (feedback) {
+      const updated: Feedback = {
+        ...feedback,
+        likesCount: likesSet.size,
+        updatedAt: new Date(),
+      };
+      this.feedbackList.set(feedbackId, updated);
+    }
+    
+    return { liked: !wasLiked, count: likesSet.size };
+  }
+
+  async addComment(feedbackId: string, insertComment: InsertComment): Promise<FeedbackComment> {
+    const comment: FeedbackComment = {
+      ...insertComment,
+      id: randomUUID(),
+      createdAt: new Date(),
+    };
+    
+    if (!this.comments.has(feedbackId)) {
+      this.comments.set(feedbackId, []);
+    }
+    
+    this.comments.get(feedbackId)!.push(comment);
+    
+    // Update the feedback's comments count
+    const feedback = this.feedbackList.get(feedbackId);
+    if (feedback) {
+      const updated: Feedback = {
+        ...feedback,
+        commentsCount: this.comments.get(feedbackId)!.length,
+        updatedAt: new Date(),
+      };
+      this.feedbackList.set(feedbackId, updated);
+    }
+    
+    return comment;
+  }
+
+  async getComments(feedbackId: string): Promise<FeedbackComment[]> {
+    return this.comments.get(feedbackId) || [];
   }
 }
 

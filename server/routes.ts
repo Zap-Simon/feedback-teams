@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema, updateFeedbackSchema } from "@shared/schema";
+import { insertFeedbackSchema, updateFeedbackSchema, insertCommentSchema } from "@shared/schema";
 import { z } from "zod";
 import {
   ObjectStorageService,
@@ -47,6 +47,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ message: "Failed to create feedback" });
       }
+    }
+  });
+
+  // Community routes
+  app.post("/api/feedback/:id/like", async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userIdentifier = req.ip || req.session?.id || "anonymous";
+      
+      const result = await storage.toggleLike(id, userIdentifier);
+      res.json(result);
+    } catch (error) {
+      console.error("Error toggling like:", error);
+      res.status(500).json({ message: "Failed to toggle like" });
+    }
+  });
+
+  app.post("/api/feedback/:id/comments", async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertCommentSchema.parse({
+        ...req.body,
+        feedbackId: id,
+        userIdentifier: req.ip || req.session?.id || "anonymous",
+      });
+      
+      const comment = await storage.addComment(id, validatedData);
+      res.status(201).json(comment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Validation error",
+          errors: error.errors 
+        });
+      } else {
+        console.error("Error adding comment:", error);
+        res.status(500).json({ message: "Failed to add comment" });
+      }
+    }
+  });
+
+  app.get("/api/feedback/:id/comments", async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const comments = await storage.getComments(id);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ message: "Failed to fetch comments" });
     }
   });
 

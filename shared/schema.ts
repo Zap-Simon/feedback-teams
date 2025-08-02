@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
 export const feedback = pgTable("feedback", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -10,6 +11,7 @@ export const feedback = pgTable("feedback", {
   screenshotUrls: text("screenshot_urls").array(),
   mood: text("mood"), // Optional mood emoji for admin insights
   submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+  submitterName: text("submitter_name"), // Optional name for field users
   
   // Admin fields
   title: text("title"), // Admin-assigned title
@@ -17,7 +19,47 @@ export const feedback = pgTable("feedback", {
   isArchived: boolean("is_archived").default(false), // Archive status
   mergedWithId: varchar("merged_with_id"), // Reference to another feedback if merged
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  
+  // Community features
+  likesCount: integer("likes_count").default(0).notNull(),
+  commentsCount: integer("comments_count").default(0).notNull(),
 });
+
+export const feedbackLikes = pgTable("feedback_likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feedbackId: varchar("feedback_id").notNull().references(() => feedback.id, { onDelete: "cascade" }),
+  userIdentifier: text("user_identifier").notNull(), // Could be IP, session, or name
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const feedbackComments = pgTable("feedback_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feedbackId: varchar("feedback_id").notNull().references(() => feedback.id, { onDelete: "cascade" }),
+  commenterName: text("commenter_name"), // Optional name
+  comment: text("comment").notNull(),
+  userIdentifier: text("user_identifier").notNull(), // Could be IP, session, or name
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Relations
+export const feedbackRelations = relations(feedback, ({ many }) => ({
+  likes: many(feedbackLikes),
+  comments: many(feedbackComments),
+}));
+
+export const feedbackLikesRelations = relations(feedbackLikes, ({ one }) => ({
+  feedback: one(feedback, {
+    fields: [feedbackLikes.feedbackId],
+    references: [feedback.id],
+  }),
+}));
+
+export const feedbackCommentsRelations = relations(feedbackComments, ({ one }) => ({
+  feedback: one(feedback, {
+    fields: [feedbackComments.feedbackId],
+    references: [feedback.id],
+  }),
+}));
 
 export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   id: true,
@@ -27,6 +69,8 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   isArchived: true,
   mergedWithId: true,
   updatedAt: true,
+  likesCount: true,
+  commentsCount: true,
 }).extend({
   category: z.enum(["ideas", "confusion", "issues"], {
     required_error: "Please select a feedback category",
@@ -34,6 +78,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
   message: z.string().min(10, "Feedback must be at least 10 characters long"),
   screenshotUrls: z.array(z.string()).optional(),
   mood: z.string().optional(), // Optional mood emoji
+  submitterName: z.string().optional(), // Optional name for field users
 });
 
 // Admin update schema for updating feedback
@@ -44,6 +89,25 @@ export const updateFeedbackSchema = z.object({
   mergedWithId: z.string().optional(),
 });
 
+// Like schema
+export const insertLikeSchema = createInsertSchema(feedbackLikes).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Comment schema
+export const insertCommentSchema = createInsertSchema(feedbackComments).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  comment: z.string().min(1, "Comment cannot be empty"),
+  commenterName: z.string().optional(),
+});
+
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type UpdateFeedback = z.infer<typeof updateFeedbackSchema>;
+export type InsertLike = z.infer<typeof insertLikeSchema>;
+export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type Feedback = typeof feedback.$inferSelect;
+export type FeedbackLike = typeof feedbackLikes.$inferSelect;
+export type FeedbackComment = typeof feedbackComments.$inferSelect;

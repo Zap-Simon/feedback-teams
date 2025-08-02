@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { MessageSquare, Settings, Send, CheckCircle, Shield } from "lucide-react";
+import { MessageSquare, Settings, Send, CheckCircle, Shield, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -176,6 +176,26 @@ export default function FeedbackForm() {
                       )}
                     />
 
+                    {/* Optional Name Field */}
+                    <FormField
+                      control={form.control}
+                      name="submitterName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium text-gray-700">Name (optional)</FormLabel>
+                          <FormControl>
+                            <input
+                              type="text"
+                              placeholder="Your name (for community visibility)"
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     {/* Multi-Image Upload with Drawing */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700">Screenshots (optional)</label>
@@ -221,7 +241,7 @@ export default function FeedbackForm() {
               </div>
             </div>
             
-            <div className="pt-8">
+            <div className="pt-8 space-y-3">
               <Button 
                 onClick={handleSubmitAnother}
                 className="modern-button w-full h-12 text-base font-semibold animate-in slide-in-from-bottom duration-500 delay-300"
@@ -229,6 +249,12 @@ export default function FeedbackForm() {
                 <MessageSquare className="w-4 h-4 mr-2" />
                 Submit Another
               </Button>
+              <Link href="/community">
+                <Button variant="outline" className="w-full h-12 text-base font-medium animate-in slide-in-from-bottom duration-500 delay-400">
+                  <Users className="w-4 h-4 mr-2" />
+                  View Community Feedback
+                </Button>
+              </Link>
             </div>
           </div>
         )}

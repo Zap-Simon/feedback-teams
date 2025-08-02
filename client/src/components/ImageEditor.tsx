@@ -89,7 +89,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         setRecentDrawingCount(1); // Reset counter for new drawing session
       }
       setLastDrawingTime(now);
-    } else {
+    } else if (!isDrawing) {
       // Dynamic delay based on recent drawing activity
       const isMultiPart = recentDrawingCount > 1;
       const delay = isMultiPart ? 3000 : 1500; // 3s for multi-part, 1.5s for single strokes
@@ -97,13 +97,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       const timer = setTimeout(() => {
         setShowToolsDelayed(true);
         // Reset counter after tools reappear
-        if (!isDrawing) {
-          setTimeout(() => setRecentDrawingCount(0), 1000);
-        }
+        setTimeout(() => setRecentDrawingCount(0), 1000);
       }, delay);
       return () => clearTimeout(timer);
     }
-  }, [isDrawing, lastDrawingTime, recentDrawingCount]);
+  }, [isDrawing]);
 
   // Ensure tools are visible when editor first opens
   React.useEffect(() => {

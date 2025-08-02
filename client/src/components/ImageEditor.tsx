@@ -1035,15 +1035,15 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [isOpen, setupCanvasWithDrawings]);
 
-  // Reset drawings when initialDrawings changes or when editor opens
+  // Reset drawings when editor opens - use initialDrawings or empty array for new images
   React.useEffect(() => {
     if (isOpen) {
-      setDrawings(initialDrawings);
+      setDrawings(initialDrawings || []);
       setSelectedShapeIndex(null);
       setMoveMode(false);
       setIsDragging(false);
     }
-  }, [isOpen, initialDrawings]);
+  }, [isOpen, imageSrc]); // React to isOpen and imageSrc changes, not initialDrawings
 
   // Set up resize listener
   React.useEffect(() => {

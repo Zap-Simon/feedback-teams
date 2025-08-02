@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Undo, Save, Palette, Sparkles, Download } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download, Move } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface DrawingPath {
@@ -12,6 +12,8 @@ interface DrawingPath {
   startPoint?: { x: number; y: number };
   endPoint?: { x: number; y: number };
   bounds?: { x: number; y: number; width: number; height: number };
+  originalFreehand?: DrawingPath; // Track original before smart conversion
+  isSmartConverted?: boolean; // Flag for smart conversions
 }
 
 interface ImageEditorProps {
@@ -30,6 +32,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const [smartMode, setSmartMode] = useState(true);
   const [selectedShapeIndex, setSelectedShapeIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [moveMode, setMoveMode] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -159,47 +162,74 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     // Must have reasonable size for a rectangle
     if (width < 30 || height < 30) return false;
     
-    // NEW APPROACH: Detect straight line segments
+    // MOBILE-FRIENDLY APPROACH: Detect straight lines better for finger/thumb drawing
     let straightSegments = 0;
     let sharpTurns = 0;
+    let horizontalLines = 0;
+    let verticalLines = 0;
     
-    for (let i = 6; i < points.length - 6; i += 2) {
-      // Check if this segment is roughly straight
-      const segmentStart = { x: points[i - 6], y: points[i - 5] };
-      const segmentMid = { x: points[i], y: points[i + 1] };
-      const segmentEnd = { x: points[i + 6], y: points[i + 7] };
+    // Analyze in smaller chunks for mobile touch patterns
+    for (let i = 4; i < points.length - 4; i += 2) {
+      const windowSize = 6; // Smaller window for mobile analysis
+      const startIdx = Math.max(0, i - windowSize);
+      const endIdx = Math.min(points.length - 2, i + windowSize);
       
-      // Calculate if points form a straight line (low deviation)
-      const expectedY = segmentStart.y + ((segmentEnd.y - segmentStart.y) * (segmentMid.x - segmentStart.x)) / (segmentEnd.x - segmentStart.x);
-      const expectedX = segmentStart.x + ((segmentEnd.x - segmentStart.x) * (segmentMid.y - segmentStart.y)) / (segmentEnd.y - segmentStart.y);
-      
-      const yDeviation = Math.abs(segmentMid.y - expectedY);
-      const xDeviation = Math.abs(segmentMid.x - expectedX);
-      
-      // If deviation is low, it's a straight segment
-      if (yDeviation < 8 || xDeviation < 8) {
-        straightSegments++;
+      if (endIdx - startIdx >= 4) {
+        const segmentPoints = points.slice(startIdx, endIdx + 2);
+        
+        // Check if this segment is roughly horizontal or vertical
+        const deltaX = Math.abs(segmentPoints[segmentPoints.length - 2] - segmentPoints[0]);
+        const deltaY = Math.abs(segmentPoints[segmentPoints.length - 1] - segmentPoints[1]);
+        
+        // Mobile-friendly thresholds - more lenient for finger drawing
+        if (deltaY < 15 && deltaX > 25) { // Horizontal line
+          horizontalLines++;
+          straightSegments++;
+        } else if (deltaX < 15 && deltaY > 25) { // Vertical line  
+          verticalLines++;
+          straightSegments++;
+        } else {
+          // Check for diagonal straight line with mobile tolerance
+          const lineLength = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+          if (lineLength > 30) {
+            let maxDeviation = 0;
+            for (let j = 2; j < segmentPoints.length - 2; j += 2) {
+              const expectedX = segmentPoints[0] + (deltaX * j) / (segmentPoints.length - 2);
+              const expectedY = segmentPoints[1] + (deltaY * j) / (segmentPoints.length - 2);
+              const actualX = segmentPoints[j];
+              const actualY = segmentPoints[j + 1];
+              const deviation = Math.sqrt(Math.pow(actualX - expectedX, 2) + Math.pow(actualY - expectedY, 2));
+              maxDeviation = Math.max(maxDeviation, deviation);
+            }
+            
+            if (maxDeviation < 12) { // More tolerant for mobile
+              straightSegments++;
+            }
+          }
+        }
       }
       
-      // Check for sharp direction changes (corners)
-      if (i >= 8) {
+      // Check for corners with mobile-friendly detection
+      if (i >= 6 && i < points.length - 6) {
         const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
-        const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
+        const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
         let angleDiff = Math.abs(angle1 - angle2);
         
         if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
         
-        // Count sharp turns (90° ± 30°)
-        if (angleDiff > 1.0 && angleDiff < 2.5) {
+        // More lenient corner detection for mobile (60° to 120°)
+        if (angleDiff > 0.8 && angleDiff < 2.2) {
           sharpTurns++;
         }
       }
     }
     
-    const straightRatio = straightSegments / (points.length / 2);
+    const straightRatio = straightSegments / Math.max(1, (points.length / 8));
+    const hasGoodCorners = sharpTurns >= 3 && sharpTurns <= 6;
+    const hasGoodLines = horizontalLines >= 1 && verticalLines >= 1; // At least one of each
     
-    // Rectangle criteria: high straight segment ratio + 3-6 sharp turns
-    return straightRatio > 0.4 && sharpTurns >= 3 && sharpTurns <= 6;
+    // Mobile-friendly rectangle criteria
+    return (straightRatio > 0.3 && hasGoodCorners) || (hasGoodLines && sharpTurns >= 2);
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
@@ -766,6 +796,39 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               </button>
               <span className="text-white text-xs mt-1 font-medium">
                 {smartMode ? 'Smart' : 'Free'}
+              </span>
+            </div>
+
+            {/* Move Tool Toggle */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMoveMode(!moveMode);
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMoveMode(!moveMode);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  moveMode 
+                    ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
+                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                }`}
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+              >
+                <Move className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">
+                {moveMode ? 'Move' : 'Draw'}
               </span>
             </div>
 

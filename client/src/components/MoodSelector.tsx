@@ -38,9 +38,9 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md mx-auto bg-gradient-to-br from-blue-50 to-purple-50 border-0 shadow-xl">
+      <DialogContent className="sm:max-w-sm mx-auto bg-white border-0 shadow-2xl rounded-2xl">
         <DialogHeader className="text-center pb-4">
-          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <DialogTitle className="text-xl font-semibold text-gray-900">
             How are you feeling?
           </DialogTitle>
           <p className="text-gray-600 text-sm mt-2">
@@ -53,10 +53,10 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
             <div key={mood.emoji} className="flex flex-col items-center">
               <button
                 onClick={() => handleMoodClick(mood.emoji)}
-                className={`w-14 h-14 rounded-full flex items-center justify-center text-3xl transition-all duration-200 hover:scale-110 active:scale-95 ${
+                className={`w-14 h-14 rounded-xl flex items-center justify-center text-3xl transition-all duration-200 hover:scale-105 active:scale-95 ${
                   selectedMood === mood.emoji
-                    ? 'bg-blue-100 ring-2 ring-blue-500 shadow-lg scale-110'
-                    : 'bg-white hover:bg-gray-50 shadow-md hover:shadow-lg'
+                    ? 'bg-primary/10 ring-2 ring-primary shadow-lg scale-105'
+                    : 'bg-gray-50 hover:bg-gray-100 border border-gray-200 hover:border-gray-300 hover:shadow-md'
                 }`}
                 title={`${mood.label} - ${mood.description}`}
               >
@@ -71,7 +71,7 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
 
         {selectedMood && (
           <div className="text-center py-2">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-700 font-medium">
               Selected: <span className="text-lg">{selectedMood}</span> {moods.find(m => m.emoji === selectedMood)?.label}
             </p>
           </div>
@@ -81,13 +81,13 @@ export function MoodSelector({ isOpen, onClose, onMoodSelect }: MoodSelectorProp
           <Button
             variant="outline"
             onClick={handleSkip}
-            className="flex-1 border-gray-300 hover:bg-gray-50"
+            className="flex-1 border-gray-300 hover:bg-gray-50 rounded-lg"
           >
             Skip
           </Button>
           <Button
             onClick={handleSubmit}
-            className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg"
+            className="flex-1 modern-button text-white shadow-lg rounded-lg"
           >
             {selectedMood ? 'Submit with Mood' : 'Submit'}
           </Button>

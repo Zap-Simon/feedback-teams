@@ -4,18 +4,37 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import FeedbackForm from "@/pages/feedback-form";
-import AdminDashboard from "@/pages/admin-dashboard";
-import Community from "@/pages/community";
-import { TrainingDashboard } from "@/pages/training-dashboard";
+import { 
+  LazyWrapper,
+  LazyFeedbackForm,
+  LazyAdminDashboard,
+  LazyCommunity,
+  LazyTrainingDashboard
+} from "@/components/LazyComponents";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={FeedbackForm} />
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/community" component={Community} />
-      <Route path="/training" component={TrainingDashboard} />
+      <Route path="/" component={() => (
+        <LazyWrapper>
+          <LazyFeedbackForm />
+        </LazyWrapper>
+      )} />
+      <Route path="/admin" component={() => (
+        <LazyWrapper>
+          <LazyAdminDashboard />
+        </LazyWrapper>
+      )} />
+      <Route path="/community" component={() => (
+        <LazyWrapper>
+          <LazyCommunity />
+        </LazyWrapper>
+      )} />
+      <Route path="/training" component={() => (
+        <LazyWrapper>
+          <LazyTrainingDashboard />
+        </LazyWrapper>
+      )} />
       <Route component={NotFound} />
     </Switch>
   );

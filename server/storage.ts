@@ -108,6 +108,7 @@ export class MemStorage implements IStorage {
       likesCount: 0,
       commentsCount: 0,
       submitterName: insertFeedback.submitterName || null,
+      mood: insertFeedback.mood || null,
     };
     this.feedbackList.set(id, feedback);
     return feedback;
@@ -205,6 +206,7 @@ export class MemStorage implements IStorage {
       ...insertComment,
       id: randomUUID(),
       createdAt: new Date(),
+      commenterName: insertComment.commenterName || null,
     };
     
     if (!this.comments.has(feedbackId)) {
@@ -381,7 +383,7 @@ export class MemStorage implements IStorage {
     return { overall, byShape, trends };
   }
 
-  async updateDetectionRules(shapeType?: string, threshold = 0.1): Promise<{
+  async retrainShapeDetection(shapeType?: string, threshold = 0.1): Promise<{
     updated: boolean;
     improvements: Record<string, number>;
     newThresholds: Record<string, any>;
@@ -417,7 +419,7 @@ export class MemStorage implements IStorage {
         
         newThresholds[`${shape}_rotation`] = {
           tolerance: rotationStd * 2, // 2 standard deviations
-          commonAngles: [...new Set(rotations.map(r => Math.round(r / 15) * 15))] // Round to 15° increments
+          commonAngles: Array.from(new Set(rotations.map(r => Math.round(r / 15) * 15))) // Round to 15° increments
         };
       }
     });

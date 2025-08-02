@@ -2,7 +2,7 @@
 
 ## Overview
 
-A mobile-first feedback collection app for AroFlo field glaziers with anonymous submissions and admin dashboard. Built with React frontend and Express backend, featuring AroFlo's branding and advanced screenshot editing capabilities. The system allows glaziers to submit categorized feedback (ideas, confusion, issues) with optional screenshots through a mobile-optimized interface that includes a Snapchat-style fullscreen image editor with intelligent shape recognition, while administrators can view submissions and statistics through a desktop dashboard.
+A mobile-first feedback collection app for AroFlo field glaziers with anonymous submissions and admin dashboard. Built with React frontend and Express backend, featuring AroFlo's branding and advanced screenshot editing capabilities. The system allows glaziers to submit categorized feedback (ideas, confusion, issues) with optional screenshots through a mobile-optimized interface that includes a Snapchat-style fullscreen image editor with intelligent shape recognition and machine learning training capabilities, while administrators can view submissions and statistics through a desktop dashboard.
 
 ## Drawing System Technology
 - **Core Technology**: Custom HTML5 Canvas implementation with TypeScript
@@ -10,6 +10,8 @@ A mobile-first feedback collection app for AroFlo field glaziers with anonymous 
 - **Smart Features**: Automatic line connection, shape cleanup, and intelligent drawing assistance
 - **Mobile Optimized**: Touch-friendly interface with fullscreen editing like Snapchat
 - **No External Libraries**: Pure canvas-based drawing system with custom shape detection algorithms
+- **Machine Learning Training**: User-driven training mode to improve shape detection through feedback collection
+- **Training Data Storage**: PostgreSQL database stores drawing coordinates, user corrections, and shape metadata
 
 ## Mobile Photo Saving Architecture
 - **Web Share API**: Primary method using navigator.share() for iOS 15+ and Android Chrome
@@ -45,13 +47,17 @@ Date format: New Zealand format (day/month/year) - e.g., 3/01/2025, 15:30
 - **Database**: PostgreSQL with Neon serverless integration
 - **Schema**: Centralized schema definitions in shared directory
 - **Migrations**: Drizzle Kit for database migrations
-- **Models**: Feedback table with categories (ideas, confusion, issues), messages, optional screenshot URLs, and timestamps
+- **Models**: 
+  - Feedback table with categories (ideas, confusion, issues), messages, optional screenshot URLs, and timestamps
+  - Shape training table for machine learning data: drawing coordinates, actual vs detected shapes, rotation angles, aspect ratios
 
 ### API Design
 - **REST Endpoints**: 
   - GET `/api/feedback` - Retrieve all feedback with optional category filtering
   - GET `/api/feedback/stats` - Get aggregated statistics
   - POST `/api/feedback` - Submit new feedback
+  - POST `/api/training/shapes` - Submit shape training data for machine learning
+  - GET `/api/training/shapes` - Retrieve training data with optional shape filtering
 - **Error Handling**: Centralized error middleware with structured error responses
 - **Validation**: Request validation using Zod schemas before database operations
 

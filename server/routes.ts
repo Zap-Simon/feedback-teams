@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema, updateFeedbackSchema, insertCommentSchema } from "@shared/schema";
+import { insertFeedbackSchema, updateFeedbackSchema, insertCommentSchema, insertShapeTrainingSchema } from "@shared/schema";
 import { z } from "zod";
 import {
   ObjectStorageService,
@@ -199,6 +199,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error normalizing screenshot URL:', error);
       res.status(500).json({ error: 'Failed to normalize URL' });
+    }
+  });
+
+  // Shape training API routes
+  app.post("/api/training/shapes", async (req, res) => {
+    try {
+      const validatedData = insertShapeTrainingSchema.parse(req.body);
+      const training = await storage.createShapeTraining(validatedData);
+      res.status(201).json(training);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Validation error",
+          errors: error.errors 
+        });
+      } else {
+        res.status(500).json({ message: "Failed to save training data" });
+      }
+    }
+  });
+
+  app.get("/api/training/shapes", async (req, res) => {
+    try {
+      const shape = req.query.shape as string;
+      const training = shape 
+        ? await storage.getShapeTrainingByShape(shape)
+        : await storage.getShapeTraining();
+      res.json(training);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch training data" });
     }
   });
 

@@ -1,4 +1,4 @@
-import { type Feedback, type InsertFeedback, type UpdateFeedback, type InsertComment, type FeedbackComment } from "@shared/schema";
+import { type Feedback, type InsertFeedback, type UpdateFeedback, type InsertComment, type FeedbackComment, type InsertShapeTraining, type ShapeTraining } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -25,6 +25,11 @@ export interface IStorage {
   toggleLike(feedbackId: string, userIdentifier: string): Promise<{ liked: boolean; count: number }>;
   addComment(feedbackId: string, comment: InsertComment): Promise<FeedbackComment>;
   getComments(feedbackId: string): Promise<FeedbackComment[]>;
+  
+  // Shape training methods
+  createShapeTraining(training: InsertShapeTraining): Promise<ShapeTraining>;
+  getShapeTraining(): Promise<ShapeTraining[]>;
+  getShapeTrainingByShape(shape: string): Promise<ShapeTraining[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -32,12 +37,14 @@ export class MemStorage implements IStorage {
   private feedbackList: Map<string, Feedback>;
   private likes: Map<string, Set<string>>; // feedbackId -> Set of userIdentifiers
   private comments: Map<string, FeedbackComment[]>; // feedbackId -> comments
+  private shapeTrainingData: Map<string, ShapeTraining>; // Training data storage
 
   constructor() {
     this.users = new Map();
     this.feedbackList = new Map();
     this.likes = new Map();
     this.comments = new Map();
+    this.shapeTrainingData = new Map();
   }
 
   async getUser(id: string): Promise<any | undefined> {
@@ -204,6 +211,29 @@ export class MemStorage implements IStorage {
 
   async getComments(feedbackId: string): Promise<FeedbackComment[]> {
     return this.comments.get(feedbackId) || [];
+  }
+
+  // Shape training methods
+  async createShapeTraining(insertTraining: InsertShapeTraining): Promise<ShapeTraining> {
+    const id = randomUUID();
+    const training: ShapeTraining = {
+      ...insertTraining,
+      id,
+      createdAt: new Date(),
+    };
+    this.shapeTrainingData.set(id, training);
+    return training;
+  }
+
+  async getShapeTraining(): Promise<ShapeTraining[]> {
+    return Array.from(this.shapeTrainingData.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getShapeTrainingByShape(shape: string): Promise<ShapeTraining[]> {
+    const allTraining = await this.getShapeTraining();
+    return allTraining.filter(t => t.actualShape === shape);
   }
 }
 

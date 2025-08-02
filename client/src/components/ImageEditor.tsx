@@ -1,9 +1,12 @@
 import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Undo, Save, Palette, Sparkles, Download, Move, Check } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { X, Undo, Save, Palette, Sparkles, Download, Move, Check, GraduationCap, Send } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 import html2canvas from 'html2canvas';
 
 interface DrawingPath {
@@ -28,6 +31,7 @@ interface ImageEditorProps {
 
 export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings = [] }: ImageEditorProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [drawings, setDrawings] = useState<DrawingPath[]>(initialDrawings);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentColor, setCurrentColor] = useState("#ef4444");
@@ -40,8 +44,41 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [dragStartPos, setDragStartPos] = useState<{ x: number; y: number } | null>(null);
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'success'>('idle');
   const [showFlash, setShowFlash] = useState(false);
+  const [trainingMode, setTrainingMode] = useState(false);
+  const [pendingTraining, setPendingTraining] = useState<DrawingPath | null>(null);
+  const [trainingShape, setTrainingShape] = useState<string>('');
+  const [showTrainingDialog, setShowTrainingDialog] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+
+  // Training data mutation
+  const submitTrainingMutation = useMutation({
+    mutationFn: async (trainingData: any) => {
+      const response = await fetch('/api/training/shapes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(trainingData),
+      });
+      if (!response.ok) throw new Error('Failed to submit training data');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Training data saved!",
+        description: "Thank you for helping improve shape detection",
+      });
+      setShowTrainingDialog(false);
+      setPendingTraining(null);
+      setTrainingShape('');
+    },
+    onError: () => {
+      toast({
+        title: "Error saving training data",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  });
 
   // Enhanced shape recognition with line connection
   const analyzeShape = useCallback((points: number[]): DrawingPath['shape'] => {
@@ -968,6 +1005,12 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           setLastRecognizedShape(recognizedShape || null);
           setTimeout(() => setLastRecognizedShape(null), 2000);
           
+          // Training mode - ask user to correct shape if in training mode
+          if (trainingMode) {
+            setPendingTraining(lastDrawing);
+            setShowTrainingDialog(true);
+          }
+          
           // Redraw the canvas with the smart shape
           setTimeout(() => {
             const canvas = canvasRef.current;
@@ -983,7 +1026,47 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       
       return newDrawings;
     });
-  }, [isDrawing, analyzeShape, smartMode, moveMode, isDragging]);
+  }, [isDrawing, analyzeShape, smartMode, moveMode, isDragging, trainingMode]);
+
+  const submitTrainingData = useCallback(() => {
+    if (!pendingTraining || !trainingShape) return;
+
+    // Calculate bounding box and rotation
+    const points = pendingTraining.points;
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const minX = Math.min(...xCoords);
+    const maxX = Math.max(...xCoords);
+    const minY = Math.min(...yCoords);
+    const maxY = Math.max(...yCoords);
+    
+    let rotation = null;
+    let aspectRatio = null;
+    
+    if (trainingShape === 'rectangle') {
+      // Calculate rotation for rectangles
+      const width = maxX - minX;
+      const height = maxY - minY;
+      aspectRatio = width / height;
+      
+      // Simple rotation calculation based on first and last points
+      const dx = points[points.length - 2] - points[0];
+      const dy = points[points.length - 1] - points[1];
+      rotation = Math.atan2(dy, dx) * (180 / Math.PI);
+    }
+    
+    const trainingData = {
+      points: pendingTraining.points,
+      actualShape: trainingShape,
+      rotation,
+      aspectRatio,
+      boundingBox: { minX, maxX, minY, maxY },
+      detectedShape: pendingTraining.shape || 'freehand',
+      strokeWidth: pendingTraining.strokeWidth,
+    };
+
+    submitTrainingMutation.mutate(trainingData);
+  }, [pendingTraining, trainingShape, submitTrainingMutation]);
 
   const undoLastDrawing = useCallback(() => {
     if (drawings.length > 0) {
@@ -1073,9 +1156,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         width: canvas.offsetWidth,
         height: canvas.offsetHeight,
         backgroundColor: '#000000',
-        logging: false,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high'
+        logging: false
       });
       
       const finalCanvas = screenshotCanvas;
@@ -1358,6 +1439,36 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               )}
             </div>
 
+            {/* Training Mode Toggle */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTrainingMode(!trainingMode);
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTrainingMode(!trainingMode);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  trainingMode 
+                    ? 'bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80' 
+                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                }`}
+                style={{ touchAction: 'manipulation' }}
+              >
+                <GraduationCap className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">
+                {trainingMode ? 'Train' : 'Learn'}
+              </span>
+              {trainingMode && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-400 rounded-full border border-purple-600 animate-pulse"></div>
+              )}
+            </div>
+
             {/* Color Button */}
             <div className="flex flex-col items-center">
               <button
@@ -1513,6 +1624,59 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
         </div>
+
+        {/* Training Mode Dialog */}
+        <Dialog open={showTrainingDialog} onOpenChange={setShowTrainingDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Help Improve Shape Detection</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                The system detected: <strong>{pendingTraining?.shape || 'freehand'}</strong>
+              </p>
+              <p className="text-sm">
+                What shape did you actually draw?
+              </p>
+              <Select value={trainingShape} onValueChange={setTrainingShape}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select the correct shape" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rectangle">Rectangle/Square</SelectItem>
+                  <SelectItem value="circle">Circle/Oval</SelectItem>
+                  <SelectItem value="line">Straight Line</SelectItem>
+                  <SelectItem value="arrow">Arrow</SelectItem>
+                  <SelectItem value="freehand">Freehand Drawing</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="flex gap-2 justify-end">
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowTrainingDialog(false);
+                    setPendingTraining(null);
+                    setTrainingShape('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={submitTrainingData}
+                  disabled={!trainingShape || submitTrainingMutation.isPending}
+                  className="gap-2"
+                >
+                  {submitTrainingMutation.isPending ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  Submit
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );

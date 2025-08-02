@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, json, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -38,6 +38,19 @@ export const feedbackComments = pgTable("feedback_comments", {
   commenterName: text("commenter_name"), // Optional name
   comment: text("comment").notNull(),
   userIdentifier: text("user_identifier").notNull(), // Could be IP, session, or name
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Training data for machine learning shape recognition
+export const shapeTraining = pgTable("shape_training", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  points: json("points").$type<number[]>().notNull(), // Drawing coordinates
+  actualShape: text("actual_shape").notNull(), // User-specified shape: 'rectangle', 'circle', 'line', 'arrow', 'freehand'
+  rotation: real("rotation"), // Rotation angle for rectangles/squares
+  aspectRatio: real("aspect_ratio"), // Width/height ratio
+  boundingBox: json("bounding_box").$type<{minX: number, maxX: number, minY: number, maxY: number}>().notNull(),
+  detectedShape: text("detected_shape"), // What the system initially detected
+  strokeWidth: real("stroke_width"), // Drawing thickness
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -104,10 +117,22 @@ export const insertCommentSchema = createInsertSchema(feedbackComments).omit({
   commenterName: z.string().optional(),
 });
 
+// Shape training schema
+export const insertShapeTrainingSchema = createInsertSchema(shapeTraining).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  actualShape: z.enum(["rectangle", "circle", "line", "arrow", "freehand"], {
+    required_error: "Please specify the actual shape",
+  }),
+});
+
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type UpdateFeedback = z.infer<typeof updateFeedbackSchema>;
 export type InsertLike = z.infer<typeof insertLikeSchema>;
 export type InsertComment = z.infer<typeof insertCommentSchema>;
+export type InsertShapeTraining = z.infer<typeof insertShapeTrainingSchema>;
 export type Feedback = typeof feedback.$inferSelect;
 export type FeedbackLike = typeof feedbackLikes.$inferSelect;
 export type FeedbackComment = typeof feedbackComments.$inferSelect;
+export type ShapeTraining = typeof shapeTraining.$inferSelect;

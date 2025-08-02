@@ -48,6 +48,17 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [pendingTraining, setPendingTraining] = useState<DrawingPath | null>(null);
   const [trainingShape, setTrainingShape] = useState<string>('');
   const [showTrainingDialog, setShowTrainingDialog] = useState(false);
+  const [showTrainingBanner, setShowTrainingBanner] = useState(true);
+  
+  // Auto-hide training banner after 5 seconds
+  React.useEffect(() => {
+    if (trainingMode && showTrainingBanner) {
+      const timer = setTimeout(() => {
+        setShowTrainingBanner(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [trainingMode, showTrainingBanner]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -1661,39 +1672,73 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </span>
             </div>
 
-            {/* Move Tool Toggle */}
+            {/* Smart Button: Move Tool or Shape Correction */}
             <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setMoveMode(!moveMode);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setMoveMode(!moveMode);
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                  moveMode 
-                    ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
-                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                }`}
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
-              >
-                <Move className="w-6 h-6 text-white" />
-              </button>
+              {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 ? (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const lastDrawing = drawings[drawings.length - 1];
+                    setPendingTraining(lastDrawing);
+                    setTrainingShape('');
+                    setShowTrainingDialog(true);
+                  }}
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const lastDrawing = drawings[drawings.length - 1];
+                    setPendingTraining(lastDrawing);
+                    setTrainingShape('');
+                    setShowTrainingDialog(true);
+                  }}
+                  className="w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80"
+                  style={{ 
+                    touchAction: 'manipulation',
+                    userSelect: 'none',
+                    WebkitUserSelect: 'none',
+                    WebkitTouchCallout: 'none',
+                    WebkitTapHighlightColor: 'transparent'
+                  }}
+                >
+                  <X className="w-6 h-6 text-white" />
+                </button>
+              ) : (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setMoveMode(!moveMode);
+                  }}
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setMoveMode(!moveMode);
+                  }}
+                  className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                    moveMode 
+                      ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
+                      : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                  }`}
+                  style={{ 
+                    touchAction: 'manipulation',
+                    userSelect: 'none',
+                    WebkitUserSelect: 'none',
+                    WebkitTouchCallout: 'none',
+                    WebkitTapHighlightColor: 'transparent'
+                  }}
+                >
+                  <Move className="w-6 h-6 text-white" />
+                </button>
+              )}
               <span className="text-white text-xs mt-1 font-medium">
-                {moveMode ? 'Move' : 'Draw'}
+                {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 ? 'Fix' : (moveMode ? 'Move' : 'Draw')}
               </span>
-              {moveMode && (
+              {moveMode && (!trainingMode || !lastRecognizedShape || lastRecognizedShape === 'freehand') && (
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-green-600 animate-pulse"></div>
+              )}
+              {trainingMode && lastRecognizedShape && lastRecognizedShape !== 'freehand' && drawings.length > 0 && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-400 rounded-full border border-purple-600 animate-pulse"></div>
               )}
             </div>
 
@@ -1823,35 +1868,28 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                     {lastRecognizedShape === 'pentagon' && '⬟ Pentagon!'}
                     {lastRecognizedShape === 'hexagon' && '⬡ Hexagon!'}
                   </span>
-                  {trainingMode && drawings.length > 0 && (
-                    <button
-                      onClick={() => {
-                        const lastDrawing = drawings[drawings.length - 1];
-                        setPendingTraining(lastDrawing);
-                        setTrainingShape('');
-                        setShowTrainingDialog(true);
-                      }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
-                    >
-                      Wrong? Fix it
-                    </button>
-                  )}
+
                 </div>
                 {trainingMode && (
                   <div className="text-xs text-green-100 mt-1">
-                    Learn Mode: Click "Wrong? Fix it" to correct shape detection
+                    Learn Mode: Use "Fix" button below to correct shape
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Training Mode Indicator when no recent shape */}
-          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && (
-            <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-purple-400/30 z-30">
-              <div className="text-xs font-medium">🎓 Learn Mode Active</div>
-              <div className="text-xs text-purple-100 mt-1">
-                Draw a shape to start training the AI
+          {/* Compact Training Mode Indicator - Auto-hide after 3 seconds */}
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && (
+            <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-2 py-1 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
+              <div className="flex items-center gap-2">
+                <div className="text-xs font-medium">🎓 Learn Mode</div>
+                <button 
+                  onClick={() => setShowTrainingBanner(false)}
+                  className="text-white/70 hover:text-white transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </div>
             </div>
           )}
@@ -1923,7 +1961,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         {/* Enhanced Training Mode Dialog */}
         <Dialog open={showTrainingDialog} onOpenChange={setShowTrainingDialog}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md" aria-describedby="training-dialog-description">
             <DialogHeader>
               <DialogTitle>🎓 Correct Shape Detection</DialogTitle>
             </DialogHeader>

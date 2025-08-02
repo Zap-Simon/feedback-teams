@@ -51,6 +51,17 @@
 @layer base {
   * {
     @apply border-border;
+    /* Prevent touch highlighting and text selection on mobile */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  
+  /* Allow text selection for form inputs and text content */
+  input, textarea, [contenteditable], .allow-select {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   body {

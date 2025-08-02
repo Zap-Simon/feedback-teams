@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Undo, Save, Palette, Sparkles } from "lucide-react";
+import { X, Undo, Save, Palette, Sparkles, Download } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface DrawingPath {
@@ -159,41 +159,51 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     // Must have reasonable size for a rectangle
     if (width < 30 || height < 30) return false;
     
-    // Detect drawing pattern: distinct segments with sharp direction changes
-    let sharpCorners = 0;
-    let segmentLengths = [];
-    let currentSegmentLength = 0;
+    // NEW APPROACH: Detect straight line segments
+    let straightSegments = 0;
+    let sharpTurns = 0;
     
-    for (let i = 4; i < points.length - 4; i += 2) {
-      const angle1 = Math.atan2(points[i + 1] - points[i - 1], points[i] - points[i - 2]);
-      const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
-      let angleDiff = Math.abs(angle1 - angle2);
+    for (let i = 6; i < points.length - 6; i += 2) {
+      // Check if this segment is roughly straight
+      const segmentStart = { x: points[i - 6], y: points[i - 5] };
+      const segmentMid = { x: points[i], y: points[i + 1] };
+      const segmentEnd = { x: points[i + 6], y: points[i + 7] };
       
-      // Normalize angle difference
-      if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+      // Calculate if points form a straight line (low deviation)
+      const expectedY = segmentStart.y + ((segmentEnd.y - segmentStart.y) * (segmentMid.x - segmentStart.x)) / (segmentEnd.x - segmentStart.x);
+      const expectedX = segmentStart.x + ((segmentEnd.x - segmentStart.x) * (segmentMid.y - segmentStart.y)) / (segmentEnd.y - segmentStart.y);
       
-      currentSegmentLength++;
+      const yDeviation = Math.abs(segmentMid.y - expectedY);
+      const xDeviation = Math.abs(segmentMid.x - expectedX);
       
-      // Sharp corner detected (rectangular drawing pattern)
-      if (angleDiff > 1.0) { // ~60 degrees or more
-        sharpCorners++;
-        segmentLengths.push(currentSegmentLength);
-        currentSegmentLength = 0;
+      // If deviation is low, it's a straight segment
+      if (yDeviation < 8 || xDeviation < 8) {
+        straightSegments++;
+      }
+      
+      // Check for sharp direction changes (corners)
+      if (i >= 8) {
+        const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
+        const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
+        let angleDiff = Math.abs(angle1 - angle2);
+        
+        if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+        
+        // Count sharp turns (90° ± 30°)
+        if (angleDiff > 1.0 && angleDiff < 2.5) {
+          sharpTurns++;
+        }
       }
     }
     
-    // Rectangle: 3-5 sharp corners with reasonable segment lengths
-    const hasSharpCorners = sharpCorners >= 3 && sharpCorners <= 5;
-    const hasReasonableSegments = segmentLengths.length >= 3 && segmentLengths.every(len => len > 3);
+    const straightRatio = straightSegments / (points.length / 2);
     
-    return hasSharpCorners && hasReasonableSegments;
+    // Rectangle criteria: high straight segment ratio + 3-6 sharp turns
+    return straightRatio > 0.4 && sharpTurns >= 3 && sharpTurns <= 6;
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
     if (points.length < 16) return false;
-    
-    // Must be a closed shape first
-    if (!isClosedShape(points)) return false;
     
     // Calculate bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -208,7 +218,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const aspectRatio = Math.min(width, height) / Math.max(width, height);
     
     // Must be roughly square bounding box
-    if (aspectRatio < 0.75) return false;
+    if (aspectRatio < 0.7) return false;
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -216,9 +226,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     // Check for smooth circular motion - key insight from your observation
     let smoothness = 0;
     let totalAngleChange = 0;
+    let validAngles = 0;
     
     for (let i = 4; i < points.length - 4; i += 2) {
-      const prevAngle = Math.atan2(points[i - 1] - centerY, points[i - 2] - centerX);
+      const prevAngle = Math.atan2(points[i - 3] - centerY, points[i - 4] - centerX);
       const currentAngle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
       const nextAngle = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
       
@@ -233,19 +244,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
       if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
       
       totalAngleChange += Math.abs(angleDiff1);
+      validAngles++;
       
       // Check if angular changes are consistent (smooth circular motion)
-      if (Math.abs(angleDiff1 - angleDiff2) < 0.3) {
+      if (Math.abs(angleDiff1 - angleDiff2) < 0.4) { // More tolerant
         smoothness++;
       }
     }
     
-    const smoothnessRatio = smoothness / (points.length / 2 - 4);
+    const smoothnessRatio = validAngles > 0 ? smoothness / validAngles : 0;
     const expectedTotalAngle = 2 * Math.PI; // Full circle
-    const angleRatio = Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle;
+    const angleRatio = validAngles > 0 ? Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle : 1;
     
-    // Circle detection: smooth motion + roughly complete angular sweep
-    return smoothnessRatio > 0.6 && angleRatio < 0.4;
+    // MORE TOLERANT: Circle detection allows partial circles and more variation
+    // Either very smooth motion OR reasonable angle coverage (doesn't need to be perfect circle)
+    const isClosedOrNearlyClosed = isClosedShape(points) || 
+      (Math.sqrt(Math.pow(points[0] - points[points.length - 2], 2) + Math.pow(points[1] - points[points.length - 1], 2)) < 40);
+    
+    return (smoothnessRatio > 0.5 || angleRatio < 0.6) && isClosedOrNearlyClosed;
   };
 
   const colors = [
@@ -756,7 +772,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
                   setShowColorPicker(!showColorPicker);
                 }}
                 className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95 touch-manipulation"
-                style={{ backgroundColor: currentColor, touchAction: 'manipulation' }}
+                style={{ 
+                  backgroundColor: currentColor, 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
               />
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
@@ -777,7 +800,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
                   clearDrawings();
                 }}
                 className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
-                style={{ touchAction: 'manipulation' }}
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
               >
                 <Undo className="w-6 h-6 text-white" />
               </button>
@@ -830,25 +859,42 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               <X className="w-5 h-5 text-white" />
             </button>
 
-            {/* Right side buttons */}
+            {/* Right side buttons - Icons only */}
             <div className="flex gap-3">
-              {/* Download button - Snapchat style */}
+              {/* Download button - Icon only */}
               <button
-                onClick={handleDownload}
-                className="bg-blue-500/90 hover:bg-blue-500 text-white px-5 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg flex items-center gap-2"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDownload();
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDownload();
+                }}
+                className="w-10 h-10 bg-blue-500/90 hover:bg-blue-500 text-white rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Download
+                <Download className="w-5 h-5" />
               </button>
 
-              {/* Save button - Snapchat style */}
+              {/* Save button - Icon only */}
               <button
-                onClick={handleSave}
-                className="bg-white/90 hover:bg-white text-black px-6 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSave();
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSave();
+                }}
+                className="w-10 h-10 bg-white/90 hover:bg-white text-black rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
               >
-                Save
+                <Save className="w-5 h-5" />
               </button>
             </div>
           </div>

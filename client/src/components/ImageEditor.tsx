@@ -1920,7 +1920,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden" aria-describedby="editor-description">
+      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden" aria-describedby="editor-description" hideCloseButton>
         <VisuallyHidden>
           <DialogHeader>
             <DialogTitle>Image Editor</DialogTitle>
@@ -2109,10 +2109,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           </div>
 
           {/* Bottom Action Bar - Primary actions */}
-          <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-6 z-20 transition-all duration-500 ${
+          <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-all duration-500 ${
             (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
           }`}>
-            {/* Save - PRIMARY action, reasonably sized */}
+            {/* Save - PRIMARY action, properly sized */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2120,26 +2120,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   handleSave();
                 }}
-                className="w-16 h-16 bg-green-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-green-300 hover:bg-green-500 active:bg-green-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-green-500/30"
+                className="w-14 h-14 bg-green-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-green-300 hover:bg-green-500 active:bg-green-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-green-500/30"
               >
-                <Save className="w-7 h-7 text-white" />
+                <Save className="w-6 h-6 text-white" />
               </button>
-              <span className="text-white text-sm mt-1 font-semibold">Save</span>
-            </div>
-
-            {/* Close - Secondary action */}
-            <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onClose();
-                }}
-                className="w-12 h-12 bg-red-500/80 backdrop-blur-md rounded-full flex items-center justify-center border border-red-400/60 hover:bg-red-500/90 active:bg-red-600/90 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
-              >
-                <X className="w-5 h-5 text-white" />
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">Close</span>
+              <span className="text-white text-xs mt-1 font-medium">Save</span>
             </div>
           </div>
 

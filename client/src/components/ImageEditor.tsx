@@ -282,8 +282,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       }
     }
     
-    // If we found multiple straight segments, it's likely a rectangle
-    if (straightLineSegments >= 3) return false;
+    // If we found many straight segments, it's likely a rectangle
+    if (straightLineSegments >= 4) return false; // More forgiving - allow some straight segments
     
     // Calculate centroid for more accurate center
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -304,7 +304,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // Check radius consistency - circles should have fairly consistent radius
     const radiusVariance = (maxDistance - minDistance) / avgDistance;
-    if (avgDistance < 25 || radiusVariance > 0.45) return false; // Balanced tolerance
+    if (avgDistance < 20 || radiusVariance > 0.55) return false; // More forgiving tolerance
     
     // Check angular coverage
     const angles = [];
@@ -355,10 +355,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     const smoothnessRatio = totalTurns > 0 ? smoothTurns / totalTurns : 0;
     
-    // Balanced criteria to detect circles but not rectangles
-    const hasGoodRadius = radiusVariance < 0.45;
-    const hasGoodCoverage = angleCoverage > 0.65; // Need good coverage
-    const hasSmoothnessess = smoothnessRatio > 0.35; // Reasonable smoothness
+    // More forgiving criteria to detect circles but still avoid rectangles
+    const hasGoodRadius = radiusVariance < 0.55;
+    const hasGoodCoverage = angleCoverage > 0.6; // Slightly less coverage required
+    const hasSmoothnessess = smoothnessRatio > 0.3; // More forgiving smoothness
     
     return hasGoodRadius && hasGoodCoverage && hasSmoothnessess;
   };

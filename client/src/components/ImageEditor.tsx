@@ -248,8 +248,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const hasGoodCorners = sharpTurns >= 3 && sharpTurns <= 6;
     const hasGoodLines = horizontalLines >= 1 && verticalLines >= 1; // At least one of each
     
-    // Mobile-friendly rectangle criteria
-    return (straightRatio > 0.3 && hasGoodCorners) || (hasGoodLines && sharpTurns >= 2);
+    // STRICTER rectangle criteria - only convert very clear rectangles
+    // Must have good horizontal AND vertical lines (not just angled shapes)
+    return hasGoodLines && horizontalLines >= 2 && verticalLines >= 2 && sharpTurns >= 3;
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {

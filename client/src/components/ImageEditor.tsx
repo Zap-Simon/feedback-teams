@@ -248,7 +248,39 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 12) return false; // Even more reduced minimum points
+    if (points.length < 12) return false;
+    
+    // First, exclude obvious rectangles by checking for straight line segments
+    // This prevents squares from being detected as circles
+    let straightLineSegments = 0;
+    const segmentLength = 8; // Check segments of 8 points
+    
+    for (let i = 0; i < points.length - segmentLength; i += 4) {
+      const segment = points.slice(i, i + segmentLength);
+      if (segment.length >= 8) {
+        const startX = segment[0], startY = segment[1];
+        const endX = segment[segment.length - 2], endY = segment[segment.length - 1];
+        const expectedLength = Math.sqrt((endX - startX) ** 2 + (endY - startY) ** 2);
+        
+        // Check if this segment is mostly straight
+        let totalDeviation = 0;
+        for (let j = 2; j < segment.length - 2; j += 2) {
+          const progress = j / (segment.length - 2);
+          const expectedX = startX + progress * (endX - startX);
+          const expectedY = startY + progress * (endY - startY);
+          const deviation = Math.sqrt((segment[j] - expectedX) ** 2 + (segment[j + 1] - expectedY) ** 2);
+          totalDeviation += deviation;
+        }
+        
+        const avgDeviation = totalDeviation / ((segment.length - 4) / 2);
+        if (avgDeviation < 8 && expectedLength > 30) { // Straight line detected
+          straightLineSegments++;
+        }
+      }
+    }
+    
+    // If we found multiple straight segments, it's likely a rectangle
+    if (straightLineSegments >= 3) return false;
     
     // Calculate centroid for more accurate center
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -267,18 +299,17 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const maxDistance = Math.max(...distances);
     const minDistance = Math.min(...distances);
     
-    // Very lenient radius consistency for hand-drawn circles
+    // Check radius consistency - circles should have fairly consistent radius
     const radiusVariance = (maxDistance - minDistance) / avgDistance;
-    if (avgDistance < 20 || radiusVariance > 0.65) return false; // Very forgiving variance
+    if (avgDistance < 25 || radiusVariance > 0.45) return false; // Balanced tolerance
     
-    // Check if shape covers a good portion of a circle even if not closed
+    // Check angular coverage
     const angles = [];
     for (let i = 0; i < points.length; i += 2) {
       const angle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
       angles.push(angle);
     }
     
-    // Sort angles to find coverage
     angles.sort((a, b) => a - b);
     
     // Find the largest gap between consecutive angles
@@ -288,52 +319,45 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       maxGap = Math.max(maxGap, gap);
     }
     
-    // Also check gap from last to first angle (wrapping around)
     const wrapGap = (2 * Math.PI) - (angles[angles.length - 1] - angles[0]);
     maxGap = Math.max(maxGap, wrapGap);
     
-    // If the largest gap is small enough, it's probably a circle attempt
-    // This handles incomplete circles where endpoints don't meet
-    const angleConverage = (2 * Math.PI - maxGap) / (2 * Math.PI);
+    const angleCoverage = (2 * Math.PI - maxGap) / (2 * Math.PI);
     
-    // Enhanced but more lenient angular analysis for circular motion
-    let smoothness = 0;
-    let totalAngleChange = 0;
-    let validAngles = 0;
+    // Check for smooth circular motion
+    let smoothTurns = 0;
+    let totalTurns = 0;
     
-    for (let i = 2; i < points.length - 2; i += 2) {
+    for (let i = 4; i < points.length - 4; i += 2) {
       const angle1 = Math.atan2(points[i - 1] - centerY, points[i - 2] - centerX);
       const angle2 = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
+      const angle3 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
       
-      let angleDiff1 = angle2 - angle1;
-      if (angleDiff1 > Math.PI) angleDiff1 -= 2 * Math.PI;
-      if (angleDiff1 < -Math.PI) angleDiff1 += 2 * Math.PI;
+      let diff1 = angle2 - angle1;
+      let diff2 = angle3 - angle2;
       
-      let angleDiff2 = 0;
-      if (i < points.length - 4) {
-        const angle3 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
-        angleDiff2 = angle3 - angle2;
-        if (angleDiff2 > Math.PI) angleDiff2 -= 2 * Math.PI;
-        if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
-      }
+      // Normalize angle differences
+      if (diff1 > Math.PI) diff1 -= 2 * Math.PI;
+      if (diff1 < -Math.PI) diff1 += 2 * Math.PI;
+      if (diff2 > Math.PI) diff2 -= 2 * Math.PI;
+      if (diff2 < -Math.PI) diff2 += 2 * Math.PI;
       
-      totalAngleChange += Math.abs(angleDiff1);
-      validAngles++;
+      totalTurns++;
       
-      // Very lenient smoothness check for hand-drawn circles
-      if (Math.abs(angleDiff1 - angleDiff2) < 0.8) { // Very forgiving smoothness
-        smoothness++;
+      // Check if the angular velocity is consistent (smooth circular motion)
+      if (Math.abs(diff1 - diff2) < 0.5) {
+        smoothTurns++;
       }
     }
     
-    const smoothnessRatio = validAngles > 0 ? smoothness / validAngles : 0;
+    const smoothnessRatio = totalTurns > 0 ? smoothTurns / totalTurns : 0;
     
-    // Much more lenient circle criteria - focus on circular shape rather than perfect closure
-    const hasGoodRadius = radiusVariance < 0.65;
-    const hasGoodCoverage = angleConverage > 0.6; // At least 60% of circle covered
-    const hasReasonableSmoothncess = smoothnessRatio > 0.25; // Very lenient
+    // Balanced criteria to detect circles but not rectangles
+    const hasGoodRadius = radiusVariance < 0.45;
+    const hasGoodCoverage = angleCoverage > 0.65; // Need good coverage
+    const hasSmoothnessess = smoothnessRatio > 0.35; // Reasonable smoothness
     
-    return hasGoodRadius && hasGoodCoverage && hasReasonableSmoothncess;
+    return hasGoodRadius && hasGoodCoverage && hasSmoothnessess;
   };
 
   const colors = [
@@ -1002,7 +1026,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }, 300);
   }, [onSave, onClose, drawings, setupCanvasWithDrawings]);
 
-  const handleDownload = useCallback(() => {
+  const handleDownload = useCallback(async () => {
     const canvas = canvasRef.current;
     const img = imageRef.current;
     if (!canvas || !img) {
@@ -1039,33 +1063,61 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         drawSmartShape(downloadCtx, path, false);
       });
       
-      // Convert to blob and download
-      downloadCanvas.toBlob((blob) => {
-        if (blob) {
-          try {
-            console.log('Created download blob with size:', blob.size);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `edited-image-${Date.now()}.jpg`;
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-            
-            // Clean up
-            setTimeout(() => {
-              document.body.removeChild(link);
-              URL.revokeObjectURL(url);
-            }, 100);
-            
-            console.log('Download initiated successfully');
-          } catch (error) {
-            console.error('Error creating download link:', error);
-          }
-        } else {
+      // Use modern download approach
+      try {
+        const blob = await new Promise<Blob | null>((resolve) => {
+          downloadCanvas.toBlob(resolve, 'image/jpeg', 0.95);
+        });
+        
+        if (!blob) {
           console.error('Failed to create download blob');
+          return;
         }
-      }, 'image/jpeg', 0.95);
+
+        console.log('Created download blob with size:', blob.size);
+
+        // Try multiple download methods for better compatibility
+        if (navigator.share && /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+          // Use Web Share API on mobile devices
+          const file = new File([blob], `edited-image-${Date.now()}.jpg`, { type: 'image/jpeg' });
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Edited Image'
+            });
+            console.log('Shared successfully');
+            return;
+          } catch (shareError) {
+            console.log('Share failed, falling back to download:', shareError);
+            // Fall through to download method
+          }
+        }
+
+        // Standard download method
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `edited-image-${Date.now()}.jpg`;
+        
+        // Force download attribute and click
+        link.setAttribute('download', `edited-image-${Date.now()}.jpg`);
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        
+        // Programmatic click
+        link.click();
+        
+        // Clean up
+        setTimeout(() => {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, 1000);
+        
+        console.log('Download initiated successfully');
+        
+      } catch (error) {
+        console.error('Error in download process:', error);
+      }
     } catch (error) {
       console.error('Error in handleDownload:', error);
     }

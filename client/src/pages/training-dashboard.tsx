@@ -84,31 +84,42 @@ export function TrainingDashboard() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-6 space-y-6">
-
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-white dark:bg-gray-800 p-1 rounded-lg">
-            <TabsTrigger value="overview" className="text-xs sm:text-sm">
+      <div className="container mx-auto px-4 py-6 space-y-6 max-w-7xl">
+        <Tabs defaultValue="overview" className="w-full space-y-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto bg-white dark:bg-gray-800 p-1 rounded-lg shadow-sm">
+            <TabsTrigger 
+              value="overview" 
+              className="text-xs sm:text-sm py-2 px-3 data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-900/50"
+            >
               <span className="hidden sm:inline">Overview</span>
               <span className="sm:hidden">Stats</span>
             </TabsTrigger>
-            <TabsTrigger value="patterns" className="text-xs sm:text-sm">
+            <TabsTrigger 
+              value="patterns" 
+              className="text-xs sm:text-sm py-2 px-3 data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-900/50"
+            >
               <span className="hidden sm:inline">Pattern Analysis</span>
               <span className="sm:hidden">Patterns</span>
             </TabsTrigger>
-            <TabsTrigger value="accuracy" className="text-xs sm:text-sm">
+            <TabsTrigger 
+              value="accuracy" 
+              className="text-xs sm:text-sm py-2 px-3 data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-900/50"
+            >
               <span className="hidden sm:inline">Accuracy Metrics</span>
               <span className="sm:hidden">Accuracy</span>
             </TabsTrigger>
-            <TabsTrigger value="data" className="text-xs sm:text-sm">
+            <TabsTrigger 
+              value="data" 
+              className="text-xs sm:text-sm py-2 px-3 data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-900/50"
+            >
               <span className="hidden sm:inline">Training Data</span>
               <span className="sm:hidden">Data</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <TabsContent value="overview" className="space-y-4 w-full">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
               <Card className="bg-white dark:bg-gray-800 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -215,7 +226,7 @@ export function TrainingDashboard() {
         </TabsContent>
 
           {/* Pattern Analysis Tab */}
-          <TabsContent value="patterns" className="space-y-4">
+          <TabsContent value="patterns" className="space-y-4 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card className="bg-white dark:bg-gray-800 shadow-sm">
                 <CardHeader>
@@ -310,7 +321,7 @@ export function TrainingDashboard() {
           </TabsContent>
 
         {/* Accuracy Metrics Tab */}
-        <TabsContent value="accuracy" className="space-y-4">
+        <TabsContent value="accuracy" className="space-y-4 w-full">
           <Card className="bg-white dark:bg-gray-800 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg text-gray-900 dark:text-white">
@@ -378,7 +389,7 @@ export function TrainingDashboard() {
         </TabsContent>
 
         {/* Training Data Tab */}
-        <TabsContent value="data" className="space-y-4">
+        <TabsContent value="data" className="space-y-4 w-full">
           <Card className="bg-white dark:bg-gray-800 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg text-gray-900 dark:text-white">

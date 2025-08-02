@@ -2039,9 +2039,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           }`}>
             {/* Drawing Mode Toggle - Same size as other tools */}
             <div className="flex flex-col items-center relative">
-              {/* Universal status indicator above Smart button */}
+              {/* Universal status indicator above Smart button with proper spacing */}
               {(smartMode || moveMode || isDrawing) && (
-                <div className={`absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full animate-pulse shadow-lg ${
+                <div className={`absolute -top-4 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full animate-pulse shadow-lg ${
                   moveMode 
                     ? 'bg-green-400 shadow-green-400/50' 
                     : smartMode 
@@ -2119,8 +2119,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Move</span>
             </div>
 
-            {/* Visual separator between primary and secondary tools */}
-            <div className="w-full h-px bg-white/20 my-2"></div>
+
 
             {/* Hide Tools Toggle - Above learn for better access */}
             <div className="flex flex-col items-center">

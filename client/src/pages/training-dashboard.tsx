@@ -56,318 +56,372 @@ export function TrainingDashboard() {
   const isLoading = trainingLoading || patternsLoading || accuracyLoading;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Brain className="w-8 h-8 text-blue-600" />
-            Shape Recognition Training System
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Monitor machine learning performance and data collection
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      {/* Mobile-first header */}
+      <div className="sticky top-0 z-10 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex-1">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2 text-gray-900 dark:text-white">
+                <Brain className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-blue-600 dark:text-blue-400" />
+                <span className="hidden sm:inline">Shape Recognition Training</span>
+                <span className="sm:hidden">ML Training</span>
+              </h1>
+              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mt-1">
+                Monitor AI performance and data collection
+              </p>
+            </div>
+            <Button 
+              onClick={handleRetrain} 
+              className="flex items-center gap-2 w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white"
+              size="sm"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span className="sm:hidden">Retrain</span>
+              <span className="hidden sm:inline">Retrain Model</span>
+            </Button>
+          </div>
         </div>
-        <Button onClick={handleRetrain} className="flex items-center gap-2">
-          <RefreshCw className="w-4 h-4" />
-          Retrain Model
-        </Button>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="patterns">Pattern Analysis</TabsTrigger>
-          <TabsTrigger value="accuracy">Accuracy Metrics</TabsTrigger>
-          <TabsTrigger value="data">Training Data</TabsTrigger>
-        </TabsList>
+      <div className="container mx-auto px-4 py-6 space-y-6">
 
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Corrections</CardTitle>
-                <Database className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {trainingData?.length || 0}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  User shape corrections collected
-                </p>
-              </CardContent>
-            </Card>
+        <Tabs defaultValue="overview" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-white dark:bg-gray-800 p-1 rounded-lg">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm">
+              <span className="hidden sm:inline">Overview</span>
+              <span className="sm:hidden">Stats</span>
+            </TabsTrigger>
+            <TabsTrigger value="patterns" className="text-xs sm:text-sm">
+              <span className="hidden sm:inline">Pattern Analysis</span>
+              <span className="sm:hidden">Patterns</span>
+            </TabsTrigger>
+            <TabsTrigger value="accuracy" className="text-xs sm:text-sm">
+              <span className="hidden sm:inline">Accuracy Metrics</span>
+              <span className="sm:hidden">Accuracy</span>
+            </TabsTrigger>
+            <TabsTrigger value="data" className="text-xs sm:text-sm">
+              <span className="hidden sm:inline">Training Data</span>
+              <span className="sm:hidden">Data</span>
+            </TabsTrigger>
+          </TabsList>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Overall Accuracy</CardTitle>
-                <Target className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {accuracy ? Math.round(accuracy.overall * 100) : 0}%
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Shape detection accuracy
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">New Shapes</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {patterns?.newShapesSuggested?.length || 0}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Emerging pattern suggestions
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Learning Status</CardTitle>
-                <Brain className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-600">
-                  {isLoading ? 'Loading...' : 'Active'}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Continuous improvement enabled
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Quick Stats */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Shape Performance Summary</CardTitle>
-              <CardDescription>
-                Detection accuracy by shape type
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {accuracy?.byShape && Object.entries(accuracy.byShape).map(([shape, stats]) => (
-                <div key={shape} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="capitalize font-medium">{shape}</span>
-                    <span className="text-sm text-gray-500">
-                      {Math.round(stats.accuracy * 100)}% ({stats.correct}/{stats.total})
-                    </span>
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span className="hidden sm:inline">Total Corrections</span>
+                    <span className="sm:hidden">Corrections</span>
+                  </CardTitle>
+                  <Database className="h-3 w-3 sm:h-4 sm:w-4 text-blue-600 dark:text-blue-400" />
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                    {trainingData?.length || 0}
                   </div>
-                  <Progress value={stats.accuracy * 100} className="h-2" />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <span className="hidden sm:inline">User shape corrections collected</span>
+                    <span className="sm:hidden">User corrections</span>
+                  </p>
+                </CardContent>
+              </Card>
 
-        {/* Pattern Analysis Tab */}
-        <TabsContent value="patterns" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Card>
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span className="hidden sm:inline">Overall Accuracy</span>
+                    <span className="sm:hidden">Accuracy</span>
+                  </CardTitle>
+                  <Target className="h-3 w-3 sm:h-4 sm:w-4 text-green-600 dark:text-green-400" />
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                    {accuracy ? Math.round(accuracy.overall * 100) : 0}%
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <span className="hidden sm:inline">Shape detection accuracy</span>
+                    <span className="sm:hidden">Detection rate</span>
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span className="hidden sm:inline">New Shapes</span>
+                    <span className="sm:hidden">New</span>
+                  </CardTitle>
+                  <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-purple-600 dark:text-purple-400" />
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                    {patterns?.newShapesSuggested?.length || 0}
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <span className="hidden sm:inline">Emerging pattern suggestions</span>
+                    <span className="sm:hidden">Emerging patterns</span>
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <span className="hidden sm:inline">Learning Status</span>
+                    <span className="sm:hidden">Status</span>
+                  </CardTitle>
+                  <Brain className="h-3 w-3 sm:h-4 sm:w-4 text-orange-600 dark:text-orange-400" />
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-lg sm:text-2xl font-bold text-green-600 dark:text-green-400">
+                    {isLoading ? 'Loading...' : 'Active'}
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <span className="hidden sm:inline">Continuous improvement enabled</span>
+                    <span className="sm:hidden">Auto-improving</span>
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Quick Stats */}
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
               <CardHeader>
-                <CardTitle>Rotation Patterns</CardTitle>
-                <CardDescription>Common rotation angles by shape</CardDescription>
+                <CardTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">
+                  <span className="hidden sm:inline">Shape Performance Summary</span>
+                  <span className="sm:hidden">Performance by Shape</span>
+                </CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  Detection accuracy by shape type
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                {patterns?.rotationPatterns && Object.entries(patterns.rotationPatterns).map(([shape, rotations]) => (
-                  <div key={shape} className="mb-4">
-                    <h4 className="font-medium capitalize mb-2">{shape}</h4>
-                    <div className="flex flex-wrap gap-1">
-                      {rotations.slice(0, 8).map((rotation, idx) => (
-                        <Badge key={idx} variant="secondary" className="text-xs">
-                          {Math.round(rotation)}°
-                        </Badge>
-                      ))}
-                      {rotations.length > 8 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{rotations.length - 8} more
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Aspect Ratio Ranges</CardTitle>
-                <CardDescription>Learned shape proportions</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {patterns?.aspectRatioRanges && Object.entries(patterns.aspectRatioRanges).map(([shape, range]) => (
-                  <div key={shape} className="mb-4">
-                    <h4 className="font-medium capitalize mb-2">{shape}</h4>
-                    <div className="text-sm text-gray-600">
-                      <div>Min: {range.min.toFixed(2)}</div>
-                      <div>Avg: {range.avg.toFixed(2)}</div>
-                      <div>Max: {range.max.toFixed(2)}</div>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Common Misdetections</CardTitle>
-              <CardDescription>
-                Most frequent detection errors to improve
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {patterns?.commonMisdetections?.map((error, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 bg-red-50 rounded">
-                    <span className="text-sm">
-                      <span className="font-medium">{error.detected}</span> → <span className="font-medium">{error.actual}</span>
-                    </span>
-                    <Badge variant="destructive">{error.count} times</Badge>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Emerging Shapes</CardTitle>
-              <CardDescription>
-                New shape suggestions based on user patterns
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {patterns?.newShapesSuggested?.map((suggestion, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 bg-blue-50 rounded">
-                    <span className="font-medium capitalize">{suggestion.name}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-600">{suggestion.examples} examples</span>
-                      <Badge variant="secondary">
-                        {Math.round(suggestion.confidence * 100)}% confidence
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Accuracy Metrics Tab */}
-        <TabsContent value="accuracy" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5" />
-                Detection Accuracy Trends
-              </CardTitle>
-              <CardDescription>
-                Performance improvement over time
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {accuracy?.trends && (
-                <div className="space-y-4">
-                  {accuracy.trends.slice(-7).map((trend, idx) => (
-                    <div key={idx} className="flex items-center justify-between">
-                      <span className="text-sm">{trend.date}</span>
-                      <div className="flex items-center gap-2">
-                        <Progress value={trend.accuracy * 100} className="w-24 h-2" />
-                        <span className="text-sm font-medium w-12">
-                          {Math.round(trend.accuracy * 100)}%
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Shape-Specific Performance</CardTitle>
-              <CardDescription>
-                Detailed accuracy breakdown by shape type
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {accuracy?.byShape && Object.entries(accuracy.byShape)
-                  .sort(([,a], [,b]) => b.accuracy - a.accuracy)
-                  .map(([shape, stats]) => (
+              <CardContent className="space-y-3 sm:space-y-4">
+                {accuracy?.byShape && Object.entries(accuracy.byShape).map(([shape, stats]) => (
                   <div key={shape} className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="capitalize font-medium">{shape}</span>
-                      <div className="text-right">
-                        <div className="text-sm font-medium">
-                          {Math.round(stats.accuracy * 100)}%
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {stats.correct} / {stats.total} correct
-                        </div>
-                      </div>
+                      <span className="capitalize font-medium text-gray-900 dark:text-white text-sm sm:text-base">{shape}</span>
+                      <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                        {Math.round(stats.accuracy * 100)}% 
+                        <span className="hidden sm:inline"> ({stats.correct}/{stats.total})</span>
+                      </span>
                     </div>
                     <Progress value={stats.accuracy * 100} className="h-2" />
                   </div>
                 ))}
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* Training Data Tab */}
-        <TabsContent value="data" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Training Data</CardTitle>
-              <CardDescription>
-                Latest shape corrections from users
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {trainingData?.slice(0, 20).map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3 bg-gray-50 rounded">
-                    <div>
-                      <div className="font-medium">
-                        {item.detectedShape ? (
-                          <span>
-                            <span className="text-red-600">{item.detectedShape}</span>
-                            {' → '}
-                            <span className="text-green-600">{item.actualShape}</span>
-                          </span>
-                        ) : (
-                          <span className="text-green-600">{item.actualShape}</span>
+          {/* Pattern Analysis Tab */}
+          <TabsContent value="patterns" className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg text-gray-900 dark:text-white">Rotation Patterns</CardTitle>
+                  <CardDescription className="text-gray-600 dark:text-gray-400">Common rotation angles by shape</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {patterns?.rotationPatterns && Object.entries(patterns.rotationPatterns).map(([shape, rotations]) => (
+                    <div key={shape} className="mb-4">
+                      <h4 className="font-medium capitalize mb-2 text-gray-900 dark:text-white">{shape}</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {rotations.slice(0, 8).map((rotation, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {Math.round(rotation)}°
+                          </Badge>
+                        ))}
+                        {rotations.length > 8 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{rotations.length - 8} more
+                          </Badge>
                         )}
                       </div>
-                      <div className="text-sm text-gray-500">
-                        {item.points?.length} points
-                        {item.rotation && ` • ${item.rotation}° rotation`}
-                        {item.aspectRatio && ` • ${item.aspectRatio.toFixed(2)} ratio`}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white dark:bg-gray-800 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg text-gray-900 dark:text-white">Aspect Ratio Ranges</CardTitle>
+                  <CardDescription className="text-gray-600 dark:text-gray-400">Learned shape proportions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {patterns?.aspectRatioRanges && Object.entries(patterns.aspectRatioRanges).map(([shape, range]) => (
+                    <div key={shape} className="mb-4">
+                      <h4 className="font-medium capitalize mb-2 text-gray-900 dark:text-white">{shape}</h4>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                        <div>Min: {range.min.toFixed(2)}</div>
+                        <div>Avg: {range.avg.toFixed(2)}</div>
+                        <div>Max: {range.max.toFixed(2)}</div>
                       </div>
                     </div>
-                    <div className="text-xs text-gray-400">
-                      {new Date(item.createdAt).toLocaleDateString()}
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg text-gray-900 dark:text-white">Common Misdetections</CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  Most frequent detection errors to improve
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {patterns?.commonMisdetections?.map((error, idx) => (
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded gap-2">
+                      <span className="text-sm text-gray-900 dark:text-white">
+                        <span className="font-medium">{error.detected}</span> → <span className="font-medium">{error.actual}</span>
+                      </span>
+                      <Badge variant="destructive" className="self-start sm:self-auto">{error.count} times</Badge>
                     </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg text-gray-900 dark:text-white">Emerging Shapes</CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  New shape suggestions based on user patterns
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {patterns?.newShapesSuggested?.map((suggestion, idx) => (
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded gap-2">
+                      <span className="font-medium capitalize text-gray-900 dark:text-white">{suggestion.name}</span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">{suggestion.examples} examples</span>
+                        <Badge variant="secondary">
+                          {Math.round(suggestion.confidence * 100)}% confidence
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Accuracy Metrics Tab */}
+          <TabsContent value="accuracy" className="space-y-4">
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg text-gray-900 dark:text-white">
+                  <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Detection Accuracy Trends</span>
+                  <span className="sm:hidden">Accuracy Trends</span>
+                </CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  Performance improvement over time
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {accuracy?.trends && (
+                  <div className="space-y-4">
+                    {accuracy.trends.slice(-7).map((trend, idx) => (
+                      <div key={idx} className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{trend.date}</span>
+                        <div className="flex items-center gap-2">
+                          <Progress value={trend.accuracy * 100} className="w-16 sm:w-24 h-2" />
+                          <span className="text-sm font-medium w-10 sm:w-12 text-gray-900 dark:text-white">
+                            {Math.round(trend.accuracy * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg text-gray-900 dark:text-white">
+                  <span className="hidden sm:inline">Shape-Specific Performance</span>
+                  <span className="sm:hidden">Performance by Shape</span>
+                </CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  Detailed accuracy breakdown by shape type
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {accuracy?.byShape && Object.entries(accuracy.byShape)
+                    .sort(([,a], [,b]) => b.accuracy - a.accuracy)
+                    .map(([shape, stats]) => (
+                    <div key={shape} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="capitalize font-medium text-gray-900 dark:text-white">{shape}</span>
+                        <div className="text-right">
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {Math.round(stats.accuracy * 100)}%
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            <span className="hidden sm:inline">{stats.correct} / {stats.total} correct</span>
+                            <span className="sm:hidden">{stats.correct}/{stats.total}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <Progress value={stats.accuracy * 100} className="h-2" />
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Training Data Tab */}
+          <TabsContent value="data" className="space-y-4">
+            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg text-gray-900 dark:text-white">
+                  <span className="hidden sm:inline">Recent Training Data</span>
+                  <span className="sm:hidden">Training Data</span>
+                </CardTitle>
+                <CardDescription className="text-gray-600 dark:text-gray-400">
+                  Latest shape corrections from users
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {trainingData?.slice(0, 20).map((item) => (
+                    <div key={item.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded gap-2">
+                      <div className="flex-1">
+                        <div className="font-medium">
+                          {item.detectedShape ? (
+                            <span>
+                              <span className="text-red-600 dark:text-red-400">{item.detectedShape}</span>
+                              {' → '}
+                              <span className="text-green-600 dark:text-green-400">{item.actualShape}</span>
+                            </span>
+                          ) : (
+                            <span className="text-green-600 dark:text-green-400">{item.actualShape}</span>
+                          )}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                          {item.points?.length} points
+                          {item.rotation && ` • ${item.rotation}° rotation`}
+                          {item.aspectRatio && ` • ${item.aspectRatio.toFixed(2)} ratio`}
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-400 dark:text-gray-500 self-start sm:self-auto">
+                        {new Date(item.createdAt).toLocaleDateString()}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

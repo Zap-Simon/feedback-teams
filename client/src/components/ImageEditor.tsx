@@ -37,6 +37,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const queryClient = useQueryClient();
   const [drawings, setDrawings] = useState<DrawingPath[]>(initialDrawings);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [showToolsDelayed, setShowToolsDelayed] = useState(true);
   const [currentColor, setCurrentColor] = useState("#ef4444");
   const [lastRecognizedShape, setLastRecognizedShape] = useState<string | null>(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -71,6 +72,18 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       return () => clearTimeout(timer);
     }
   }, [trainingMode, showTrainingBanner]);
+
+  // Delayed tool appearance after drawing
+  React.useEffect(() => {
+    if (isDrawing) {
+      setShowToolsDelayed(false);
+    } else {
+      const timer = setTimeout(() => {
+        setShowToolsDelayed(true);
+      }, 800); // 800ms delay
+      return () => clearTimeout(timer);
+    }
+  }, [isDrawing]);
   
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -2012,11 +2025,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
           />
 
-          {/* Top Tool Bar - Hidden during drawing */}
-          <div className={`absolute top-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-opacity duration-300 ${
-            isDrawing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          {/* Simplified Top Toolbar - Only essential tools */}
+          <div className={`absolute top-4 left-1/2 -translate-x-1/2 flex flex-row gap-3 z-20 transition-all duration-500 ${
+            showToolsDelayed ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
           }`}>
-            {/* Smart/Freeform Toggle */}
+            {/* Smart Mode Toggle - Larger primary tool */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2024,26 +2037,18 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   setSmartMode(!smartMode);
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSmartMode(!smartMode);
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all duration-200 touch-manipulation ${
                   smartMode 
-                    ? 'bg-blue-500/60 border-blue-400/60 hover:bg-blue-500/80 active:bg-blue-600/80' 
-                    : 'bg-orange-500/60 border-orange-400/60 hover:bg-orange-500/80 active:bg-orange-600/80'
-                }`}
-                style={{ touchAction: 'manipulation' }}
+                    ? 'bg-purple-500/90 border-purple-300 text-white shadow-lg shadow-purple-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                } backdrop-blur-md hover:scale-105 active:scale-95`}
               >
-                <Sparkles className="w-6 h-6 text-white" />
+                <Sparkles className="w-7 h-7" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">
-                {smartMode ? 'Smart' : 'Free'}
-              </span>
+              <span className="text-white text-xs mt-1 font-medium">{smartMode ? 'Smart' : 'Free'}</span>
             </div>
 
-            {/* Move Tool Button */}
+            {/* Move Mode - Medium size */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2051,65 +2056,20 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   setMoveMode(!moveMode);
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setMoveMode(!moveMode);
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
                   moveMode 
-                    ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
-                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                }`}
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
+                    ? 'bg-green-500/90 border-green-300 text-white shadow-lg shadow-green-500/30' 
+                    : 'bg-black/60 border-white/30 text-white/70 hover:text-white hover:border-white/50'
+                } backdrop-blur-md hover:scale-105 active:scale-95`}
               >
-                <Move className="w-6 h-6 text-white" />
+                <Move className="w-4 h-4" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">
-                {moveMode ? 'Move' : 'Draw'}
-              </span>
-              {moveMode && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-green-600 animate-pulse"></div>
-              )}
+              <span className="text-white text-xs mt-1 font-medium">Move</span>
             </div>
 
-            {/* Training Mode Toggle */}
-            <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setTrainingMode(!trainingMode);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setTrainingMode(!trainingMode);
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                  trainingMode 
-                    ? 'bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80' 
-                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                }`}
-                style={{ touchAction: 'manipulation' }}
-              >
-                <GraduationCap className="w-6 h-6 text-white" />
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">
-                {trainingMode ? 'Train' : 'Learn'}
-              </span>
-              {trainingMode && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-400 rounded-full border border-purple-600 animate-pulse"></div>
-              )}
-            </div>
 
-            {/* Color Button */}
+
+            {/* Color Picker - Medium size */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2117,21 +2077,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   setShowColorPicker(!showColorPicker);
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setShowColorPicker(!showColorPicker);
-                }}
-                className="w-12 h-12 rounded-full border-2 border-white/50 transition-all duration-200 hover:scale-105 shadow-lg active:scale-95 touch-manipulation"
-                style={{ 
-                  backgroundColor: currentColor, 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
-              />
+                className="w-10 h-10 rounded-full flex items-center justify-center border-2 border-white/30 backdrop-blur-md hover:scale-105 active:scale-95 transition-all duration-200 touch-manipulation"
+                style={{ backgroundColor: currentColor + '90' }}
+              >
+                <Palette className="w-4 h-4 text-white" />
+              </button>
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
 
@@ -2167,11 +2117,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
 
-          {/* Bottom Tool Bar - Hidden during drawing */}
-          <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-opacity duration-300 ${
-            isDrawing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          {/* Simplified Bottom Toolbar - Essential actions only */}
+          <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-all duration-500 ${
+            showToolsDelayed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
           }`}>
-            {/* Undo Button */}
+            {/* Undo - Small secondary */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2179,66 +2129,14 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   undoLastDrawing();
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  undoLastDrawing();
-                }}
-                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
+                className="w-10 h-10 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 hover:bg-black/80 active:bg-black/90 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
               >
-                <Undo className="w-6 h-6 text-white" />
+                <Undo className="w-4 h-4 text-white" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>
 
-            {/* Download Button */}
-            <div className="flex flex-col items-center">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleDownload();
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleDownload();
-                }}
-                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                  downloadState === 'downloading' 
-                    ? 'bg-blue-500/60 border-blue-400/60 snapchat-download-loading' 
-                    : downloadState === 'success'
-                    ? 'bg-green-500/90 border-green-400/60 snapchat-download-success'
-                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                }`}
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
-                disabled={downloadState === 'downloading'}
-              >
-                {downloadState === 'downloading' ? (
-                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : downloadState === 'success' ? (
-                  <Check className="w-6 h-6 text-white" />
-                ) : (
-                  <Download className="w-6 h-6 text-white" />
-                )}
-              </button>
-              <span className="text-white text-xs mt-1 font-medium">Save</span>
-            </div>
-
-            {/* Save Button */}
+            {/* Save/Download - Large primary action */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2246,26 +2144,31 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   handleSave();
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleSave();
-                }}
-                className="w-12 h-12 bg-green-500/60 backdrop-blur-md rounded-full flex items-center justify-center border border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80 transition-all duration-200 touch-manipulation"
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
+                className="w-16 h-16 bg-green-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-green-300 hover:bg-green-500 active:bg-green-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-green-500/30"
               >
-                <Save className="w-6 h-6 text-white" />
+                <Save className="w-7 h-7 text-white" />
               </button>
-              <span className="text-white text-xs mt-1 font-medium">Save</span>
+              <span className="text-white text-sm mt-1 font-medium">Save</span>
             </div>
 
-            {/* Close Button */}
+            {/* Reset Zoom - Small secondary */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setScale(1);
+                  setPanX(0);
+                  setPanY(0);
+                }}
+                className="w-10 h-10 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 hover:bg-black/80 active:bg-black/90 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
+              >
+                <RefreshCw className="w-4 h-4 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Reset</span>
+            </div>
+
+            {/* Close - Medium secondary */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2273,28 +2176,16 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   onClose();
                 }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onClose();
-                }}
-                className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-black/60 active:bg-black/80 transition-all duration-200 touch-manipulation"
-                style={{ 
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                  WebkitTapHighlightColor: 'transparent'
-                }}
+                className="w-12 h-12 bg-red-500/60 backdrop-blur-md rounded-full flex items-center justify-center border border-red-400/60 hover:bg-red-500/80 active:bg-red-600/80 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
               >
-                <X className="w-6 h-6 text-white" />
+                <X className="w-5 h-5 text-white" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Close</span>
             </div>
           </div>
 
           {/* Color Picker Popup - hidden during drawing */}
-          {showColorPicker && !isDrawing && (
+          {showColorPicker && showToolsDelayed && (
             <div className="absolute top-20 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
@@ -2317,7 +2208,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           )}
 
           {/* Enhanced Shape Recognition Feedback - hidden during drawing */}
-          {lastRecognizedShape && lastRecognizedShape !== 'freehand' && !isDrawing && (
+          {lastRecognizedShape && lastRecognizedShape !== 'freehand' && showToolsDelayed && (
             <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-50">
               <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-top duration-300">
                 <div className="flex items-center gap-2">
@@ -2392,7 +2283,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           )}
 
           {/* Compact Training Mode Indicator - Auto-hide after 3 seconds */}
-          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && !isDrawing && (
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && showToolsDelayed && (
             <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-2 py-1 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
               <div className="flex items-center gap-2">
                 <div className="text-xs font-medium">🎓 Learn Mode</div>

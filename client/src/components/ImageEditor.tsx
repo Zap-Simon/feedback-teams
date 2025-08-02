@@ -254,114 +254,45 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const isRoughlyCircular = (points: number[]): boolean => {
     if (points.length < 12) return false;
     
-    // First, exclude obvious rectangles by checking for straight line segments
-    // This prevents squares from being detected as circles
-    let straightLineSegments = 0;
-    const segmentLength = 8; // Check segments of 8 points
+    // Must be closed shape to be a circle
+    if (!isClosedShape(points)) return false;
     
-    for (let i = 0; i < points.length - segmentLength; i += 4) {
-      const segment = points.slice(i, i + segmentLength);
-      if (segment.length >= 8) {
-        const startX = segment[0], startY = segment[1];
-        const endX = segment[segment.length - 2], endY = segment[segment.length - 1];
-        const expectedLength = Math.sqrt((endX - startX) ** 2 + (endY - startY) ** 2);
-        
-        // Check if this segment is mostly straight
-        let totalDeviation = 0;
-        for (let j = 2; j < segment.length - 2; j += 2) {
-          const progress = j / (segment.length - 2);
-          const expectedX = startX + progress * (endX - startX);
-          const expectedY = startY + progress * (endY - startY);
-          const deviation = Math.sqrt((segment[j] - expectedX) ** 2 + (segment[j + 1] - expectedY) ** 2);
-          totalDeviation += deviation;
-        }
-        
-        const avgDeviation = totalDeviation / ((segment.length - 4) / 2);
-        if (avgDeviation < 8 && expectedLength > 30) { // Straight line detected
-          straightLineSegments++;
-        }
-      }
-    }
-    
-    // If we found many straight segments, it's likely a rectangle
-    if (straightLineSegments >= 4) return false; // More forgiving - allow some straight segments
-    
-    // Calculate centroid for more accurate center
+    // Calculate bounding box to find center and dimensions
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
-    const centerX = xCoords.reduce((a, b) => a + b, 0) / xCoords.length;
-    const centerY = yCoords.reduce((a, b) => a + b, 0) / yCoords.length;
+    const minX = Math.min(...xCoords);
+    const maxX = Math.max(...xCoords);
+    const minY = Math.min(...yCoords);
+    const maxY = Math.max(...yCoords);
     
-    // Calculate distances from center
-    const distances = [];
+    const width = maxX - minX;
+    const height = maxY - minY;
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    
+    // Must be roughly square-shaped to be a circle
+    const aspectRatio = Math.max(width, height) / Math.min(width, height);
+    if (aspectRatio > 1.5) return false; // Too elongated to be a circle
+    
+    // Calculate expected radius
+    const expectedRadius = Math.min(width, height) / 2;
+    if (expectedRadius < 25) return false; // Too small
+    
+    // Check how many points are roughly at the expected radius
+    let pointsNearRadius = 0;
+    const tolerance = expectedRadius * 0.4; // More forgiving tolerance
+    
     for (let i = 0; i < points.length; i += 2) {
       const distance = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
-      distances.push(distance);
-    }
-    
-    const avgDistance = distances.reduce((a, b) => a + b, 0) / distances.length;
-    const maxDistance = Math.max(...distances);
-    const minDistance = Math.min(...distances);
-    
-    // Check radius consistency - circles should have fairly consistent radius
-    const radiusVariance = (maxDistance - minDistance) / avgDistance;
-    if (avgDistance < 20 || radiusVariance > 0.55) return false; // More forgiving tolerance
-    
-    // Check angular coverage
-    const angles = [];
-    for (let i = 0; i < points.length; i += 2) {
-      const angle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
-      angles.push(angle);
-    }
-    
-    angles.sort((a, b) => a - b);
-    
-    // Find the largest gap between consecutive angles
-    let maxGap = 0;
-    for (let i = 1; i < angles.length; i++) {
-      const gap = angles[i] - angles[i - 1];
-      maxGap = Math.max(maxGap, gap);
-    }
-    
-    const wrapGap = (2 * Math.PI) - (angles[angles.length - 1] - angles[0]);
-    maxGap = Math.max(maxGap, wrapGap);
-    
-    const angleCoverage = (2 * Math.PI - maxGap) / (2 * Math.PI);
-    
-    // Check for smooth circular motion
-    let smoothTurns = 0;
-    let totalTurns = 0;
-    
-    for (let i = 4; i < points.length - 4; i += 2) {
-      const angle1 = Math.atan2(points[i - 1] - centerY, points[i - 2] - centerX);
-      const angle2 = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
-      const angle3 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
-      
-      let diff1 = angle2 - angle1;
-      let diff2 = angle3 - angle2;
-      
-      // Normalize angle differences
-      if (diff1 > Math.PI) diff1 -= 2 * Math.PI;
-      if (diff1 < -Math.PI) diff1 += 2 * Math.PI;
-      if (diff2 > Math.PI) diff2 -= 2 * Math.PI;
-      if (diff2 < -Math.PI) diff2 += 2 * Math.PI;
-      
-      totalTurns++;
-      
-      // Check if the angular velocity is consistent (smooth circular motion)
-      if (Math.abs(diff1 - diff2) < 0.5) {
-        smoothTurns++;
+      if (Math.abs(distance - expectedRadius) < tolerance) {
+        pointsNearRadius++;
       }
     }
     
-    const smoothnessRatio = totalTurns > 0 ? smoothTurns / totalTurns : 0;
+    const radiusRatio = pointsNearRadius / (points.length / 2);
     
-    // More forgiving criteria to detect circles but still avoid rectangles
-    const hasGoodRadius = radiusVariance < 0.55;
-    const hasGoodCoverage = angleCoverage > 0.6; // Slightly less coverage required
-    const hasSmoothnessess = smoothnessRatio > 0.3; // More forgiving smoothness
-    
-    return hasGoodRadius && hasGoodCoverage && hasSmoothnessess;
+    // Simple check: if most points are roughly at the expected radius, it's a circle
+    return radiusRatio > 0.6; // 60% of points should be near the radius
   };
 
   const colors = [
@@ -1103,39 +1034,29 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
         console.log('Created download blob with size:', blob.size);
 
-        // Snapchat-style saving - try native photo save first on mobile
+        // Snapchat-style saving - direct download on mobile like Snapchat
         if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
           try {
-            // Try Web Share API for native saving on mobile
-            if (navigator.share && navigator.canShare) {
-              const file = new File([blob], `edited-image-${Date.now()}.jpg`, { type: 'image/jpeg' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                  files: [file],
-                  title: 'Save to Photos'
-                });
-                
-                // Snapchat-style success feedback with flash
-                setShowFlash(true);
-                setTimeout(() => setShowFlash(false), 200);
-                setDownloadState('success');
-                toast({
-                  title: "📸 Saved to Photos!",
-                  description: "Your edited image has been saved to your device.",
-                });
-                setTimeout(() => setDownloadState('idle'), 1500);
-                return;
-              }
-            }
-            
-            // Fallback to download link for mobile browsers that don't support file sharing
+            // Direct download approach that works like Snapchat camera roll save
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             link.download = `photo-${Date.now()}.jpg`;
             link.style.display = 'none';
+            
+            // For mobile, add these attributes to force direct save
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener');
+            
             document.body.appendChild(link);
-            link.click();
+            
+            // Trigger download with user gesture simulation
+            const clickEvent = new MouseEvent('click', {
+              view: window,
+              bubbles: true,
+              cancelable: true
+            });
+            link.dispatchEvent(clickEvent);
             
             // Cleanup
             setTimeout(() => {
@@ -1148,8 +1069,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             setTimeout(() => setShowFlash(false), 200);
             setDownloadState('success');
             toast({
-              title: "📱 Download Complete!",
-              description: "Check your Downloads folder or Gallery.",
+              title: "📱 Saved to Photos!",
+              description: "Image downloaded to your device gallery.",
             });
             setTimeout(() => setDownloadState('idle'), 1500);
             

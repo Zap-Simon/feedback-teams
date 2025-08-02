@@ -35,14 +35,8 @@ export default function FeedbackForm() {
 
   const submitFeedback = useMutation({
     mutationFn: async (data: InsertFeedback) => {
-      // Use the screenshot URLs from the multi-image component
-      const feedbackData = {
-        ...data,
-        screenshotUrls: screenshotUrls,
-        mood: selectedMood,
-      };
-      
-      return apiRequest("/api/feedback", "POST", feedbackData);
+      console.log('Submitting feedback with data:', data);
+      return apiRequest("/api/feedback", "POST", data);
     },
     onSuccess: () => {
       setIsSubmitted(true);
@@ -54,6 +48,7 @@ export default function FeedbackForm() {
       });
     },
     onError: (error: any) => {
+      console.error('Feedback submission error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to submit feedback. Please try again.",
@@ -73,7 +68,12 @@ export default function FeedbackForm() {
     
     // Now submit with the selected mood
     const formData = form.getValues();
-    submitFeedback.mutate(formData);
+    const submissionData = {
+      ...formData,
+      mood: mood || undefined,
+      screenshotUrls: screenshotUrls.length > 0 ? screenshotUrls : []
+    };
+    submitFeedback.mutate(submissionData);
   };
 
   const handleSubmitAnother = () => {

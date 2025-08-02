@@ -2105,7 +2105,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Undo</span>
             </div>
 
-            {/* Reset Zoom - Secondary action */}
+            {/* Reset Zoom - Secondary action (smaller) */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2115,10 +2115,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   setPanX(0);
                   setPanY(0);
                 }}
-                className="w-10 h-10 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 hover:bg-black/80 active:bg-black/90 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
+                className="w-10 h-10 bg-gray-600/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 hover:bg-gray-600/80 active:bg-gray-700/80 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95"
               >
                 <RefreshCw className="w-4 h-4 text-white" />
               </button>
+              <span className="text-white text-xs mt-1 font-medium">Reset</span>
             </div>
           </div>
 

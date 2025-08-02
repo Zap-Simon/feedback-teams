@@ -975,7 +975,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     console.log('Number of drawings:', drawings.length);
 
     try {
-      // Simplified approach: create download canvas same size as display canvas first
+      // DIRECT CANVAS COPY APPROACH - Take exactly what's displayed on screen
       const downloadCanvas = document.createElement('canvas');
       downloadCanvas.width = canvas.width;
       downloadCanvas.height = canvas.height;
@@ -986,26 +986,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
         return;
       }
 
-      // Clear the download canvas
-      downloadCtx.fillStyle = 'black';
-      downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+      // COPY THE ENTIRE DISPLAY CANVAS DIRECTLY - this captures everything exactly as shown
+      downloadCtx.drawImage(canvas, 0, 0);
       
-      // Draw the background image exactly as it appears on the display canvas
-      downloadCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      
-      // Draw all the drawings exactly as they appear on screen
-      drawings.forEach((path, index) => {
-        if (path.points.length < 2) return;
-        // Use original coordinates - no scaling needed
-        drawSmartShape(downloadCtx, path, false);
-      });
-      
-      // KEEP THE DOWNLOAD EXACTLY AS DISPLAYED - NO SCALING TO NATURAL DIMENSIONS
-      // This preserves the exact visual appearance that the user sees on screen
-      const finalCanvas = downloadCanvas; // Use the display canvas directly
+      const finalCanvas = downloadCanvas; // Use the direct copy
       
       console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
-      console.log('Final dimensions (same as display):', finalCanvas.width, 'x', finalCanvas.height);
+      console.log('Final dimensions (direct copy):', finalCanvas.width, 'x', finalCanvas.height);
       
       // Use modern download approach
       try {

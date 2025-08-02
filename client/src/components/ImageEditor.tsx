@@ -251,38 +251,50 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     // ENHANCED rectangle criteria - detect both axis-aligned and rotated rectangles
     const hasAxisAlignedRect = hasGoodLines && horizontalLines >= 2 && verticalLines >= 2 && sharpTurns >= 3;
     
-    // NEW: Detect rotated rectangles by checking for 4 roughly equal sides and 4 corners
+    // IMPROVED: Detect rotated rectangles using geometric properties
     const hasRotatedRect = (() => {
       if (sharpTurns < 3 || sharpTurns > 6) return false;
       
-      // Calculate distances between consecutive corner points
-      const corners: number[] = [];
-      for (let i = 6; i < points.length - 6; i += 2) {
-        const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
-        const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
-        let angleDiff = Math.abs(angle1 - angle2);
-        if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
-        
-        if (angleDiff > 0.8 && angleDiff < 2.2) { // Sharp corner detected
-          corners.push(i);
+      // Use bounding box analysis for rotated rectangles
+      const xCoords = points.filter((_, i) => i % 2 === 0);
+      const yCoords = points.filter((_, i) => i % 2 === 1);
+      const minX = Math.min(...xCoords);
+      const maxX = Math.max(...xCoords);
+      const minY = Math.min(...yCoords);
+      const maxY = Math.max(...yCoords);
+      
+      const width = maxX - minX;
+      const height = maxY - minY;
+      const aspectRatio = Math.max(width, height) / Math.min(width, height);
+      
+      // For squares/rectangles, aspect ratio should be reasonable (not too elongated)
+      if (aspectRatio > 3) return false;
+      
+      // Check if we have 4 distinct corner-like regions
+      let cornerRegions = 0;
+      const tolerance = Math.min(width, height) * 0.2; // 20% of smaller dimension
+      
+      // Check corners of bounding box for point clusters
+      const corners = [
+        { x: minX, y: minY }, // top-left
+        { x: maxX, y: minY }, // top-right  
+        { x: maxX, y: maxY }, // bottom-right
+        { x: minX, y: maxY }  // bottom-left
+      ];
+      
+      corners.forEach(corner => {
+        let nearbyPoints = 0;
+        for (let i = 0; i < points.length; i += 2) {
+          const dist = Math.sqrt(Math.pow(points[i] - corner.x, 2) + Math.pow(points[i + 1] - corner.y, 2));
+          if (dist < tolerance) {
+            nearbyPoints++;
+          }
         }
-      }
+        if (nearbyPoints > 0) cornerRegions++;
+      });
       
-      // Need exactly 4 corners for a rectangle
-      if (corners.length !== 4) return false;
-      
-      // Check if opposite sides are roughly equal (rectangle property)
-      const side1 = Math.sqrt(Math.pow(points[corners[1]] - points[corners[0]], 2) + Math.pow(points[corners[1] + 1] - points[corners[0] + 1], 2));
-      const side2 = Math.sqrt(Math.pow(points[corners[2]] - points[corners[1]], 2) + Math.pow(points[corners[2] + 1] - points[corners[1] + 1], 2));
-      const side3 = Math.sqrt(Math.pow(points[corners[3]] - points[corners[2]], 2) + Math.pow(points[corners[3] + 1] - points[corners[2] + 1], 2));
-      const side4 = Math.sqrt(Math.pow(points[corners[0]] - points[corners[3]], 2) + Math.pow(points[corners[0] + 1] - points[corners[3] + 1], 2));
-      
-      // Check if opposite sides are similar (within 30% tolerance for touch drawing)
-      const tolerance = 0.3;
-      const oppositeSides1 = Math.abs(side1 - side3) / Math.max(side1, side3) < tolerance;
-      const oppositeSides2 = Math.abs(side2 - side4) / Math.max(side2, side4) < tolerance;
-      
-      return oppositeSides1 && oppositeSides2;
+      // Should have points near at least 3 of the 4 corner regions for rotated rectangles
+      return cornerRegions >= 3 && sharpTurns >= 3;
     })();
     
     return hasAxisAlignedRect || hasRotatedRect;
@@ -293,6 +305,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // Must be closed shape to be a circle
     if (!isClosedShape(points)) return false;
+    
+    // FIRST: Check if this might be a rectangle/square - if so, not a circle
+    // Count sharp corners - circles shouldn't have many sharp turns
+    let sharpCorners = 0;
+    for (let i = 6; i < points.length - 6; i += 2) {
+      const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
+      const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
+      let angleDiff = Math.abs(angle1 - angle2);
+      if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+      
+      // Detect sharp corners (likely rectangle corners)
+      if (angleDiff > 0.8 && angleDiff < 2.2) {
+        sharpCorners++;
+      }
+    }
+    
+    // If we found 3+ sharp corners, this is likely a rectangle, not a circle
+    if (sharpCorners >= 3) return false;
     
     // Calculate bounding box to find center and dimensions
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -309,7 +339,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // Must be roughly square-shaped to be a circle
     const aspectRatio = Math.max(width, height) / Math.min(width, height);
-    if (aspectRatio > 1.5) return false; // Too elongated to be a circle
+    if (aspectRatio > 1.3) return false; // Stricter - circles should be nearly square
     
     // Calculate expected radius
     const expectedRadius = Math.min(width, height) / 2;
@@ -317,7 +347,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     // Check how many points are roughly at the expected radius
     let pointsNearRadius = 0;
-    const tolerance = expectedRadius * 0.4; // More forgiving tolerance
+    const tolerance = expectedRadius * 0.3; // Stricter tolerance for circles
     
     for (let i = 0; i < points.length; i += 2) {
       const distance = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
@@ -328,8 +358,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     
     const radiusRatio = pointsNearRadius / (points.length / 2);
     
-    // Simple check: if most points are roughly at the expected radius, it's a circle
-    return radiusRatio > 0.6; // 60% of points should be near the radius
+    // Stricter check: most points should be at consistent radius for circles
+    return radiusRatio > 0.7 && sharpCorners <= 1; // 70% at radius + max 1 sharp corner
   };
 
   const colors = [

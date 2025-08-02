@@ -1612,10 +1612,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden">
+      <DialogContent className="fullscreen-editor-dialog bg-black overflow-hidden" aria-describedby="editor-description">
         <VisuallyHidden>
           <DialogHeader>
             <DialogTitle>Image Editor</DialogTitle>
+            <div id="editor-description">Edit screenshots with drawing tools and smart shape recognition</div>
           </DialogHeader>
         </VisuallyHidden>
         {/* Full Screen Canvas */}
@@ -1982,6 +1983,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           <DialogContent className="sm:max-w-sm max-h-[80vh] z-[100] p-4" aria-describedby="correction-dialog-description">
             <DialogHeader className="pb-2">
               <DialogTitle className="text-lg">Shape Correction</DialogTitle>
+              <VisuallyHidden>
+                <div id="correction-dialog-description">Correct AI shape detection by selecting the right shape type</div>
+              </VisuallyHidden>
             </DialogHeader>
             {pendingTraining && (
               <div className="space-y-3">

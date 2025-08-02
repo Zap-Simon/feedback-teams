@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import FeedbackForm from "@/pages/feedback-form";
 import AdminDashboard from "@/pages/admin-dashboard";
 import Community from "@/pages/community";
+import { TrainingDashboard } from "@/pages/training-dashboard";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={FeedbackForm} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/community" component={Community} />
+      <Route path="/training" component={TrainingDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

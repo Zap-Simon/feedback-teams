@@ -142,7 +142,19 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const endX = points[points.length - 2];
     const endY = points[points.length - 1];
     const distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
-    return distance < 20; // Close to starting point
+    
+    // For circles, be much more forgiving about closure
+    // Calculate the approximate size of the shape to scale the tolerance
+    const xCoords = points.filter((_, i) => i % 2 === 0);
+    const yCoords = points.filter((_, i) => i % 2 === 1);
+    const width = Math.max(...xCoords) - Math.min(...xCoords);
+    const height = Math.max(...yCoords) - Math.min(...yCoords);
+    const shapeSize = Math.max(width, height);
+    
+    // Use dynamic tolerance based on shape size - bigger shapes get more tolerance
+    const tolerance = Math.max(25, shapeSize * 0.15); // At least 25px, or 15% of shape size
+    
+    return distance < tolerance;
   };
 
   const hasRoughly4Corners = (points: number[]): boolean => {
@@ -236,9 +248,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 16) return false; // Reduced minimum points for easier detection
-    
-    if (!isClosedShape(points)) return false;
+    if (points.length < 12) return false; // Even more reduced minimum points
     
     // Calculate centroid for more accurate center
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -257,26 +267,51 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const maxDistance = Math.max(...distances);
     const minDistance = Math.min(...distances);
     
-    // More lenient radius consistency for hand-drawn circles
+    // Very lenient radius consistency for hand-drawn circles
     const radiusVariance = (maxDistance - minDistance) / avgDistance;
-    if (avgDistance < 25 || radiusVariance > 0.5) return false; // More forgiving variance
+    if (avgDistance < 20 || radiusVariance > 0.65) return false; // Very forgiving variance
+    
+    // Check if shape covers a good portion of a circle even if not closed
+    const angles = [];
+    for (let i = 0; i < points.length; i += 2) {
+      const angle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
+      angles.push(angle);
+    }
+    
+    // Sort angles to find coverage
+    angles.sort((a, b) => a - b);
+    
+    // Find the largest gap between consecutive angles
+    let maxGap = 0;
+    for (let i = 1; i < angles.length; i++) {
+      const gap = angles[i] - angles[i - 1];
+      maxGap = Math.max(maxGap, gap);
+    }
+    
+    // Also check gap from last to first angle (wrapping around)
+    const wrapGap = (2 * Math.PI) - (angles[angles.length - 1] - angles[0]);
+    maxGap = Math.max(maxGap, wrapGap);
+    
+    // If the largest gap is small enough, it's probably a circle attempt
+    // This handles incomplete circles where endpoints don't meet
+    const angleConverage = (2 * Math.PI - maxGap) / (2 * Math.PI);
     
     // Enhanced but more lenient angular analysis for circular motion
     let smoothness = 0;
     let totalAngleChange = 0;
     let validAngles = 0;
     
-    for (let i = 4; i < points.length - 4; i += 2) {
-      const angle1 = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
-      const angle2 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
+    for (let i = 2; i < points.length - 2; i += 2) {
+      const angle1 = Math.atan2(points[i - 1] - centerY, points[i - 2] - centerX);
+      const angle2 = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
       
       let angleDiff1 = angle2 - angle1;
       if (angleDiff1 > Math.PI) angleDiff1 -= 2 * Math.PI;
       if (angleDiff1 < -Math.PI) angleDiff1 += 2 * Math.PI;
       
       let angleDiff2 = 0;
-      if (i < points.length - 6) {
-        const angle3 = Math.atan2(points[i + 5] - centerY, points[i + 4] - centerX);
+      if (i < points.length - 4) {
+        const angle3 = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
         angleDiff2 = angle3 - angle2;
         if (angleDiff2 > Math.PI) angleDiff2 -= 2 * Math.PI;
         if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
@@ -285,18 +320,20 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       totalAngleChange += Math.abs(angleDiff1);
       validAngles++;
       
-      // More lenient smoothness check for hand-drawn circles
-      if (Math.abs(angleDiff1 - angleDiff2) < 0.6) { // More forgiving smoothness
+      // Very lenient smoothness check for hand-drawn circles
+      if (Math.abs(angleDiff1 - angleDiff2) < 0.8) { // Very forgiving smoothness
         smoothness++;
       }
     }
     
     const smoothnessRatio = validAngles > 0 ? smoothness / validAngles : 0;
-    const expectedTotalAngle = 2 * Math.PI; // Full circle
-    const angleRatio = validAngles > 0 ? Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle : 1;
     
-    // More lenient circle criteria for better hand-drawn detection
-    return smoothnessRatio > 0.4 && angleRatio < 0.4 && radiusVariance < 0.5;
+    // Much more lenient circle criteria - focus on circular shape rather than perfect closure
+    const hasGoodRadius = radiusVariance < 0.65;
+    const hasGoodCoverage = angleConverage > 0.6; // At least 60% of circle covered
+    const hasReasonableSmoothncess = smoothnessRatio > 0.25; // Very lenient
+    
+    return hasGoodRadius && hasGoodCoverage && hasReasonableSmoothncess;
   };
 
   const colors = [

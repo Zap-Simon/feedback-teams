@@ -597,6 +597,31 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     }, 300);
   }, [onSave, onClose, drawings, setupCanvasWithDrawings]);
 
+  const handleDownload = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    // Force redraw to ensure all drawings are visible
+    setupCanvasWithDrawings();
+    
+    // Wait a bit to ensure rendering is complete, then download
+    setTimeout(() => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          // Create download link
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `edited-image-${Date.now()}.jpg`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }
+      }, 'image/jpeg', 0.95);
+    }, 300);
+  }, [setupCanvasWithDrawings]);
+
 
 
   const handleImageLoad = useCallback(() => {
@@ -758,13 +783,27 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
               <X className="w-5 h-5 text-white" />
             </button>
 
-            {/* Save button - Snapchat style */}
-            <button
-              onClick={handleSave}
-              className="bg-white/90 hover:bg-white text-black px-6 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg"
-            >
-              Save
-            </button>
+            {/* Right side buttons */}
+            <div className="flex gap-3">
+              {/* Download button - Snapchat style */}
+              <button
+                onClick={handleDownload}
+                className="bg-blue-500/90 hover:bg-blue-500 text-white px-5 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg flex items-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Download
+              </button>
+
+              {/* Save button - Snapchat style */}
+              <button
+                onClick={handleSave}
+                className="bg-white/90 hover:bg-white text-black px-6 py-2 rounded-full font-semibold text-sm transition-all duration-200 shadow-lg"
+              >
+                Save
+              </button>
+            </div>
           </div>
         </div>
       </DialogContent>

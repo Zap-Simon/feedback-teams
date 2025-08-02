@@ -118,7 +118,7 @@ export default function FeedbackForm() {
       </header>
 
       {/* Main Content with Proper Spacing */}
-      <div className="max-w-md mx-auto px-4 py-6 min-h-[calc(100vh-64px)] flex flex-col">
+      <div className="max-w-md mx-auto px-4 py-6">
         {!isSubmitted ? (
           <>
             {/* Context */}
@@ -129,10 +129,10 @@ export default function FeedbackForm() {
             </div>
 
             {/* Compact Form */}
-            <Card className="field-card flex-1 flex flex-col">
-              <CardContent className="p-4 flex-1 flex flex-col">
+            <Card className="field-card">
+              <CardContent className="p-4">
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col space-y-4">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     {/* Category Selection */}
                     <FormField
                       control={form.control}
@@ -162,12 +162,12 @@ export default function FeedbackForm() {
                       control={form.control}
                       name="message"
                       render={({ field }) => (
-                        <FormItem className="flex-1 flex flex-col">
+                        <FormItem>
                           <FormLabel className="text-sm font-medium text-gray-700">Your feedback</FormLabel>
-                          <FormControl className="flex-1">
+                          <FormControl>
                             <Textarea
                               placeholder="Tell us what's working, what's not, or what could be better..."
-                              className="flex-1 min-h-[100px] border hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors resize-none"
+                              className="min-h-[120px] max-h-[200px] border hover:border-primary/50 focus:ring-1 focus:ring-primary focus:border-primary transition-colors resize-none"
                               {...field}
                             />
                           </FormControl>
@@ -188,7 +188,7 @@ export default function FeedbackForm() {
                     {/* Submit Button */}
                     <Button
                       type="submit"
-                      className="modern-button w-full h-12 text-base font-semibold text-white shadow-lg mt-auto"
+                      className="modern-button w-full h-12 text-base font-semibold text-white shadow-lg mt-6"
                       disabled={submitFeedback.isPending}
                     >
                       {submitFeedback.isPending ? (

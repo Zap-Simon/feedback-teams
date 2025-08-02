@@ -50,6 +50,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const [showTrainingDialog, setShowTrainingDialog] = useState(false);
   const [showTrainingBanner, setShowTrainingBanner] = useState(true);
   const [fixMode, setFixMode] = useState(false);
+  const [showQuickCorrection, setShowQuickCorrection] = useState(false);
   
   // Auto-hide training banner after 5 seconds
   React.useEffect(() => {
@@ -649,40 +650,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     
-    // If in fix mode, try to select a shape for correction
-    if (fixMode && trainingMode) {
-      // Find which shape was clicked for correction
-      let selectedIndex: number | null = null;
-      const hitTolerance = 15;
-      
-      // Check from last drawn shape to first (top to bottom)
-      for (let i = drawings.length - 1; i >= 0; i--) {
-        const shape = drawings[i];
-        
-        // Simple hit test for any shape - check if click is near any point
-        for (let j = 0; j < shape.points.length; j += 2) {
-          const shapeX = shape.points[j];
-          const shapeY = shape.points[j + 1];
-          const distance = Math.sqrt(Math.pow(x - shapeX, 2) + Math.pow(y - shapeY, 2));
-          
-          if (distance <= hitTolerance * 2) { // Larger tolerance for fix mode
-            selectedIndex = i;
-            break;
-          }
-        }
-        
-        if (selectedIndex !== null) break;
-      }
-      
-      if (selectedIndex !== null) {
-        const shapeToCorrect = drawings[selectedIndex];
-        setPendingTraining(shapeToCorrect);
-        setTrainingShape('');
-        setShowTrainingDialog(true);
-        setSelectedShapeIndex(selectedIndex);
-      }
-      return;
-    }
+
 
     // If in move mode, try to select a shape instead of drawing
     if (moveMode) {
@@ -1708,78 +1676,39 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               </span>
             </div>
 
-            {/* Smart Button: Move Tool or Fix Mode Toggle */}
+            {/* Move Tool Button */}
             <div className="flex flex-col items-center">
-              {trainingMode ? (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setFixMode(!fixMode);
-                    if (fixMode) {
-                      // Exiting fix mode, clear any selections
-                      setSelectedShapeIndex(null);
-                    }
-                  }}
-                  onTouchEnd={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setFixMode(!fixMode);
-                    if (fixMode) {
-                      setSelectedShapeIndex(null);
-                    }
-                  }}
-                  className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                    fixMode 
-                      ? 'bg-purple-500/60 border-purple-400/60 hover:bg-purple-500/80 active:bg-purple-600/80' 
-                      : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                  }`}
-                  style={{ 
-                    touchAction: 'manipulation',
-                    userSelect: 'none',
-                    WebkitUserSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                    WebkitTapHighlightColor: 'transparent'
-                  }}
-                >
-                  {fixMode ? <Check className="w-6 h-6 text-white" /> : <X className="w-6 h-6 text-white" />}
-                </button>
-              ) : (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setMoveMode(!moveMode);
-                  }}
-                  onTouchEnd={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setMoveMode(!moveMode);
-                  }}
-                  className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
-                    moveMode 
-                      ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
-                      : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
-                  }`}
-                  style={{ 
-                    touchAction: 'manipulation',
-                    userSelect: 'none',
-                    WebkitUserSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                    WebkitTapHighlightColor: 'transparent'
-                  }}
-                >
-                  <Move className="w-6 h-6 text-white" />
-                </button>
-              )}
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMoveMode(!moveMode);
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMoveMode(!moveMode);
+                }}
+                className={`w-12 h-12 backdrop-blur-md rounded-full flex items-center justify-center border transition-all duration-200 touch-manipulation ${
+                  moveMode 
+                    ? 'bg-green-500/60 border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80' 
+                    : 'bg-black/40 border-white/20 hover:bg-black/60 active:bg-black/80'
+                }`}
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+              >
+                <Move className="w-6 h-6 text-white" />
+              </button>
               <span className="text-white text-xs mt-1 font-medium">
-                {trainingMode ? (fixMode ? 'Exit' : 'Fix') : (moveMode ? 'Move' : 'Draw')}
+                {moveMode ? 'Move' : 'Draw'}
               </span>
-              {moveMode && !trainingMode && (
+              {moveMode && (
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-green-600 animate-pulse"></div>
-              )}
-              {fixMode && trainingMode && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-400 rounded-full border border-purple-600 animate-pulse"></div>
               )}
             </div>
 
@@ -1912,26 +1841,35 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
 
                 </div>
                 {trainingMode && (
-                  <div className="text-xs text-green-100 mt-1">
-                    {fixMode ? 'Tap any shape to correct it' : 'Use "Fix" button below to correct shapes'}
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      onClick={() => {
+                        const lastDrawing = drawings[drawings.length - 1];
+                        setPendingTraining(lastDrawing);
+                        setTrainingShape('');
+                        setShowQuickCorrection(true);
+                      }}
+                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                    >
+                      Wrong? Fix it
+                    </button>
+                    <button
+                      onClick={() => {
+                        // Accept the current detection - no training needed
+                        setLastRecognizedShape(null);
+                      }}
+                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                    >
+                      ✓ Correct
+                    </button>
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Fix Mode Indicator */}
-          {fixMode && trainingMode && (
-            <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
-              <div className="text-xs font-medium">🔧 Fix Mode Active</div>
-              <div className="text-xs text-purple-100 mt-1">
-                Tap any shape to correct it
-              </div>
-            </div>
-          )}
-
           {/* Compact Training Mode Indicator - Auto-hide after 3 seconds */}
-          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && !fixMode && (
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && (
             <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-2 py-1 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
               <div className="flex items-center gap-2">
                 <div className="text-xs font-medium">🎓 Learn Mode</div>
@@ -2010,58 +1948,64 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           </div>
         </div>
 
-        {/* Enhanced Training Mode Dialog */}
-        <Dialog open={showTrainingDialog} onOpenChange={setShowTrainingDialog}>
-          <DialogContent className="sm:max-w-md" aria-describedby="training-dialog-description">
+        {/* Quick Correction Dialog - Simple and Direct */}
+        <Dialog open={showQuickCorrection} onOpenChange={setShowQuickCorrection}>
+          <DialogContent className="sm:max-w-md" aria-describedby="correction-dialog-description">
             <DialogHeader>
-              <DialogTitle>🎓 Correct Shape Detection</DialogTitle>
+              <DialogTitle>What shape did you actually draw?</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
-                <p className="text-sm font-medium text-red-800 dark:text-red-200">
-                  AI detected: <span className="font-bold">{pendingTraining?.shape || 'freehand'}</span>
-                </p>
-                <p className="text-xs text-red-600 dark:text-red-300 mt-1">
-                  Was this detection wrong?
-                </p>
-              </div>
-              
-              <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
-                <p className="text-sm font-medium text-green-800 dark:text-green-200 mb-2">
-                  What shape did you actually draw?
-                </p>
-                <Select value={trainingShape} onValueChange={setTrainingShape}>
-                  <SelectTrigger className="bg-white dark:bg-gray-800">
-                    <SelectValue placeholder="Select the correct shape" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="rectangle">🔳 Rectangle/Square (any angle)</SelectItem>
-                    <SelectItem value="circle">⭕ Circle/Oval</SelectItem>
-                    <SelectItem value="line">📏 Straight Line</SelectItem>
-                    <SelectItem value="arrow">➡️ Arrow</SelectItem>
-                    <SelectItem value="triangle">🔺 Triangle</SelectItem>
-                    <SelectItem value="diamond">💎 Diamond</SelectItem>
-                    <SelectItem value="star">⭐ Star</SelectItem>
-                    <SelectItem value="heart">❤️ Heart</SelectItem>
-                    <SelectItem value="pentagon">⬟ Pentagon</SelectItem>
-                    <SelectItem value="hexagon">⬡ Hexagon</SelectItem>
-                    <SelectItem value="freehand">✏️ Freehand Drawing</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {trainingShape && trainingShape !== pendingTraining?.shape && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <p className="text-xs text-blue-600 dark:text-blue-300">
-                    💡 When you click "Update & Learn", the shape will immediately change on screen to show your correction, and the AI will learn from this example for future drawings.
+            {pendingTraining && (
+              <div className="space-y-4">
+                <div className="text-center">
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    AI detected: <span className="font-semibold text-green-600">{pendingTraining.shape}</span>
                   </p>
                 </div>
-              )}
-              
-              <div className="flex gap-2">
+                
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: 'line', label: '📏 Line', description: 'Straight line' },
+                    { value: 'arrow', label: '➡️ Arrow', description: 'Line with arrowhead' },
+                    { value: 'rectangle', label: '⬜ Rectangle', description: 'Square/rectangle (any angle)' },
+                    { value: 'circle', label: '⭕ Circle', description: 'Round shape' },
+                    { value: 'triangle', label: '🔺 Triangle', description: 'Three-sided shape' },
+                    { value: 'diamond', label: '💎 Diamond', description: 'Rotated square' },
+                    { value: 'star', label: '⭐ Star', description: 'Star shape' },
+                    { value: 'heart', label: '❤️ Heart', description: 'Heart shape' },
+                    { value: 'pentagon', label: '⬟ Pentagon', description: 'Five-sided shape' },
+                    { value: 'hexagon', label: '⬡ Hexagon', description: 'Six-sided shape' },
+                  ].map((shape) => (
+                    <button
+                      key={shape.value}
+                      onClick={() => setTrainingShape(shape.value)}
+                      className={`p-3 text-left rounded-lg border-2 transition-all ${
+                        trainingShape === shape.value 
+                          ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
+                      }`}
+                    >
+                      <div className="font-medium text-sm">{shape.label}</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{shape.description}</div>
+                    </button>
+                  ))}
+                  
+                  <button
+                    onClick={() => setTrainingShape('freehand')}
+                    className={`p-3 text-left rounded-lg border-2 transition-all col-span-2 ${
+                      trainingShape === 'freehand' 
+                        ? 'border-green-500 bg-green-50 dark:bg-green-900/20' 
+                        : 'border-gray-200 dark:border-gray-700 hover:border-green-300'
+                    }`}
+                  >
+                    <div className="font-medium text-sm">✏️ Just freehand drawing</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Not meant to be a specific shape</div>
+                  </button>
+                </div>
+
+              <div className="flex gap-2 pt-2">
                 <Button 
                   onClick={() => {
-                    setShowTrainingDialog(false);
+                    setShowQuickCorrection(false);
                     setPendingTraining(null);
                     setTrainingShape('');
                   }}
@@ -2071,24 +2015,52 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   Cancel
                 </Button>
                 <Button 
-                  onClick={submitTrainingData}
+                  onClick={() => {
+                    if (trainingShape && pendingTraining) {
+                      // Update the shape immediately
+                      const updatedDrawings = [...drawings];
+                      const lastIndex = updatedDrawings.length - 1;
+                      if (lastIndex >= 0) {
+                        updatedDrawings[lastIndex] = {
+                          ...updatedDrawings[lastIndex],
+                          shape: trainingShape as any
+                        };
+                        setDrawings(updatedDrawings);
+                      }
+
+                      // Submit training data
+                      submitTrainingMutation.mutate({
+                        originalShape: pendingTraining.shape,
+                        correctedShape: trainingShape,
+                        points: pendingTraining.points,
+                        boundingBox: pendingTraining.bounds || { minX: 0, minY: 0, maxX: 100, maxY: 100 }
+                      });
+
+                      // Close dialog and clear state
+                      setShowQuickCorrection(false);
+                      setPendingTraining(null);
+                      setTrainingShape('');
+                      setLastRecognizedShape(null);
+                    }
+                  }}
                   disabled={!trainingShape || submitTrainingMutation.isPending}
                   className="flex-1 bg-green-600 hover:bg-green-700"
                 >
                   {submitTrainingMutation.isPending ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                      Learning...
+                      Updating...
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-2" />
-                      Update & Learn
+                      Fix & Learn
                     </>
                   )}
                 </Button>
               </div>
-            </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </DialogContent>

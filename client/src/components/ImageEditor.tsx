@@ -2038,13 +2038,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   setSmartMode(!smartMode);
                 }}
-                className={`w-16 h-16 rounded-full flex items-center justify-center border-2 transition-all duration-200 touch-manipulation ${
+                className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all duration-200 touch-manipulation ${
                   smartMode 
                     ? 'bg-purple-500/90 border-purple-300 text-white shadow-lg shadow-purple-500/30' 
                     : 'bg-orange-500/90 border-orange-300 text-white shadow-lg shadow-orange-500/30'
                 } backdrop-blur-md hover:scale-105 active:scale-95`}
               >
-                <Sparkles className="w-7 h-7" />
+                <Sparkles className="w-6 h-6" />
               </button>
               <span className="text-white text-xs mt-1 font-medium text-center">
                 {smartMode ? 'Smart' : 'Free'}
@@ -2062,7 +2062,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                 className="w-12 h-12 rounded-full border-2 border-white/50 backdrop-blur-md hover:scale-105 active:scale-95 transition-all duration-200 touch-manipulation"
                 style={{ backgroundColor: currentColor }}
               >
-                <div className="w-6 h-6 rounded-full border border-white/30" style={{ backgroundColor: currentColor }}></div>
+                <Palette className="w-5 h-5 text-white" />
               </button>
               <span className="text-white text-xs mt-1 font-medium">Color</span>
             </div>
@@ -2127,7 +2127,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           <div className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-row gap-6 z-20 transition-all duration-500 ${
             (showToolsDelayed && !toolsHidden) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
           }`}>
-            {/* Save - PRIMARY action, largest */}
+            {/* Save - PRIMARY action, reasonably sized */}
             <div className="flex flex-col items-center">
               <button
                 onClick={(e) => {
@@ -2135,12 +2135,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   e.stopPropagation();
                   handleSave();
                 }}
-                className="w-18 h-18 bg-green-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-3 border-green-300 hover:bg-green-500 active:bg-green-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-xl shadow-green-500/40"
-                style={{ width: '72px', height: '72px' }}
+                className="w-16 h-16 bg-green-500/90 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-green-300 hover:bg-green-500 active:bg-green-600 transition-all duration-200 touch-manipulation hover:scale-105 active:scale-95 shadow-lg shadow-green-500/30"
               >
-                <Save className="w-8 h-8 text-white" />
+                <Save className="w-7 h-7 text-white" />
               </button>
-              <span className="text-white text-sm mt-2 font-semibold">Save</span>
+              <span className="text-white text-sm mt-1 font-semibold">Save</span>
             </div>
 
             {/* Close - Secondary action */}

@@ -982,11 +982,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       const screenshotCanvas = await html2canvas(canvas, {
         useCORS: true,
         allowTaint: true,
-        scale: 1, // Keep original screen scale
+        scale: 3, // 3x scale for much higher quality
         width: canvas.offsetWidth,
         height: canvas.offsetHeight,
         backgroundColor: '#000000',
-        logging: false // Reduce console noise
+        logging: false,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high'
       });
       
       const finalCanvas = screenshotCanvas;
@@ -997,7 +999,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
       // Use modern download approach
       try {
         const blob = await new Promise<Blob | null>((resolve) => {
-          finalCanvas.toBlob(resolve, 'image/jpeg', 0.95);
+          finalCanvas.toBlob(resolve, 'image/jpeg', 0.98); // Higher quality
         });
         
         if (!blob) {

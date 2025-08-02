@@ -74,17 +74,24 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [trainingMode, showTrainingBanner]);
 
-  // Delayed tool appearance after drawing
+  // Delayed tool appearance after drawing - only hide/show during active drawing
   React.useEffect(() => {
     if (isDrawing) {
       setShowToolsDelayed(false);
     } else {
       const timer = setTimeout(() => {
         setShowToolsDelayed(true);
-      }, 800); // 800ms delay
+      }, 800); // 800ms delay only after drawing stops
       return () => clearTimeout(timer);
     }
   }, [isDrawing]);
+
+  // Ensure tools are visible when editor first opens
+  React.useEffect(() => {
+    if (isOpen && !isDrawing) {
+      setShowToolsDelayed(true);
+    }
+  }, [isOpen, isDrawing]);
   
 
   const canvasRef = useRef<HTMLCanvasElement>(null);

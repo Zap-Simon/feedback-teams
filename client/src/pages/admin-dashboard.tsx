@@ -39,6 +39,7 @@ interface EditingFeedback {
 
 export default function AdminDashboard() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [currentView, setCurrentView] = useState<string>("dashboard"); // "dashboard", "ideas", "confusion", "issues", "archived", "recent"
   const [showArchived, setShowArchived] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<EditingFeedback | null>(null);
   const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);
@@ -63,10 +64,40 @@ export default function AdminDashboard() {
     },
   });
 
-  // Filter feedback based on archived status
-  const filteredFeedback = feedback?.filter(item => 
-    showArchived ? item.isArchived : !item.isArchived
-  ) || [];
+  // Filter feedback based on current view and archived status
+  const getFilteredFeedback = () => {
+    if (!feedback) return [];
+    
+    let filtered = feedback;
+    
+    // Apply view-specific filters
+    switch (currentView) {
+      case "ideas":
+        filtered = feedback.filter(item => item.category === "ideas" && !item.isArchived);
+        break;
+      case "confusion":
+        filtered = feedback.filter(item => item.category === "confusion" && !item.isArchived);
+        break;
+      case "issues":
+        filtered = feedback.filter(item => item.category === "issues" && !item.isArchived);
+        break;
+      case "archived":
+        filtered = feedback.filter(item => item.isArchived);
+        break;
+      case "recent":
+        filtered = feedback.filter(item => !item.isArchived)
+          .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
+          .slice(0, 10); // Recent 10 items
+        break;
+      default: // dashboard view
+        filtered = feedback.filter(item => !item.isArchived);
+        break;
+    }
+    
+    return filtered;
+  };
+  
+  const filteredFeedback = getFilteredFeedback();
 
   const updateFeedbackMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: UpdateFeedback }) => {
@@ -218,21 +249,21 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="flex items-center justify-between p-3 sm:p-4">
-          <div className="flex items-center space-x-2 flex-1 min-w-0">
-            <ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
-            <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">AroFlo Admin Dashboard</h1>
+      {/* Lighter Header */}
+      <header className="bg-white border-b border-gray-200">
+        <div className="flex items-center justify-between p-2">
+          <div className="flex items-center space-x-2">
+            <ClipboardList className="w-5 h-5 text-primary" />
+            <h1 className="text-sm font-medium text-gray-900">Admin</h1>
           </div>
-          <div className="flex space-x-1 sm:space-x-2 flex-shrink-0">
+          <div className="flex space-x-1">
             <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="w-4 h-4 mr-1" />
+              <Download className="w-3 h-3 mr-1" />
               Export
             </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href="/">
-                <ArrowLeft className="w-4 h-4 mr-1" />
+                <ArrowLeft className="w-3 h-3 mr-1" />
                 Back
               </Link>
             </Button>
@@ -240,103 +271,105 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <div className="p-3 sm:p-6 space-y-6">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {statsLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <Card key={i}>
-                <CardContent className="p-3 sm:p-4">
-                  <Skeleton className="h-8 w-full mb-2" />
-                  <Skeleton className="h-4 w-16" />
-                </CardContent>
-              </Card>
-            ))
-          ) : (
-            <>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="text-xl sm:text-2xl font-bold text-gray-900">{(stats as any)?.total || 0}</div>
-                  <p className="text-xs sm:text-sm text-gray-600">Total</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="text-xl sm:text-2xl font-bold text-blue-600">{(stats as any)?.ideas || 0}</div>
-                  <p className="text-xs sm:text-sm text-gray-600">Ideas</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="text-xl sm:text-2xl font-bold text-yellow-600">{(stats as any)?.confusion || 0}</div>
-                  <p className="text-xs sm:text-sm text-gray-600">Confusion</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="text-xl sm:text-2xl font-bold text-red-600">{(stats as any)?.issues || 0}</div>
-                  <p className="text-xs sm:text-sm text-gray-600">Issues</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="text-xl sm:text-2xl font-bold text-gray-600">{(stats as any)?.archived || 0}</div>
-                  <p className="text-xs sm:text-sm text-gray-600">Archived</p>
-                </CardContent>
-              </Card>
-            </>
-          )}
+      <div className="p-3 space-y-4">
+        {/* Navigation Tabs */}
+        <div className="flex space-x-1 overflow-x-auto">
+          {[
+            { id: "dashboard", label: "Overview", count: (stats as any)?.total },
+            { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
+            { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
+            { id: "issues", label: "Issues", count: (stats as any)?.issues },
+            { id: "recent", label: "Recent", count: null },
+            { id: "archived", label: "Archived", count: (stats as any)?.archived },
+          ].map((tab) => (
+            <Button
+              key={tab.id}
+              variant={currentView === tab.id ? "default" : "outline"}
+              size="sm"
+              onClick={() => setCurrentView(tab.id)}
+              className="whitespace-nowrap"
+            >
+              {tab.label}
+              {tab.count !== null && tab.count !== undefined && (
+                <Badge variant="secondary" className="ml-1 text-xs">
+                  {tab.count}
+                </Badge>
+              )}
+            </Button>
+          ))}
         </div>
 
-        {/* Filters and Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Filter by category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="ideas">Ideas</SelectItem>
-                <SelectItem value="confusion">Confusion</SelectItem>
-                <SelectItem value="issues">Issues</SelectItem>
-              </SelectContent>
-            </Select>
-            
-            <div className="flex items-center space-x-2">
-              <Checkbox 
-                id="show-archived" 
-                checked={showArchived} 
-                onCheckedChange={(checked) => setShowArchived(!!checked)}
-              />
-              <label htmlFor="show-archived" className="text-sm">
-                {showArchived ? <Eye className="w-4 h-4 inline mr-1" /> : <EyeOff className="w-4 h-4 inline mr-1" />}
-                {showArchived ? "Showing archived" : "Show archived"}
-              </label>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <Button 
-              variant={mergeMode ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => {
-                setMergeMode(!mergeMode);
-                setSelectedForMerge([]);
-              }}
-            >
-              <Merge className="w-4 h-4 mr-1" />
-              {mergeMode ? "Cancel Merge" : "Merge Mode"}
-            </Button>
-            
-            {mergeMode && selectedForMerge.length === 2 && (
-              <Button size="sm" onClick={handleMerge}>
-                <Check className="w-4 h-4 mr-1" />
-                Merge Selected
-              </Button>
+        {/* Stats Overview (only show on dashboard view) */}
+        {currentView === "dashboard" && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {statsLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i} className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView(["ideas", "confusion", "issues", "archived"][i])}>
+                  <CardContent className="p-3">
+                    <Skeleton className="h-6 w-full mb-1" />
+                    <Skeleton className="h-3 w-12" />
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("ideas")}>
+                  <CardContent className="p-3">
+                    <div className="text-lg font-bold text-blue-600">{(stats as any)?.ideas || 0}</div>
+                    <p className="text-xs text-gray-600">Ideas</p>
+                  </CardContent>
+                </Card>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("confusion")}>
+                  <CardContent className="p-3">
+                    <div className="text-lg font-bold text-yellow-600">{(stats as any)?.confusion || 0}</div>
+                    <p className="text-xs text-gray-600">Confusion</p>
+                  </CardContent>
+                </Card>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("issues")}>
+                  <CardContent className="p-3">
+                    <div className="text-lg font-bold text-red-600">{(stats as any)?.issues || 0}</div>
+                    <p className="text-xs text-gray-600">Issues</p>
+                  </CardContent>
+                </Card>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("archived")}>
+                  <CardContent className="p-3">
+                    <div className="text-lg font-bold text-gray-600">{(stats as any)?.archived || 0}</div>
+                    <p className="text-xs text-gray-600">Archived</p>
+                  </CardContent>
+                </Card>
+              </>
             )}
           </div>
-        </div>
+        )}
+
+        {/* Actions (only show for category views, not recent) */}
+        {currentView !== "dashboard" && currentView !== "recent" && (
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
+            <div className="flex gap-2">
+              {currentView !== "archived" && (
+                <Button 
+                  variant={mergeMode ? "default" : "outline"} 
+                  size="sm" 
+                  onClick={() => {
+                    setMergeMode(!mergeMode);
+                    setSelectedForMerge([]);
+                  }}
+                >
+                  <Merge className="w-4 h-4 mr-1" />
+                  {mergeMode ? "Cancel Merge" : "Merge Mode"}
+                </Button>
+              )}
+            
+              {mergeMode && selectedForMerge.length === 2 && (
+                <Button size="sm" onClick={handleMerge}>
+                  <Check className="w-4 h-4 mr-1" />
+                  Merge Selected
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Feedback List */}
         <Card>

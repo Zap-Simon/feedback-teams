@@ -2012,8 +2012,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             }}
           />
 
-          {/* Top Tool Bar - Less intrusive positioning */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20">
+          {/* Top Tool Bar - Hidden during drawing */}
+          <div className={`absolute top-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-opacity duration-300 ${
+            isDrawing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}>
             {/* Smart/Freeform Toggle */}
             <div className="flex flex-col items-center">
               <button
@@ -2165,8 +2167,10 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
 
-          {/* Bottom Tool Bar */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20">
+          {/* Bottom Tool Bar - Hidden during drawing */}
+          <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-4 z-20 transition-opacity duration-300 ${
+            isDrawing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}>
             {/* Undo Button */}
             <div className="flex flex-col items-center">
               <button
@@ -2234,6 +2238,33 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
               <span className="text-white text-xs mt-1 font-medium">Save</span>
             </div>
 
+            {/* Save Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSave();
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSave();
+                }}
+                className="w-12 h-12 bg-green-500/60 backdrop-blur-md rounded-full flex items-center justify-center border border-green-400/60 hover:bg-green-500/80 active:bg-green-600/80 transition-all duration-200 touch-manipulation"
+                style={{ 
+                  touchAction: 'manipulation',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                  WebkitTapHighlightColor: 'transparent'
+                }}
+              >
+                <Save className="w-6 h-6 text-white" />
+              </button>
+              <span className="text-white text-xs mt-1 font-medium">Save</span>
+            </div>
+
             {/* Close Button */}
             <div className="flex flex-col items-center">
               <button
@@ -2262,8 +2293,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           </div>
 
-          {/* Color Picker Popup - positioned to not interfere with images */}
-          {showColorPicker && (
+          {/* Color Picker Popup - hidden during drawing */}
+          {showColorPicker && !isDrawing && (
             <div className="absolute top-20 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md rounded-2xl p-3 z-30 border border-white/20">
               <div className="grid grid-cols-3 gap-2">
                 {colors.map((color) => (
@@ -2285,8 +2316,8 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           )}
 
-          {/* Enhanced Shape Recognition Feedback with Correction Option */}
-          {lastRecognizedShape && lastRecognizedShape !== 'freehand' && (
+          {/* Enhanced Shape Recognition Feedback - hidden during drawing */}
+          {lastRecognizedShape && lastRecognizedShape !== 'freehand' && !isDrawing && (
             <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-50">
               <div className="bg-green-500/90 backdrop-blur-md text-white px-3 py-2 rounded-lg shadow-lg border border-green-400/30 animate-in slide-in-from-top duration-300">
                 <div className="flex items-center gap-2">
@@ -2361,7 +2392,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
           )}
 
           {/* Compact Training Mode Indicator - Auto-hide after 3 seconds */}
-          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && (
+          {trainingMode && (!lastRecognizedShape || lastRecognizedShape === 'freehand') && showTrainingBanner && !isDrawing && (
             <div className="absolute top-20 right-4 bg-purple-500/90 backdrop-blur-md text-white px-2 py-1 rounded-lg shadow-lg border border-purple-400/30 z-30 animate-in slide-in-from-right duration-300">
               <div className="flex items-center gap-2">
                 <div className="text-xs font-medium">🎓 Learn Mode</div>
@@ -2375,69 +2406,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
             </div>
           )}
 
-          {/* Snapchat-style Top Navigation */}
-          <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-30">
-            {/* Close button - Snapchat style */}
-            <button
-              onClick={onClose}
-              className="w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border-2 border-white/30 hover:bg-black/70 hover:scale-105 active:scale-95 transition-all duration-200 shadow-xl"
-              style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
-            >
-              <X className="w-5 h-5 text-white drop-shadow-lg" />
-            </button>
 
-            {/* Right side buttons - Icons only */}
-            <div className="flex gap-3">
-              {/* Download button - Snapchat style */}
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (downloadState === 'idle') handleDownload();
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (downloadState === 'idle') handleDownload();
-                }}
-                disabled={downloadState !== 'idle'}
-                className={`w-10 h-10 text-white rounded-full shadow-xl flex items-center justify-center touch-manipulation border-2 transition-all duration-200 ${
-                  downloadState === 'downloading' 
-                    ? 'bg-blue-500/90 border-blue-400 snapchat-download-loading cursor-not-allowed' 
-                    : downloadState === 'success'
-                    ? 'bg-green-500/90 border-green-400 snapchat-download-success cursor-not-allowed'
-                    : 'bg-blue-500/90 border-blue-400 hover:bg-blue-500 hover:scale-105 active:scale-95'
-                }`}
-                style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
-              >
-                {downloadState === 'downloading' ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : downloadState === 'success' ? (
-                  <Check className="w-5 h-5 drop-shadow-lg" />
-                ) : (
-                  <Download className="w-4 h-4 drop-shadow-lg" />
-                )}
-              </button>
-
-              {/* Save button - Icon only */}
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleSave();
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleSave();
-                }}
-                className="w-10 h-10 bg-white/90 hover:bg-white text-black rounded-full transition-all duration-200 shadow-lg flex items-center justify-center touch-manipulation"
-                style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
-              >
-                <Save className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Quick Correction Dialog - Full Width Slide-in */}

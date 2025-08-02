@@ -36,7 +36,7 @@ export default function FeedbackForm() {
   const submitFeedback = useMutation({
     mutationFn: async (data: InsertFeedback) => {
       console.log('Submitting feedback with data:', data);
-      return apiRequest("/api/feedback", "POST", data);
+      return apiRequest("POST", "/api/feedback", data);
     },
     onSuccess: () => {
       setIsSubmitted(true);

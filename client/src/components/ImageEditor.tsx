@@ -1845,7 +1845,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                   </span>
                 </div>
                 {trainingMode && (
-                  <div className="flex gap-2 mt-2">
+                  <div className="flex gap-2 mt-2 items-center">
                     <button
                       onClick={(e) => {
                         e.preventDefault();
@@ -1868,7 +1868,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                           setShowQuickCorrection(true);
                         }
                       }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors touch-manipulation"
+                      className="text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded border border-white/30 transition-colors touch-manipulation whitespace-nowrap"
                       style={{ 
                         touchAction: 'manipulation',
                         userSelect: 'none',
@@ -1888,7 +1888,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
                           description: "Great! The AI got it right.",
                         });
                       }}
-                      className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded border border-white/30 transition-colors"
+                      className="text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded border border-white/30 transition-colors whitespace-nowrap"
                     >
                       ✓ Correct
                     </button>

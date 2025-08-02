@@ -63,14 +63,38 @@ export default function FeedbackForm() {
     setSelectedMood(mood);
     setShowMoodSelector(false);
     
-    // Now submit with the selected mood
+    // Get form data
     const formData = form.getValues();
     const submissionData = {
       ...formData,
       mood: mood || undefined,
       screenshotUrls: screenshotUrls.length > 0 ? screenshotUrls : []
     };
-    submitFeedback.mutate(submissionData);
+
+    // Check if message starts with "test" (case insensitive)
+    const isTestFeedback = submissionData.message.trim().toLowerCase().startsWith('test');
+    
+    if (isTestFeedback) {
+      // Log to browser console for admin debugging, don't save to database
+      console.group('🧪 TEST FEEDBACK DETECTED (Not saved to database)');
+      console.log('Category:', submissionData.category);
+      console.log('Message:', submissionData.message);
+      console.log('Mood:', submissionData.mood);
+      console.log('Screenshots:', submissionData.screenshotUrls);
+      console.log('Timestamp:', new Date().toISOString());
+      console.groupEnd();
+      
+      // Show success message without actually submitting
+      setIsSubmitted(true);
+      toast({
+        title: "Test Feedback Logged",
+        description: "Test feedback logged to browser console for debugging (not saved to database)",
+        variant: "default",
+      });
+    } else {
+      // Normal submission to database
+      submitFeedback.mutate(submissionData);
+    }
   };
 
   const handleSubmitAnother = () => {

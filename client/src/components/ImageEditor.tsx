@@ -142,6 +142,9 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
   const hasRoughly4Corners = (points: number[]): boolean => {
     if (points.length < 12) return false;
     
+    // Must be closed for rectangle detection
+    if (!isClosedShape(points)) return false;
+    
     // Check if shape has roughly rectangular bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
     const yCoords = points.filter((_, i) => i % 2 === 1);
@@ -156,26 +159,41 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     // Must have reasonable size for a rectangle
     if (width < 30 || height < 30) return false;
     
-    // Count significant direction changes (corners)
-    let corners = 0;
-    const threshold = 0.6; // More lenient for corner detection
+    // Detect drawing pattern: distinct segments with sharp direction changes
+    let sharpCorners = 0;
+    let segmentLengths = [];
+    let currentSegmentLength = 0;
     
-    for (let i = 6; i < points.length - 6; i += 4) { // Sample fewer points
-      const angle1 = Math.atan2(points[i + 1] - points[i - 3], points[i] - points[i - 4]);
-      const angle2 = Math.atan2(points[i + 5] - points[i + 1], points[i + 4] - points[i]);
-      const angleDiff = Math.abs(angle1 - angle2);
-      const normalizedDiff = Math.min(angleDiff, Math.PI * 2 - angleDiff);
+    for (let i = 4; i < points.length - 4; i += 2) {
+      const angle1 = Math.atan2(points[i + 1] - points[i - 1], points[i] - points[i - 2]);
+      const angle2 = Math.atan2(points[i + 3] - points[i + 1], points[i + 2] - points[i]);
+      let angleDiff = Math.abs(angle1 - angle2);
       
-      if (normalizedDiff > threshold && normalizedDiff < Math.PI - threshold) {
-        corners++;
+      // Normalize angle difference
+      if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+      
+      currentSegmentLength++;
+      
+      // Sharp corner detected (rectangular drawing pattern)
+      if (angleDiff > 1.0) { // ~60 degrees or more
+        sharpCorners++;
+        segmentLengths.push(currentSegmentLength);
+        currentSegmentLength = 0;
       }
     }
     
-    return corners >= 2 && corners <= 6; // More lenient corner count
+    // Rectangle: 3-5 sharp corners with reasonable segment lengths
+    const hasSharpCorners = sharpCorners >= 3 && sharpCorners <= 5;
+    const hasReasonableSegments = segmentLengths.length >= 3 && segmentLengths.every(len => len > 3);
+    
+    return hasSharpCorners && hasReasonableSegments;
   };
 
   const isRoughlyCircular = (points: number[]): boolean => {
-    if (points.length < 20) return false; // Need more points for reliable circle detection
+    if (points.length < 16) return false;
+    
+    // Must be a closed shape first
+    if (!isClosedShape(points)) return false;
     
     // Calculate bounding box
     const xCoords = points.filter((_, i) => i % 2 === 0);
@@ -189,34 +207,45 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave }: ImageEditorPr
     const height = maxY - minY;
     const aspectRatio = Math.min(width, height) / Math.max(width, height);
     
-    // Must be roughly square AND closed shape for circle detection
-    if (aspectRatio < 0.8) return false; // Much stricter aspect ratio
-    if (!isClosedShape(points)) return false; // Must be closed
+    // Must be roughly square bounding box
+    if (aspectRatio < 0.75) return false;
     
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
     
-    // Calculate average radius and check variance
-    let totalRadius = 0;
-    const pointCount = points.length / 2;
-    for (let i = 0; i < points.length; i += 2) {
-      const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
-      totalRadius += radius;
+    // Check for smooth circular motion - key insight from your observation
+    let smoothness = 0;
+    let totalAngleChange = 0;
+    
+    for (let i = 4; i < points.length - 4; i += 2) {
+      const prevAngle = Math.atan2(points[i - 1] - centerY, points[i - 2] - centerX);
+      const currentAngle = Math.atan2(points[i + 1] - centerY, points[i] - centerX);
+      const nextAngle = Math.atan2(points[i + 3] - centerY, points[i + 2] - centerX);
+      
+      // Check for consistent angular progression (smooth circular motion)
+      let angleDiff1 = currentAngle - prevAngle;
+      let angleDiff2 = nextAngle - currentAngle;
+      
+      // Normalize angles
+      if (angleDiff1 > Math.PI) angleDiff1 -= 2 * Math.PI;
+      if (angleDiff1 < -Math.PI) angleDiff1 += 2 * Math.PI;
+      if (angleDiff2 > Math.PI) angleDiff2 -= 2 * Math.PI;
+      if (angleDiff2 < -Math.PI) angleDiff2 += 2 * Math.PI;
+      
+      totalAngleChange += Math.abs(angleDiff1);
+      
+      // Check if angular changes are consistent (smooth circular motion)
+      if (Math.abs(angleDiff1 - angleDiff2) < 0.3) {
+        smoothness++;
+      }
     }
-    const avgRadius = totalRadius / pointCount;
     
-    // Check radius consistency - much stricter
-    let variance = 0;
-    for (let i = 0; i < points.length; i += 2) {
-      const radius = Math.sqrt(Math.pow(points[i] - centerX, 2) + Math.pow(points[i + 1] - centerY, 2));
-      variance += Math.pow(radius - avgRadius, 2);
-    }
-    variance /= pointCount;
+    const smoothnessRatio = smoothness / (points.length / 2 - 4);
+    const expectedTotalAngle = 2 * Math.PI; // Full circle
+    const angleRatio = Math.abs(totalAngleChange - expectedTotalAngle) / expectedTotalAngle;
     
-    const consistency = 1 - (Math.sqrt(variance) / avgRadius);
-    
-    // Very strict criteria - only very round, closed shapes
-    return consistency > 0.85 && avgRadius > 30 && avgRadius < 150;
+    // Circle detection: smooth motion + roughly complete angular sweep
+    return smoothnessRatio > 0.6 && angleRatio < 0.4;
   };
 
   const colors = [

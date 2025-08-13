@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, User, Phone, Mail, MessageSquare } from "lucide-react";
+import { Globe, User, Phone, Mail, MessageSquare } from "lucide-react";
 
 export default function IOSSelectTest() {
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -61,7 +61,7 @@ export default function IOSSelectTest() {
 
           {/* PROBLEM SELECT - This demonstrates the icon overlap issue */}
           <div className="form-group user-url relative">
-            <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 z-10" />
+            <Globe className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 z-10" />
             <select
               name="location"
               value={selectedLocation}
@@ -99,7 +99,7 @@ export default function IOSSelectTest() {
           <div className="space-y-2">
             <h3 className="text-blue-400 text-sm font-medium">Solution 1: Increase left padding</h3>
             <div className="form-group user-url-fixed-1 relative">
-              <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 z-10" />
+              <Globe className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 h-5 w-5 z-10" />
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
@@ -131,7 +131,7 @@ export default function IOSSelectTest() {
           <div className="space-y-2">
             <h3 className="text-blue-400 text-sm font-medium">Solution 2: Flex layout with icon outside</h3>
             <div className="form-group user-url-fixed-2 flex items-center bg-white">
-              <MapPin className="ml-4 text-gray-500 h-5 w-5 flex-shrink-0" />
+              <Globe className="ml-4 text-gray-500 h-5 w-5 flex-shrink-0" />
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
@@ -165,7 +165,7 @@ export default function IOSSelectTest() {
             <h3 className="text-blue-400 text-sm font-medium">Solution 3: Custom wrapper (iOS-safe)</h3>
             <div className="form-group user-url-fixed-3 relative bg-white">
               <div className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10">
-                <MapPin className="text-gray-500 h-5 w-5" />
+                <Globe className="text-gray-500 h-5 w-5" />
               </div>
               <select
                 value={selectedLocation}
@@ -210,7 +210,7 @@ export default function IOSSelectTest() {
             <h3 className="text-blue-400 text-sm font-medium">Solution 4: Modern component approach</h3>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                <MapPin className="text-gray-500 h-5 w-5" />
+                <Globe className="text-gray-500 h-5 w-5" />
               </div>
               <select
                 value={selectedLocation}
@@ -270,39 +270,64 @@ export default function IOSSelectTest() {
           </div>
 
           <div className="p-4 bg-green-900 rounded text-white text-sm">
-            <h3 className="font-semibold mb-2">Complete CSS Fix (Copy-Paste Ready):</h3>
+            <h3 className="font-semibold mb-2">Complete HTML + CSS Fix (Copy-Paste Ready):</h3>
             <div className="bg-black p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">/* iOS Select Dropdown Fixes */</div>
-              <div className="mb-2">{`.form-group {`}</div>
-              <div className="mb-2">{`  position: relative;`}</div>
-              <div className="mb-2">{`}`}</div>
-              <div className="mb-2"></div>
-              <div className="mb-2">{`.form-group select {`}</div>
-              <div className="mb-2">{`  padding-left: 3.5rem !important; /* 56px - space for icon */`}</div>
-              <div className="mb-2">{`  -webkit-appearance: none;`}</div>
-              <div className="mb-2">{`  appearance: none;`}</div>
-              <div className="mb-2">{`  font-size: 16px; /* Prevents iOS zoom */`}</div>
-              <div className="mb-2">{`  background-image: none;`}</div>
-              <div className="mb-2">{`}`}</div>
-              <div className="mb-2"></div>
-              <div className="mb-2">{`/* Icon positioning */`}</div>
-              <div className="mb-2">{`.form-group::before,`}</div>
-              <div className="mb-2">{`.form-group::after,`}</div>
-              <div className="mb-2">{`.form-group .icon {`}</div>
-              <div className="mb-2">{`  position: absolute;`}</div>
-              <div className="mb-2">{`  left: 1rem; /* 16px from left */`}</div>
-              <div className="mb-2">{`  top: 50%;`}</div>
-              <div className="mb-2">{`  transform: translateY(-50%);`}</div>
-              <div className="mb-2">{`  pointer-events: none;`}</div>
-              <div className="mb-2">{`  z-index: 10;`}</div>
-              <div className="mb-2">{`}`}</div>
-              <div className="mb-2"></div>
-              <div className="mb-2 text-green-400">/* iOS Safari specific */</div>
-              <div className="mb-2">{`@supports (-webkit-touch-callout: none) {`}</div>
-              <div className="mb-2">{`  .form-group select {`}</div>
-              <div className="mb-2">{`    padding-left: 4rem !important; /* Extra space on iOS */`}</div>
-              <div className="mb-2">{`  }`}</div>
-              <div className="mb-2">{`}`}</div>
+              <div className="mb-2 text-green-400">/* FULL HTML STRUCTURE (matching your website) */</div>
+              <div className="mb-1">{`<section aria-label="contact" class="whitepage no-bottom no-top">`}</div>
+              <div className="mb-1">{`  <div class="container-fluid m-5-hor">`}</div>
+              <div className="mb-1">{`    <div class="row">`}</div>
+              <div className="mb-1">{`      <div class="col-md-8" style="margin-bottom: 40px;">`}</div>
+              <div className="mb-1">{`        <form id="upload-form" class="dropzone dz-clickable">`}</div>
+              <div className="mb-1">{`          <div class="row"></div>`}</div>
+              <div className="mb-1">{`          <div class="form-group user-email"></div>`}</div>
+              <div className="mb-3 text-yellow-400">{`          <!-- FIXED LOCATION SELECT -->`}</div>
+              <div className="mb-1">{`          <div class="form-group user-url">`}</div>
+              <div className="mb-1">{`            <select name="location" class="form-control" required>`}</div>
+              <div className="mb-1">{`              <option value="">Select Your Location *</option>`}</div>
+              <div className="mb-1">{`              <option value="Christchurch">Christchurch</option>`}</div>
+              <div className="mb-1">{`              <option value="Ashburton">Ashburton</option>`}</div>
+              <div className="mb-1">{`              <option value="Wanaka">Wanaka</option>`}</div>
+              <div className="mb-1">{`              <option value="Rolleston">Rolleston</option>`}</div>
+              <div className="mb-1">{`            </select>`}</div>
+              <div className="mb-1">{`          </div>`}</div>
+              <div className="mb-1">{`          <div class="form-group user-subject"></div>`}</div>
+              <div className="mb-1">{`          <div class="form-group user-message"></div>`}</div>
+              <div className="mb-1">{`        </form>`}</div>
+              <div className="mb-1">{`      </div>`}</div>
+              <div className="mb-1">{`    </div>`}</div>
+              <div className="mb-1">{`  </div>`}</div>
+              <div className="mb-3">{`</section>`}</div>
+              
+              <div className="mb-3 text-green-400">/* CSS FIX - Add this to your stylesheet */</div>
+              <div className="mb-1">{`.form-group.user-url {`}</div>
+              <div className="mb-1">{`  position: relative;`}</div>
+              <div className="mb-1">{`}`}</div>
+              <div className="mb-1"></div>
+              <div className="mb-1">{`.form-group.user-url::before {`}</div>
+              <div className="mb-1">{`  content: "🌍"; /* World globe icon */`}</div>
+              <div className="mb-1">{`  position: absolute;`}</div>
+              <div className="mb-1">{`  left: 12px;`}</div>
+              <div className="mb-1">{`  top: 50%;`}</div>
+              <div className="mb-1">{`  transform: translateY(-50%);`}</div>
+              <div className="mb-1">{`  pointer-events: none;`}</div>
+              <div className="mb-1">{`  z-index: 10;`}</div>
+              <div className="mb-1">{`  font-size: 16px;`}</div>
+              <div className="mb-1">{`}`}</div>
+              <div className="mb-1"></div>
+              <div className="mb-1">{`.form-group.user-url select.form-control {`}</div>
+              <div className="mb-1">{`  padding-left: 50px !important; /* Space for globe icon */`}</div>
+              <div className="mb-1">{`  -webkit-appearance: none;`}</div>
+              <div className="mb-1">{`  appearance: none;`}</div>
+              <div className="mb-1">{`  font-size: 16px; /* Prevents iOS zoom */`}</div>
+              <div className="mb-1">{`  background-image: none;`}</div>
+              <div className="mb-1">{`}`}</div>
+              <div className="mb-1"></div>
+              <div className="mb-1 text-green-400">{`/* iOS Safari specific fix */`}</div>
+              <div className="mb-1">{`@supports (-webkit-touch-callout: none) {`}</div>
+              <div className="mb-1">{`  .form-group.user-url select.form-control {`}</div>
+              <div className="mb-1">{`    padding-left: 55px !important; /* Extra space on iOS */`}</div>
+              <div className="mb-1">{`  }`}</div>
+              <div className="mb-1">{`}`}</div>
             </div>
           </div>
 

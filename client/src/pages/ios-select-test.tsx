@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Globe, User, Phone, Mail, MessageSquare } from "lucide-react";
+import { Globe, User, Phone, Mail, MessageSquare, Copy, Check } from "lucide-react";
 
 export default function IOSSelectTest() {
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -9,6 +9,17 @@ export default function IOSSelectTest() {
     email: "",
     subject: ""
   });
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const copyToClipboard = async (text: string, codeId: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(codeId);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-900 p-4">
@@ -114,16 +125,32 @@ export default function IOSSelectTest() {
                 <option value="Rolleston">Rolleston</option>
               </select>
             </div>
-            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">HTML:</div>
-              <div className="mb-2">{`<div class="relative">`}</div>
-              <div className="mb-2">{`  <Icon class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10" />`}</div>
-              <div className="mb-2">{`  <select class="w-full py-4 pl-14 pr-4 appearance-none">`}</div>
-              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
-              <div className="mb-2">{`  </select>`}</div>
-              <div className="mb-2">{`</div>`}</div>
-              <div className="mt-3 text-green-400">CSS Key:</div>
-              <div>{`padding-left: 3.5rem; /* 56px - enough space for icon */`}</div>
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={() => copyToClipboard(`<div class="relative">
+  <Icon class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10" />
+  <select class="w-full py-4 pl-14 pr-4 appearance-none">
+    <option value="">Select Your Location *</option>
+  </select>
+</div>
+
+/* CSS */
+.select-fix { padding-left: 3.5rem !important; }`, 'solution1')}
+                className="flex items-center gap-2 px-3 py-2 bg-green-700 text-white rounded text-xs hover:bg-green-600 transition-colors"
+                data-testid="copy-solution1"
+              >
+                {copiedCode === 'solution1' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy HTML + CSS
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -146,17 +173,33 @@ export default function IOSSelectTest() {
                 <option value="Rolleston">Rolleston</option>
               </select>
             </div>
-            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">HTML:</div>
-              <div className="mb-2">{`<div class="flex items-center bg-white">`}</div>
-              <div className="mb-2">{`  <Icon class="ml-4 flex-shrink-0" />`}</div>
-              <div className="mb-2">{`  <select class="flex-1 py-4 pl-3 pr-4 bg-transparent appearance-none">`}</div>
-              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
-              <div className="mb-2">{`  </select>`}</div>
-              <div className="mb-2">{`</div>`}</div>
-              <div className="mt-3 text-green-400">CSS Key:</div>
-              <div>{`display: flex; /* Icon and select in flex container */`}</div>
-              <div>{`flex-shrink: 0; /* Prevent icon from shrinking */`}</div>
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={() => copyToClipboard(`<div class="flex items-center bg-white">
+  <Icon class="ml-4 flex-shrink-0" />
+  <select class="flex-1 py-4 pl-3 pr-4 bg-transparent appearance-none">
+    <option value="">Select Your Location *</option>
+  </select>
+</div>
+
+/* CSS */
+.select-container { display: flex; align-items: center; }
+.select-icon { flex-shrink: 0; }`, 'solution2')}
+                className="flex items-center gap-2 px-3 py-2 bg-green-700 text-white rounded text-xs hover:bg-green-600 transition-colors"
+                data-testid="copy-solution2"
+              >
+                {copiedCode === 'solution2' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy Flex Solution
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -187,21 +230,38 @@ export default function IOSSelectTest() {
                 </svg>
               </div>
             </div>
-            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">HTML:</div>
-              <div className="mb-2">{`<div class="relative bg-white">`}</div>
-              <div className="mb-2">{`  <div class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10">`}</div>
-              <div className="mb-2">{`    <Icon class="h-5 w-5" />`}</div>
-              <div className="mb-2">{`  </div>`}</div>
-              <div className="mb-2">{`  <select class="w-full py-4 pl-16 pr-8 bg-transparent appearance-none ios-select-fix">`}</div>
-              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
-              <div className="mb-2">{`  </select>`}</div>
-              <div className="mb-2">{`</div>`}</div>
-              <div className="mt-3 text-green-400">CSS (.ios-select-fix):</div>
-              <div className="mb-1">{`-webkit-appearance: none;`}</div>
-              <div className="mb-1">{`padding-left: 4rem !important; /* 64px */`}</div>
-              <div className="mb-1">{`font-size: 16px; /* Prevents iOS zoom */`}</div>
-              <div>{`pointer-events: none; /* For icon wrapper */`}</div>
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={() => copyToClipboard(`<div class="relative bg-white">
+  <div class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10">
+    <Icon class="h-5 w-5" />
+  </div>
+  <select class="w-full py-4 pl-16 pr-8 bg-transparent appearance-none ios-select-fix">
+    <option value="">Select Your Location *</option>
+  </select>
+</div>
+
+/* CSS */
+.ios-select-fix {
+  -webkit-appearance: none;
+  padding-left: 4rem !important;
+  font-size: 16px; /* Prevents iOS zoom */
+}`, 'solution3')}
+                className="flex items-center gap-2 px-3 py-2 bg-green-700 text-white rounded text-xs hover:bg-green-600 transition-colors"
+                data-testid="copy-solution3"
+              >
+                {copiedCode === 'solution3' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy iOS-Safe Solution
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -230,23 +290,41 @@ export default function IOSSelectTest() {
                 </svg>
               </div>
             </div>
-            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">HTML:</div>
-              <div className="mb-2">{`<div class="relative">`}</div>
-              <div className="mb-2">{`  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">`}</div>
-              <div className="mb-2">{`    <Icon class="h-5 w-5" />`}</div>
-              <div className="mb-2">{`  </div>`}</div>
-              <div className="mb-2">{`  <select class="block w-full py-4 pl-16 pr-10 focus:ring-2 select-modern">`}</div>
-              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
-              <div className="mb-2">{`  </select>`}</div>
-              <div className="mb-2">{`  <div class="absolute inset-y-0 right-0 flex items-center pointer-events-none">`}</div>
-              <div className="mb-2">{`    <svg><!-- Custom arrow --></svg>`}</div>
-              <div className="mb-2">{`  </div>`}</div>
-              <div className="mb-2">{`</div>`}</div>
-              <div className="mt-3 text-green-400">CSS (.select-modern):</div>
-              <div className="mb-1">{`-webkit-appearance: none;`}</div>
-              <div className="mb-1">{`background-image: none;`}</div>
-              <div>{`font-size: 16px; /* Prevents iOS zoom */`}</div>
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={() => copyToClipboard(`<div class="relative">
+  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
+    <Icon class="h-5 w-5" />
+  </div>
+  <select class="block w-full py-4 pl-16 pr-10 focus:ring-2 select-modern">
+    <option value="">Select Your Location *</option>
+  </select>
+  <div class="absolute inset-y-0 right-0 flex items-center pointer-events-none">
+    <svg><!-- Custom arrow --></svg>
+  </div>
+</div>
+
+/* CSS */
+.select-modern {
+  -webkit-appearance: none;
+  background-image: none;
+  font-size: 16px; /* Prevents iOS zoom */
+}`, 'solution4')}
+                className="flex items-center gap-2 px-3 py-2 bg-green-700 text-white rounded text-xs hover:bg-green-600 transition-colors"
+                data-testid="copy-solution4"
+              >
+                {copiedCode === 'solution4' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy Modern Solution
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -270,65 +348,56 @@ export default function IOSSelectTest() {
           </div>
 
           <div className="p-4 bg-green-900 rounded text-white text-sm">
-            <h3 className="font-semibold mb-2">Complete HTML + CSS Fix (Copy-Paste Ready):</h3>
-            <div className="bg-black p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
-              <div className="mb-2 text-green-400">/* FULL HTML STRUCTURE (matching your website) */</div>
-              <div className="mb-1">{`<section aria-label="contact" class="whitepage no-bottom no-top">`}</div>
-              <div className="mb-1">{`  <div class="container-fluid m-5-hor">`}</div>
-              <div className="mb-1">{`    <div class="row">`}</div>
-              <div className="mb-1">{`      <div class="col-md-8" style="margin-bottom: 40px;">`}</div>
-              <div className="mb-1">{`        <form id="upload-form" class="dropzone dz-clickable">`}</div>
-              <div className="mb-1">{`          <div class="row"></div>`}</div>
-              <div className="mb-1">{`          <div class="form-group user-email"></div>`}</div>
-              <div className="mb-3 text-yellow-400">{`          <!-- FIXED LOCATION SELECT -->`}</div>
-              <div className="mb-1">{`          <div class="form-group user-url">`}</div>
-              <div className="mb-1">{`            <select name="location" class="form-control" required>`}</div>
-              <div className="mb-1">{`              <option value="">Select Your Location *</option>`}</div>
-              <div className="mb-1">{`              <option value="Christchurch">Christchurch</option>`}</div>
-              <div className="mb-1">{`              <option value="Ashburton">Ashburton</option>`}</div>
-              <div className="mb-1">{`              <option value="Wanaka">Wanaka</option>`}</div>
-              <div className="mb-1">{`              <option value="Rolleston">Rolleston</option>`}</div>
-              <div className="mb-1">{`            </select>`}</div>
-              <div className="mb-1">{`          </div>`}</div>
-              <div className="mb-1">{`          <div class="form-group user-subject"></div>`}</div>
-              <div className="mb-1">{`          <div class="form-group user-message"></div>`}</div>
-              <div className="mb-1">{`        </form>`}</div>
-              <div className="mb-1">{`      </div>`}</div>
-              <div className="mb-1">{`    </div>`}</div>
-              <div className="mb-1">{`  </div>`}</div>
-              <div className="mb-3">{`</section>`}</div>
-              
-              <div className="mb-3 text-green-400">/* CSS FIX - Add this to your stylesheet */</div>
-              <div className="mb-1">{`.form-group.user-url {`}</div>
-              <div className="mb-1">{`  position: relative;`}</div>
-              <div className="mb-1">{`}`}</div>
-              <div className="mb-1"></div>
-              <div className="mb-1">{`.form-group.user-url::before {`}</div>
-              <div className="mb-1">{`  content: "🌍"; /* World globe icon */`}</div>
-              <div className="mb-1">{`  position: absolute;`}</div>
-              <div className="mb-1">{`  left: 12px;`}</div>
-              <div className="mb-1">{`  top: 50%;`}</div>
-              <div className="mb-1">{`  transform: translateY(-50%);`}</div>
-              <div className="mb-1">{`  pointer-events: none;`}</div>
-              <div className="mb-1">{`  z-index: 10;`}</div>
-              <div className="mb-1">{`  font-size: 16px;`}</div>
-              <div className="mb-1">{`}`}</div>
-              <div className="mb-1"></div>
-              <div className="mb-1">{`.form-group.user-url select.form-control {`}</div>
-              <div className="mb-1">{`  padding-left: 50px !important; /* Space for globe icon */`}</div>
-              <div className="mb-1">{`  -webkit-appearance: none;`}</div>
-              <div className="mb-1">{`  appearance: none;`}</div>
-              <div className="mb-1">{`  font-size: 16px; /* Prevents iOS zoom */`}</div>
-              <div className="mb-1">{`  background-image: none;`}</div>
-              <div className="mb-1">{`}`}</div>
-              <div className="mb-1"></div>
-              <div className="mb-1 text-green-400">{`/* iOS Safari specific fix */`}</div>
-              <div className="mb-1">{`@supports (-webkit-touch-callout: none) {`}</div>
-              <div className="mb-1">{`  .form-group.user-url select.form-control {`}</div>
-              <div className="mb-1">{`    padding-left: 55px !important; /* Extra space on iOS */`}</div>
-              <div className="mb-1">{`  }`}</div>
-              <div className="mb-1">{`}`}</div>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">Your Website Fix:</h3>
+              <button
+                onClick={() => copyToClipboard(`/* CSS Fix for your website */
+.form-group.user-url {
+  position: relative;
+}
+
+.form-group.user-url::before {
+  content: "🌍"; /* World globe icon */
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 10;
+  font-size: 16px;
+}
+
+.form-group.user-url select.form-control {
+  padding-left: 50px !important; /* Space for globe icon */
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 16px; /* Prevents iOS zoom */
+  background-image: none;
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group.user-url select.form-control {
+    padding-left: 55px !important; /* Extra space on iOS */
+  }
+}`, 'website-fix')}
+                className="flex items-center gap-2 px-3 py-1 bg-white text-green-900 rounded text-xs hover:bg-gray-100 transition-colors font-medium"
+                data-testid="copy-website-fix"
+              >
+                {copiedCode === 'website-fix' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy CSS Fix
+                  </>
+                )}
+              </button>
             </div>
+            <p className="text-xs text-green-200">Just add this CSS to your stylesheet to fix the icon overlap issue on iOS</p>
           </div>
 
           <div className="p-4 bg-blue-900 rounded text-white text-sm">

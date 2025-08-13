@@ -246,6 +246,55 @@
   -webkit-tap-highlight-color: transparent !important;
 }
 
+/* iOS Select Dropdown Fixes */
+.ios-select-fix {
+  /* Ensure proper text positioning on iOS Safari */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  
+  /* iOS-specific padding adjustments */
+  padding-left: 4rem !important; /* 64px - enough space for icon */
+  text-indent: 0 !important;
+  
+  /* Prevent zoom on iOS when selecting */
+  font-size: 16px;
+  
+  /* Ensure proper text alignment */
+  text-align: left;
+  text-align-last: left;
+}
+
+.select-modern {
+  /* Modern select styling that works well on iOS */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+  font-size: 16px; /* Prevents zoom on iOS */
+}
+
+/* iOS Safari specific select fixes */
+@supports (-webkit-touch-callout: none) {
+  .ios-select-fix {
+    /* Additional iOS Safari specific adjustments */
+    padding-left: 4rem !important;
+    background-position: right 12px center !important;
+    background-size: 12px !important;
+  }
+  
+  /* Fix for icon overlap issue specifically on iOS */
+  .form-group select {
+    padding-left: 3.5rem !important;
+  }
+  
+  /* Ensure icons don't interfere with select text */
+  .form-group .absolute {
+    pointer-events: none;
+    z-index: 10;
+  }
+}
+
 /* Snapchat-style camera flash animation */
 @keyframes flash {
   0% { 

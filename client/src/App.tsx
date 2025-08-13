@@ -8,7 +8,8 @@ import {
   LazyWrapper,
   LazyFeedbackForm,
   LazyAdminDashboard,
-  LazyTrainingDashboard
+  LazyTrainingDashboard,
+  LazyIOSSelectTest
 } from "@/components/LazyComponents";
 
 function Router() {
@@ -28,6 +29,11 @@ function Router() {
       <Route path="/training" component={() => (
         <LazyWrapper>
           <LazyTrainingDashboard />
+        </LazyWrapper>
+      )} />
+      <Route path="/ios-test" component={() => (
+        <LazyWrapper>
+          <LazyIOSSelectTest />
         </LazyWrapper>
       )} />
       <Route component={NotFound} />

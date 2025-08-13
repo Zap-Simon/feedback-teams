@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export const LazyTrainingDashboard = lazy(() => import('@/pages/training-dashboard').then(module => ({ default: module.TrainingDashboard })));
 export const LazyAdminDashboard = lazy(() => import('@/pages/admin-dashboard'));
 export const LazyFeedbackForm = lazy(() => import('@/pages/feedback-form'));
+export const LazyIOSSelectTest = lazy(() => import('@/pages/ios-select-test'));
 
 
 // Generic loading wrapper

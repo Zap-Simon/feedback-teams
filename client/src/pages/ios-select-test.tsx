@@ -349,30 +349,12 @@ export default function IOSSelectTest() {
 
           <div className="p-4 bg-green-900 rounded text-white text-sm">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold">Your Website Fix:</h3>
+              <h3 className="font-semibold">Simple Fix for Your ::after System:</h3>
               <button
-                onClick={() => copyToClipboard(`/* CSS Fix for your website */
-.form-group.user-url {
-  position: relative;
-}
-
-.form-group.user-url::before {
-  content: "🌍"; /* World globe icon */
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  z-index: 10;
-  font-size: 16px;
-}
-
+                onClick={() => copyToClipboard(`/* MINIMAL FIX - Works with your existing ::after icons */
 .form-group.user-url select.form-control {
-  padding-left: 50px !important; /* Space for globe icon */
-  -webkit-appearance: none;
-  appearance: none;
+  padding-left: 50px !important; /* Space for ::after icon */
   font-size: 16px; /* Prevents iOS zoom */
-  background-image: none;
 }
 
 /* iOS Safari specific fix */
@@ -380,11 +362,11 @@ export default function IOSSelectTest() {
   .form-group.user-url select.form-control {
     padding-left: 55px !important; /* Extra space on iOS */
   }
-}`, 'website-fix')}
+}`, 'minimal-fix')}
                 className="flex items-center gap-2 px-3 py-1 bg-white text-green-900 rounded text-xs hover:bg-gray-100 transition-colors font-medium"
-                data-testid="copy-website-fix"
+                data-testid="copy-minimal-fix"
               >
-                {copiedCode === 'website-fix' ? (
+                {copiedCode === 'minimal-fix' ? (
                   <>
                     <Check className="h-3 w-3" />
                     Copied!
@@ -392,12 +374,54 @@ export default function IOSSelectTest() {
                 ) : (
                   <>
                     <Copy className="h-3 w-3" />
-                    Copy CSS Fix
+                    Copy Minimal Fix
                   </>
                 )}
               </button>
             </div>
-            <p className="text-xs text-green-200">Just add this CSS to your stylesheet to fix the icon overlap issue on iOS</p>
+            <p className="text-xs text-green-200 mb-2">This keeps your existing ::after icons - just adds proper padding so they don't overlap text on iOS</p>
+            
+            <div className="bg-yellow-800 p-2 rounded text-xs">
+              <strong>No Redesign Needed!</strong> This works with your current form design system that uses ::after for all icons.
+            </div>
+          </div>
+
+          <div className="p-4 bg-blue-800 rounded text-white text-sm">
+            <h3 className="font-semibold mb-2">Alternative: Global Fix for All Form Fields</h3>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs">If all your form fields have the same issue:</span>
+              <button
+                onClick={() => copyToClipboard(`/* GLOBAL FIX - For all form fields with ::after icons */
+.form-group select.form-control,
+.form-group input.form-control {
+  padding-left: 50px !important;
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group select.form-control,
+  .form-group input.form-control {
+    padding-left: 55px !important;
+  }
+}`, 'global-fix')}
+                className="flex items-center gap-2 px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-500 transition-colors"
+                data-testid="copy-global-fix"
+              >
+                {copiedCode === 'global-fix' ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy Global Fix
+                  </>
+                )}
+              </button>
+            </div>
+            <p className="text-xs text-blue-200">This fixes the padding for all form inputs and selects at once</p>
           </div>
 
           <div className="p-4 bg-blue-900 rounded text-white text-sm">

@@ -225,17 +225,21 @@ export default function IOSSelectTest() {
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       <div className="max-w-md mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-white text-xl font-bold">
-            iOS Select Dropdown Icon Test
-          </h1>
+        <h1 className="text-white text-xl font-bold mb-4 text-center">
+          iOS Select Dropdown Icon Test
+        </h1>
+        
+        <div className="mb-6 text-center">
           <button
             onClick={downloadTestPage}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors"
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             data-testid="download-test-page"
           >
-            📥 Download HTML
+            📥 Download Complete Test Page
           </button>
+          <p className="text-gray-400 text-xs mt-2">
+            Get standalone HTML file with all solutions
+          </p>
         </div>
         
         {/* Problem: This form replicates the issue shown in the screenshot */}

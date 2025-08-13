@@ -93,7 +93,7 @@ export default function IOSSelectTest() {
         </div>
 
         <div className="mt-8 space-y-6">
-          <h2 className="text-white text-lg font-semibold">Solutions:</h2>
+          <h2 className="text-white text-lg font-semibold">Solutions with Copy-Paste Code:</h2>
           
           {/* SOLUTION 1: Proper padding for icon + text */}
           <div className="space-y-2">
@@ -113,6 +113,17 @@ export default function IOSSelectTest() {
                 <option value="Wanaka">Wanaka</option>
                 <option value="Rolleston">Rolleston</option>
               </select>
+            </div>
+            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-green-400">HTML:</div>
+              <div className="mb-2">{`<div class="relative">`}</div>
+              <div className="mb-2">{`  <Icon class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10" />`}</div>
+              <div className="mb-2">{`  <select class="w-full py-4 pl-14 pr-4 appearance-none">`}</div>
+              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
+              <div className="mb-2">{`  </select>`}</div>
+              <div className="mb-2">{`</div>`}</div>
+              <div className="mt-3 text-green-400">CSS Key:</div>
+              <div>{`padding-left: 3.5rem; /* 56px - enough space for icon */`}</div>
             </div>
           </div>
 
@@ -134,6 +145,18 @@ export default function IOSSelectTest() {
                 <option value="Wanaka">Wanaka</option>
                 <option value="Rolleston">Rolleston</option>
               </select>
+            </div>
+            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-green-400">HTML:</div>
+              <div className="mb-2">{`<div class="flex items-center bg-white">`}</div>
+              <div className="mb-2">{`  <Icon class="ml-4 flex-shrink-0" />`}</div>
+              <div className="mb-2">{`  <select class="flex-1 py-4 pl-3 pr-4 bg-transparent appearance-none">`}</div>
+              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
+              <div className="mb-2">{`  </select>`}</div>
+              <div className="mb-2">{`</div>`}</div>
+              <div className="mt-3 text-green-400">CSS Key:</div>
+              <div>{`display: flex; /* Icon and select in flex container */`}</div>
+              <div>{`flex-shrink: 0; /* Prevent icon from shrinking */`}</div>
             </div>
           </div>
 
@@ -164,6 +187,22 @@ export default function IOSSelectTest() {
                 </svg>
               </div>
             </div>
+            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-green-400">HTML:</div>
+              <div className="mb-2">{`<div class="relative bg-white">`}</div>
+              <div className="mb-2">{`  <div class="absolute left-4 top-1/2 transform -translate-y-1/2 z-10">`}</div>
+              <div className="mb-2">{`    <Icon class="h-5 w-5" />`}</div>
+              <div className="mb-2">{`  </div>`}</div>
+              <div className="mb-2">{`  <select class="w-full py-4 pl-16 pr-8 bg-transparent appearance-none ios-select-fix">`}</div>
+              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
+              <div className="mb-2">{`  </select>`}</div>
+              <div className="mb-2">{`</div>`}</div>
+              <div className="mt-3 text-green-400">CSS (.ios-select-fix):</div>
+              <div className="mb-1">{`-webkit-appearance: none;`}</div>
+              <div className="mb-1">{`padding-left: 4rem !important; /* 64px */`}</div>
+              <div className="mb-1">{`font-size: 16px; /* Prevents iOS zoom */`}</div>
+              <div>{`pointer-events: none; /* For icon wrapper */`}</div>
+            </div>
           </div>
 
           {/* SOLUTION 4: Using Tailwind Select component pattern */}
@@ -191,18 +230,93 @@ export default function IOSSelectTest() {
                 </svg>
               </div>
             </div>
+            <div className="bg-gray-800 p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-green-400">HTML:</div>
+              <div className="mb-2">{`<div class="relative">`}</div>
+              <div className="mb-2">{`  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">`}</div>
+              <div className="mb-2">{`    <Icon class="h-5 w-5" />`}</div>
+              <div className="mb-2">{`  </div>`}</div>
+              <div className="mb-2">{`  <select class="block w-full py-4 pl-16 pr-10 focus:ring-2 select-modern">`}</div>
+              <div className="mb-2">{`    <option value="">Select Your Location *</option>`}</div>
+              <div className="mb-2">{`  </select>`}</div>
+              <div className="mb-2">{`  <div class="absolute inset-y-0 right-0 flex items-center pointer-events-none">`}</div>
+              <div className="mb-2">{`    <svg><!-- Custom arrow --></svg>`}</div>
+              <div className="mb-2">{`  </div>`}</div>
+              <div className="mb-2">{`</div>`}</div>
+              <div className="mt-3 text-green-400">CSS (.select-modern):</div>
+              <div className="mb-1">{`-webkit-appearance: none;`}</div>
+              <div className="mb-1">{`background-image: none;`}</div>
+              <div>{`font-size: 16px; /* Prevents iOS zoom */`}</div>
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 p-4 bg-blue-900 rounded text-white text-sm">
-          <h3 className="font-semibold mb-2">iOS-Specific Notes:</h3>
-          <ul className="space-y-1 text-xs">
-            <li>• iOS Safari adds native styling to selects that can interfere with custom icons</li>
-            <li>• Use adequate left padding (pl-14 to pl-16) when icons are positioned absolutely</li>
-            <li>• Consider flex layouts for more predictable icon placement</li>
-            <li>• Test on actual iOS devices as desktop Safari may render differently</li>
-            <li>• appearance-none removes native arrow but doesn't affect text positioning on iOS</li>
-          </ul>
+        <div className="mt-8 space-y-4">
+          <div className="p-4 bg-red-900 rounded text-white text-sm">
+            <h3 className="font-semibold mb-2">Original Problem Code (from your Chrome Dev Tools):</h3>
+            <div className="bg-black p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-red-400">Broken HTML:</div>
+              <div className="mb-2">{`<div class="form-group user-url">`}</div>
+              <div className="mb-2">{`  <select name="location" class="form-control" required>`}</div>
+              <div className="mb-2">{`    <option value>Select Your Location *</option>`}</div>
+              <div className="mb-2">{`    <option value="Christchurch">Christchurch</option>`}</div>
+              <div className="mb-2">{`  </select>`}</div>
+              <div className="mb-2">{`::after`}</div>
+              <div className="mb-2">{`</div>`}</div>
+              <div className="mt-3 text-red-400">The Problem:</div>
+              <div className="mb-1">• Icon (probably from ::after or ::before) overlaps text</div>
+              <div>• No adequate left padding for the icon space</div>
+            </div>
+          </div>
+
+          <div className="p-4 bg-green-900 rounded text-white text-sm">
+            <h3 className="font-semibold mb-2">Complete CSS Fix (Copy-Paste Ready):</h3>
+            <div className="bg-black p-3 rounded text-xs text-gray-300 font-mono overflow-x-auto">
+              <div className="mb-2 text-green-400">/* iOS Select Dropdown Fixes */</div>
+              <div className="mb-2">{`.form-group {`}</div>
+              <div className="mb-2">{`  position: relative;`}</div>
+              <div className="mb-2">{`}`}</div>
+              <div className="mb-2"></div>
+              <div className="mb-2">{`.form-group select {`}</div>
+              <div className="mb-2">{`  padding-left: 3.5rem !important; /* 56px - space for icon */`}</div>
+              <div className="mb-2">{`  -webkit-appearance: none;`}</div>
+              <div className="mb-2">{`  appearance: none;`}</div>
+              <div className="mb-2">{`  font-size: 16px; /* Prevents iOS zoom */`}</div>
+              <div className="mb-2">{`  background-image: none;`}</div>
+              <div className="mb-2">{`}`}</div>
+              <div className="mb-2"></div>
+              <div className="mb-2">{`/* Icon positioning */`}</div>
+              <div className="mb-2">{`.form-group::before,`}</div>
+              <div className="mb-2">{`.form-group::after,`}</div>
+              <div className="mb-2">{`.form-group .icon {`}</div>
+              <div className="mb-2">{`  position: absolute;`}</div>
+              <div className="mb-2">{`  left: 1rem; /* 16px from left */`}</div>
+              <div className="mb-2">{`  top: 50%;`}</div>
+              <div className="mb-2">{`  transform: translateY(-50%);`}</div>
+              <div className="mb-2">{`  pointer-events: none;`}</div>
+              <div className="mb-2">{`  z-index: 10;`}</div>
+              <div className="mb-2">{`}`}</div>
+              <div className="mb-2"></div>
+              <div className="mb-2 text-green-400">/* iOS Safari specific */</div>
+              <div className="mb-2">{`@supports (-webkit-touch-callout: none) {`}</div>
+              <div className="mb-2">{`  .form-group select {`}</div>
+              <div className="mb-2">{`    padding-left: 4rem !important; /* Extra space on iOS */`}</div>
+              <div className="mb-2">{`  }`}</div>
+              <div className="mb-2">{`}`}</div>
+            </div>
+          </div>
+
+          <div className="p-4 bg-blue-900 rounded text-white text-sm">
+            <h3 className="font-semibold mb-2">iOS-Specific Notes:</h3>
+            <ul className="space-y-1 text-xs">
+              <li>• iOS Safari adds native styling to selects that can interfere with custom icons</li>
+              <li>• Use adequate left padding (3.5rem to 4rem) when icons are positioned absolutely</li>
+              <li>• Consider flex layouts for more predictable icon placement</li>
+              <li>• Test on actual iOS devices as desktop Safari may render differently</li>
+              <li>• appearance-none removes native arrow but doesn't affect text positioning on iOS</li>
+              <li>• font-size: 16px prevents unwanted zoom when focusing on iOS</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

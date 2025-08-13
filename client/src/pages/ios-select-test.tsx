@@ -225,22 +225,9 @@ export default function IOSSelectTest() {
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       <div className="max-w-md mx-auto">
-        <h1 className="text-white text-xl font-bold mb-4 text-center">
+        <h1 className="text-white text-xl font-bold mb-6 text-center">
           iOS Select Dropdown Icon Test
         </h1>
-        
-        <div className="mb-6 text-center">
-          <button
-            onClick={downloadTestPage}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            data-testid="download-test-page"
-          >
-            📥 Download Complete Test Page
-          </button>
-          <p className="text-gray-400 text-xs mt-2">
-            Get standalone HTML file with all solutions
-          </p>
-        </div>
         
         {/* Problem: This form replicates the issue shown in the screenshot */}
         <div className="space-y-4">

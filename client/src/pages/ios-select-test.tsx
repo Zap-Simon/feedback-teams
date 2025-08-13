@@ -21,12 +21,222 @@ export default function IOSSelectTest() {
     }
   };
 
+  const downloadTestPage = () => {
+    const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iOS Safari Select Fix - Test Page</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .solution {
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        .solution h3 {
+            margin-top: 0;
+            color: #2c5aa0;
+        }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .form-group {
+            position: relative;
+            margin: 15px 0;
+        }
+        .form-group.user-url::after {
+            content: "🌍";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 16px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        /* ORIGINAL - Shows the problem */
+        .original .form-group.user-url select.form-control {
+            padding-left: 12px; /* Not enough space for icon */
+        }
+        
+        /* FIXED - Proper spacing */
+        .fixed .form-group.user-url select.form-control {
+            padding-left: 50px !important;
+            font-size: 16px;
+        }
+        
+        /* iOS Safari specific fix */
+        @supports (-webkit-touch-callout: none) {
+            .fixed .form-group.user-url select.form-control {
+                padding-left: 55px !important;
+            }
+        }
+        
+        .problem { background: #ffebee; border-color: #f44336; }
+        .solution-box { background: #e8f5e8; border-color: #4caf50; }
+        .note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 iOS Safari Select Dropdown Fix</h1>
+        <p><strong>Problem:</strong> World globe icon (::after pseudo-element) overlaps with "Select Your Location" text on iOS Safari.</p>
+        
+        <div class="solution problem">
+            <h3>❌ Original (Problem)</h3>
+            <div class="original">
+                <div class="form-group user-url">
+                    <select class="form-control">
+                        <option value="">Select Your Location *</option>
+                        <option value="Christchurch">Christchurch</option>
+                        <option value="Ashburton">Ashburton</option>
+                        <option value="Wanaka">Wanaka</option>
+                        <option value="Rolleston">Rolleston</option>
+                    </select>
+                </div>
+            </div>
+            <p><em>Icon overlaps with text on iOS Safari</em></p>
+        </div>
+        
+        <div class="solution solution-box">
+            <h3>✅ Fixed (Proper Padding)</h3>
+            <div class="fixed">
+                <div class="form-group user-url">
+                    <select class="form-control">
+                        <option value="">Select Your Location *</option>
+                        <option value="Christchurch">Christchurch</option>
+                        <option value="Ashburton">Ashburton</option>
+                        <option value="Wanaka">Wanaka</option>
+                        <option value="Rolleston">Rolleston</option>
+                    </select>
+                </div>
+            </div>
+            <p><em>Proper spacing for the ::after icon</em></p>
+        </div>
+        
+        <h2>CSS Solutions</h2>
+        
+        <div class="solution">
+            <h3>🎯 Minimal Fix (Just Location Select)</h3>
+            <div class="code-block">/* MINIMAL FIX - Works with your existing ::after icons */
+.form-group.user-url select.form-control {
+  padding-left: 50px !important; /* Space for ::after icon */
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group.user-url select.form-control {
+    padding-left: 55px !important; /* Extra space on iOS */
+  }
+}</div>
+        </div>
+        
+        <div class="solution">
+            <h3>🌐 Global Fix (All Form Fields)</h3>
+            <div class="code-block">/* GLOBAL FIX - For all form fields with ::after icons */
+.form-group select.form-control,
+.form-group input.form-control {
+  padding-left: 50px !important;
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group select.form-control,
+  .form-group input.form-control {
+    padding-left: 55px !important;
+  }
+}</div>
+        </div>
+        
+        <div class="note">
+            <strong>📱 iOS Testing Notes:</strong>
+            <ul>
+                <li>Test on actual iOS Safari, not desktop Safari</li>
+                <li>font-size: 16px prevents unwanted zoom on iOS</li>
+                <li>@supports rule adds extra padding specifically for iOS Safari</li>
+                <li>Works with your existing ::after icon system - no redesign needed</li>
+            </ul>
+        </div>
+        
+        <hr style="margin: 30px 0;">
+        <p><small>Generated: ${new Date().toLocaleDateString()} - Standalone HTML test file</small></p>
+    </div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ios-safari-select-fix.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       <div className="max-w-md mx-auto">
-        <h1 className="text-white text-xl font-bold mb-6 text-center">
-          iOS Select Dropdown Icon Test
-        </h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-white text-xl font-bold">
+            iOS Select Dropdown Icon Test
+          </h1>
+          <button
+            onClick={downloadTestPage}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors"
+            data-testid="download-test-page"
+          >
+            📥 Download HTML
+          </button>
+        </div>
         
         {/* Problem: This form replicates the issue shown in the screenshot */}
         <div className="space-y-4">

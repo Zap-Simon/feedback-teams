@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iOS Safari Select Fix - Test Page</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #111827;
+            color: white;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        
+        .container {
+            max-width: 28rem;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-section {
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        
+        /* Icons for form fields using ::after */
+        .form-group.user-name::after {
+            content: "👤";
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 1.25rem;
+        }
+        
+        .form-group.user-phone::after {
+            content: "📞";
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 1.25rem;
+        }
+        
+        .form-group.user-email::after {
+            content: "✉️";
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 1.25rem;
+        }
+        
+        .form-group.user-url::after {
+            content: "🌍";
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 1.25rem;
+        }
+        
+        .form-group.user-subject::after {
+            content: "💬";
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            font-size: 1.25rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 1rem;
+            background: white;
+            border: none;
+            color: #374151;
+            font-size: 1rem;
+        }
+        
+        .form-control::placeholder {
+            color: #9CA3AF;
+        }
+        
+        /* PROBLEM VERSION - Shows icon overlap on iOS */
+        .problem-version .form-control {
+            padding-left: 1rem; /* Not enough space */
+        }
+        
+        /* FIXED VERSION - Proper spacing for ::after icons */
+        .fixed-version .form-control {
+            padding-left: 3.5rem !important; /* Space for ::after icon */
+            font-size: 16px; /* Prevents iOS zoom */
+        }
+        
+        /* iOS Safari specific fix */
+        @supports (-webkit-touch-callout: none) {
+            .fixed-version .form-control {
+                padding-left: 4rem !important; /* Extra space on iOS */
+            }
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+        
+        .problem-section {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid #EF4444;
+        }
+        
+        .fixed-section {
+            background: rgba(34, 197, 94, 0.1);
+            border: 2px solid #22C55E;
+        }
+        
+        .solution-section {
+            background: rgba(59, 130, 246, 0.1);
+            border: 2px solid #3B82F6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .solution-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .copy-btn {
+            background: white;
+            color: #3B82F6;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .copy-btn:hover {
+            background: #F3F4F6;
+        }
+        
+        .copy-btn.copied {
+            background: #22C55E;
+            color: white;
+        }
+        
+        .code-block {
+            background: #1F2937;
+            border: 1px solid #374151;
+            border-radius: 0.25rem;
+            padding: 0.75rem;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.75rem;
+            overflow-x: auto;
+            white-space: pre;
+            margin-top: 0.5rem;
+        }
+        
+        .note {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid #F59E0B;
+            padding: 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>iOS Safari Select Dropdown Icon Test</h1>
+        
+        <!-- Problem Version -->
+        <div class="form-section problem-version">
+            <div class="section-title problem-section">
+                ❌ Problem: Icon Overlaps Text on iOS Safari
+            </div>
+            
+            <div class="form-group user-name">
+                <input type="text" class="form-control" placeholder="Your Name *">
+            </div>
+            
+            <div class="form-group user-phone">
+                <input type="tel" class="form-control" placeholder="Your Phone">
+            </div>
+            
+            <div class="form-group user-email">
+                <input type="email" class="form-control" placeholder="Your Email *">
+            </div>
+            
+            <div class="form-group user-url">
+                <select class="form-control">
+                    <option value="">Select Your Location *</option>
+                    <option value="Christchurch">Christchurch</option>
+                    <option value="Ashburton">Ashburton</option>
+                    <option value="Wanaka">Wanaka</option>
+                    <option value="Rolleston">Rolleston</option>
+                </select>
+            </div>
+            
+            <div class="form-group user-subject">
+                <input type="text" class="form-control" placeholder="Subject *">
+            </div>
+        </div>
+        
+        <!-- Fixed Version -->
+        <div class="form-section fixed-version">
+            <div class="section-title fixed-section">
+                ✅ Fixed: Proper Padding for Icons
+            </div>
+            
+            <div class="form-group user-name">
+                <input type="text" class="form-control" placeholder="Your Name *">
+            </div>
+            
+            <div class="form-group user-phone">
+                <input type="tel" class="form-control" placeholder="Your Phone">
+            </div>
+            
+            <div class="form-group user-email">
+                <input type="email" class="form-control" placeholder="Your Email *">
+            </div>
+            
+            <div class="form-group user-url">
+                <select class="form-control">
+                    <option value="">Select Your Location *</option>
+                    <option value="Christchurch">Christchurch</option>
+                    <option value="Ashburton">Ashburton</option>
+                    <option value="Wanaka">Wanaka</option>
+                    <option value="Rolleston">Rolleston</option>
+                </select>
+            </div>
+            
+            <div class="form-group user-subject">
+                <input type="text" class="form-control" placeholder="Subject *">
+            </div>
+        </div>
+        
+        <!-- CSS Solutions -->
+        <div class="solution-section">
+            <div class="solution-title">
+                🎯 Minimal Fix (Location Select Only)
+                <button class="copy-btn" onclick="copyCode('minimal')">Copy CSS</button>
+            </div>
+            <div class="code-block">/* MINIMAL FIX - Works with existing ::after icons */
+.form-group.user-url select.form-control {
+  padding-left: 50px !important; /* Space for ::after icon */
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group.user-url select.form-control {
+    padding-left: 55px !important; /* Extra space on iOS */
+  }
+}</div>
+        </div>
+        
+        <div class="solution-section">
+            <div class="solution-title">
+                🌐 Global Fix (All Form Fields)
+                <button class="copy-btn" onclick="copyCode('global')">Copy CSS</button>
+            </div>
+            <div class="code-block">/* GLOBAL FIX - For all form fields with ::after icons */
+.form-group select.form-control,
+.form-group input.form-control {
+  padding-left: 50px !important;
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group select.form-control,
+  .form-group input.form-control {
+    padding-left: 55px !important;
+  }
+}</div>
+        </div>
+        
+        <div class="note">
+            <strong>📱 iOS Testing Notes:</strong>
+            <ul>
+                <li>Test on actual iOS Safari, not desktop Safari</li>
+                <li>font-size: 16px prevents unwanted zoom on iOS</li>
+                <li>@supports rule adds extra padding specifically for iOS Safari</li>
+                <li>Works with your existing ::after icon system - no redesign needed</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        function copyCode(type) {
+            const codes = {
+                minimal: `/* MINIMAL FIX - Works with existing ::after icons */
+.form-group.user-url select.form-control {
+  padding-left: 50px !important; /* Space for ::after icon */
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group.user-url select.form-control {
+    padding-left: 55px !important; /* Extra space on iOS */
+  }
+}`,
+                global: `/* GLOBAL FIX - For all form fields with ::after icons */
+.form-group select.form-control,
+.form-group input.form-control {
+  padding-left: 50px !important;
+  font-size: 16px; /* Prevents iOS zoom */
+}
+
+/* iOS Safari specific fix */
+@supports (-webkit-touch-callout: none) {
+  .form-group select.form-control,
+  .form-group input.form-control {
+    padding-left: 55px !important;
+  }
+}`
+            };
+            
+            navigator.clipboard.writeText(codes[type]).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>

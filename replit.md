@@ -15,7 +15,7 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - Teams app package successfully uploaded to Teams Admin Center
 - Fixed manifest.json v1.22 compliance (GUID format, description length, schema structure)
 - Added navigation app capability for Teams bottom bar access
-- Simplified Teams interface: removes header, loads /draw directly for mobile compatibility
+- Simplified Teams interface: direct redirect to /draw page, no headers or loading messages
 - Configurable tabs support team channels, group chats, and meetings
 - Personal static tabs for individual user access in Teams navigation
 

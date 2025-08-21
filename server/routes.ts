@@ -285,62 +285,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Microsoft Teams Integration Routes
   // Teams Tab Route - serves Teams-optimized interface
   app.get('/teams', (req, res) => {
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Feedback Hub - Teams</title>
-        <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
-        <style>
-          body { 
-            margin: 0; 
-            padding: 0; 
-            overflow: hidden; 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          }
-          iframe { 
-            width: 100%; 
-            height: 100vh; 
-            border: none; 
-          }
-        </style>
-      </head>
-      <body>
-        <iframe src="/draw" title="Feedback Platform"></iframe>
-        
-        <script>
-          microsoftTeams.app.initialize().then(() => {
-            console.log('Teams SDK initialized successfully');
-            
-            microsoftTeams.app.getContext().then(context => {
-              console.log('Teams context:', context);
-              
-              // Apply Teams theme to iframe if possible
-              const iframe = document.querySelector('iframe');
-              iframe.onload = () => {
-                try {
-                  iframe.contentWindow.postMessage({
-                    type: 'TEAMS_CONTEXT',
-                    context: context
-                  }, window.location.origin);
-                } catch (e) {
-                  console.log('Could not pass context to iframe:', e);
-                }
-              };
-              
-            }).catch(error => {
-              console.error('Error getting Teams context:', error);
-            });
-            
-          }).catch(error => {
-            console.error('Teams SDK initialization failed:', error);
-            // Fallback for non-Teams environments - iframe still works
-            console.log('Running in standalone mode');
-          });
-        </script>
-      </body>
-      </html>
-    `);
+    // Simple redirect to draw page - no headers, no loading messages
+    res.redirect('/draw');
   });
 
   // Teams configuration API endpoint

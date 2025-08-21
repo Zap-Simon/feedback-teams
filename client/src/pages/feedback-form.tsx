@@ -129,26 +129,28 @@ export default function FeedbackForm() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      {/* Compact Blue Header */}
-      <header className="relative bg-gradient-to-r from-primary via-blue-600 to-primary backdrop-blur-md shadow-lg">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/90 via-blue-600/90 to-primary/90"></div>
-        <div className="relative max-w-md mx-auto px-4 py-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 bg-white/20 rounded-lg backdrop-blur-sm flex items-center justify-center">
-                <MessageSquare className="w-4 h-4 text-white" />
+      {/* Compact Blue Header - Hidden in Teams mode since Teams provides its own title */}
+      {!isTeamsMode && (
+        <header className="relative bg-gradient-to-r from-primary via-blue-600 to-primary backdrop-blur-md shadow-lg">
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/90 via-blue-600/90 to-primary/90"></div>
+          <div className="relative max-w-md mx-auto px-4 py-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-8 h-8 bg-white/20 rounded-lg backdrop-blur-sm flex items-center justify-center">
+                  <MessageSquare className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-white">AroFlo Feedback</h1>
+                </div>
               </div>
-              <div>
-                <h1 className="text-lg font-bold text-white">AroFlo Feedback</h1>
-              </div>
+              <AuthButton hideAdminButton={isTeamsMode} />
             </div>
-            <AuthButton hideAdminButton={isTeamsMode} />
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Content with Proper Spacing */}
-      <div className="max-w-md mx-auto px-4 py-6">
+      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'py-4' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
             {/* Context */}

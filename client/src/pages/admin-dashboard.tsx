@@ -675,7 +675,10 @@ export default function AdminDashboard() {
                         <div className="flex items-start justify-between">
                           <p className="text-gray-900 text-sm sm:text-base leading-relaxed flex-1">{item.message}</p>
                           {item.mood && (
-                            <div className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full">
+                            <div 
+                              className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full cursor-help"
+                              title={`User's mood: ${item.mood}`}
+                            >
                               <span className="text-lg">{item.mood}</span>
                               <span className="text-xs text-yellow-700 font-medium">mood</span>
                             </div>
@@ -705,6 +708,11 @@ export default function AdminDashboard() {
                                     alt={`Feedback screenshot ${index + 1}`} 
                                     className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
                                     onClick={() => window.open(url, '_blank')}
+                                    onError={(e) => {
+                                      const img = e.target as HTMLImageElement;
+                                      img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE2MCIgdmlld0JveD0iMCAwIDIwMCAxNjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNmM2Y0ZjYiLz48cGF0aCBkPSJNNjAgODBMMTAwIDQwTDE0MCA4MEwxNjAgNjBMMTIwIDEwMEw4MCA2MEw2MCA4MFoiIGZpbGw9IiM5Y2EzYWYiLz48dGV4dCB4PSIxMDAiIHk9IjkwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjM3MzgwIiBmb250LXNpemU9IjEyIj5JbWFnZSBub3QgYXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPg==';
+                                      img.className = "w-full h-40 object-contain rounded border bg-gray-100";
+                                    }}
                                   />
                                   <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
                                     <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">

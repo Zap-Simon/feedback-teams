@@ -24,6 +24,8 @@ declare global {
 }
 
 export default function FeedbackForm() {
+  // Detect if we're in Teams mode
+  const isTeamsMode = typeof window !== 'undefined' && window.isTeamsMode;
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [screenshotUrls, setScreenshotUrls] = useState<string[]>([]);
   const [showMoodSelector, setShowMoodSelector] = useState(false);
@@ -139,7 +141,7 @@ export default function FeedbackForm() {
                 <h1 className="text-lg font-bold text-white">AroFlo Feedback</h1>
               </div>
             </div>
-            <AuthButton hideAdminButton={typeof window !== 'undefined' && window.isTeamsMode} />
+            <AuthButton hideAdminButton={isTeamsMode} />
           </div>
         </div>
       </header>

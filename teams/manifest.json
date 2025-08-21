@@ -46,7 +46,7 @@
     "*.replit.app"
   ],
   "webApplicationInfo": {
-    "id": "{AZURE_CLIENT_ID}",
-    "resource": "api://{YOUR_DOMAIN}/feedback-platform"
+    "id": "feedback-platform-tab",
+    "resource": "https://{YOUR_DOMAIN}"
   }
 }

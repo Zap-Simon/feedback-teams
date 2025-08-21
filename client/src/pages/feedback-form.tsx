@@ -150,11 +150,11 @@ export default function FeedbackForm() {
       )}
 
       {/* Main Content with Proper Spacing */}
-      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'py-4' : 'py-6'}`}>
+      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'pt-6 pb-4' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
-            {/* Context */}
-            <div className="text-center space-y-2 mb-6 mt-4">
+            {/* Context - Better spacing for Teams */}
+            <div className={`text-center space-y-2 mb-6 ${isTeamsMode ? 'mt-2' : 'mt-4'}`}>
               <p className="text-sm text-gray-600 leading-relaxed px-2">
                 We're giving you time during the day to tell us how AroFlo is going. This helps us improve things fast, whether it's a training gap, a bug, or a great idea.
               </p>

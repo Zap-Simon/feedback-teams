@@ -106,10 +106,13 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     }
   }, [isOpen, isDrawing]);
 
-  // Mobile URL hiding functionality
+  // Mobile URL hiding functionality - but not in Teams
   React.useEffect(() => {
+    const isTeamsMode = window.location.search.includes('teams=true') || window.location.pathname.includes('/teams');
+    
     const requestFullscreen = async () => {
-      if (isOpen && isMobile()) {
+      // Don't go fullscreen in Teams mode to prevent getting stuck
+      if (isOpen && isMobile() && !isTeamsMode) {
         try {
           // Request fullscreen to hide URL bar on mobile
           if (document.documentElement.requestFullscreen) {
@@ -124,7 +127,7 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
     };
 
     const exitFullscreen = async () => {
-      if (!isOpen && isMobile()) {
+      if (!isOpen && isMobile() && !isTeamsMode) {
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             await document.exitFullscreen();
@@ -146,6 +149,11 @@ export function ImageEditor({ isOpen, onClose, imageSrc, onSave, initialDrawings
   const isMobile = () => {
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
            (window.innerWidth <= 768 && window.innerHeight <= 1024);
+  };
+
+  // Helper function to detect Teams mode
+  const isTeamsMode = () => {
+    return window.location.search.includes('teams=true') || window.location.pathname.includes('/teams');
   };
   
 

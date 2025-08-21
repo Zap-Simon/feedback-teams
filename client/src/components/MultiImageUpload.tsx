@@ -162,7 +162,13 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
                   e.preventDefault();
                   handleLongPressEnd();
                 }}
-                onContextMenu={(e) => e.preventDefault()}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  // Right-click to edit on desktop
+                  if (!('ontouchstart' in window)) {
+                    setEditingImage(image);
+                  }
+                }}
               >
                 <img
                   src={image.preview}

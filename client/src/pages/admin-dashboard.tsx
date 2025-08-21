@@ -714,12 +714,19 @@ export default function AdminDashboard() {
                         <div className="flex items-start justify-between">
                           <p className="text-gray-900 text-sm sm:text-base leading-relaxed flex-1">{item.message}</p>
                           {item.mood && (
-                            <div 
-                              className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full cursor-help"
-                              title={getMoodDescription(item.mood)}
-                            >
-                              <span className="text-lg">{item.mood}</span>
-                              <span className="text-xs text-yellow-700 font-medium">mood</span>
+                            <div className="relative group ml-4">
+                              <div 
+                                className="flex items-center gap-2 bg-yellow-50 px-3 py-1 rounded-full cursor-help"
+                                title={getMoodDescription(item.mood)}
+                              >
+                                <span className="text-lg">{item.mood}</span>
+                                <span className="text-xs text-yellow-700 font-medium">mood</span>
+                              </div>
+                              {/* Custom tooltip */}
+                              <div className="absolute z-10 bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
+                                {getMoodDescription(item.mood)}
+                                <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                              </div>
                             </div>
                           )}
                         </div>

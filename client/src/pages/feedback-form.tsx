@@ -128,7 +128,7 @@ export default function FeedbackForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className={`${isTeamsMode ? 'min-h-[100vh] flex flex-col justify-center' : 'min-h-screen'} bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50`}>
       {/* Compact Blue Header - Hidden in Teams mode since Teams provides its own title */}
       {!isTeamsMode && (
         <header className="relative bg-gradient-to-r from-primary via-blue-600 to-primary backdrop-blur-md shadow-lg">
@@ -150,11 +150,11 @@ export default function FeedbackForm() {
       )}
 
       {/* Main Content with Proper Spacing */}
-      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'pt-12 pb-6' : 'py-6'}`}>
+      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'py-8' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
             {/* Context - Better spacing for Teams */}
-            <div className={`text-center space-y-2 ${isTeamsMode ? 'mb-8 mt-0' : 'mb-6 mt-4'}`}>
+            <div className={`text-center space-y-2 ${isTeamsMode ? 'mb-6 mt-0' : 'mb-6 mt-4'}`}>
               <p className="text-sm text-gray-600 leading-relaxed px-2">
                 We're giving you time during the day to tell us how AroFlo is going. This helps us improve things fast, whether it's a training gap, a bug, or a great idea.
               </p>

@@ -150,7 +150,7 @@ export default function FeedbackForm() {
       )}
 
       {/* Main Content with Proper Spacing */}
-      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'mt-[25vh] mb-auto' : 'py-6'}`}>
+      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'mt-[15vh] mb-auto' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
             {/* Context - Better spacing for Teams */}

@@ -283,65 +283,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Microsoft Teams Integration Routes
-  // Teams Tab Route - serves Teams-optimized interface without admin access
+  // Teams Tab Route - redirect to main app with Teams parameter
   app.get('/teams', (req, res) => {
-    res.send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>AroFlo Feedback - Teams</title>
-        <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
-        <script type="module" src="/src/main.tsx"></script>
-        <style>
-          body { margin: 0; padding: 0; height: 100vh; overflow-y: auto; overflow-x: hidden; }
-          #root { min-height: 100vh; height: auto; }
-          .teams-mode { --hide-admin-button: true; }
-          /* Ensure Teams iframe allows scrolling */
-          html, body { -webkit-overflow-scrolling: touch; }
-          .min-h-screen { min-height: 100vh !important; height: auto !important; }
-          /* Teams-specific fixes for mobile and iframe */
-          @media (max-height: 600px) {
-            body { height: auto !important; }
-            #root { height: auto !important; min-height: 100% !important; }
-          }
-          /* Ensure all containers allow scrolling in Teams */
-          .teams-mode * { max-height: none !important; }
-          .teams-mode .max-w-md { max-height: none !important; overflow: visible !important; }
-        </style>
-      </head>
-      <body class="teams-mode">
-        <div id="root"></div>
-        <script>
-          // Initialize Teams SDK and set Teams context
-          microsoftTeams.app.initialize().then(() => {
-            console.log('Teams SDK initialized successfully');
-            
-            // Set Teams mode flag for the app
-            window.isTeamsMode = true;
-            
-            microsoftTeams.app.getContext().then(context => {
-              console.log('Teams context:', context);
-              window.teamsContext = context;
-              
-              // Apply Teams theme
-              if (context.app?.theme === 'dark') {
-                document.body.classList.add('dark');
-              }
-            }).catch(error => {
-              console.error('Error getting Teams context:', error);
-            });
-            
-          }).catch(error => {
-            console.error('Teams SDK initialization failed:', error);
-            // Set fallback Teams mode
-            window.isTeamsMode = true;
-          });
-        </script>
-      </body>
-      </html>
-    `);
+    // Redirect to main app with Teams flag
+    res.redirect('/?teams=true');
   });
 
   // Teams configuration API endpoint

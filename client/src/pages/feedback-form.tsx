@@ -24,8 +24,9 @@ declare global {
 }
 
 export default function FeedbackForm() {
-  // Detect if we're in Teams mode
-  const isTeamsMode = typeof window !== 'undefined' && window.isTeamsMode;
+  // Detect if we're in Teams mode via URL parameter or window flag
+  const isTeamsMode = typeof window !== 'undefined' && 
+    (window.isTeamsMode || new URLSearchParams(window.location.search).get('teams') === 'true');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [screenshotUrls, setScreenshotUrls] = useState<string[]>([]);
   const [showMoodSelector, setShowMoodSelector] = useState(false);

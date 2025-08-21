@@ -26,7 +26,7 @@
     {
       "entityId": "feedback-hub-org",
       "name": "Feedback Hub",
-      "contentUrl": "https://feedback.glaziermate.tech/teams",
+      "contentUrl": "https://feedback.glaziermate.tech/?teams=true",
       "websiteUrl": "https://feedback.glaziermate.tech",
       "scopes": ["personal"]
     }

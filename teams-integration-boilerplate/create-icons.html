@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teams Icon Generator</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .icon-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin: 30px 0;
+        }
+        .icon-creator {
+            text-align: center;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+        }
+        .icon-creator h3 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+        canvas {
+            border: 2px solid #3B82F6;
+            border-radius: 8px;
+            margin: 15px 0;
+            background: white;
+        }
+        .controls {
+            margin: 15px 0;
+        }
+        .controls label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: 500;
+        }
+        .controls input, .controls select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .color-input {
+            width: 60px !important;
+            height: 40px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button {
+            background: #3B82F6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563EB;
+        }
+        .preview-section {
+            margin: 30px 0;
+            text-align: center;
+        }
+        .instructions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .instructions h4 {
+            margin-top: 0;
+            color: #333;
+        }
+        .file-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        .warning {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Microsoft Teams Icon Generator</h1>
+        
+        <div class="instructions">
+            <h4>Instructions:</h4>
+            <ol>
+                <li>Customize your icons using the controls below</li>
+                <li>Preview the icons in real-time</li>
+                <li>Click "Download" buttons to save PNG files</li>
+                <li>Use the downloaded files in your Teams manifest</li>
+            </ol>
+        </div>
+
+        <div class="icon-section">
+            <!-- Color Icon (192x192) -->
+            <div class="icon-creator">
+                <h3>Color Icon (192×192)</h3>
+                <canvas id="colorCanvas" width="192" height="192"></canvas>
+                
+                <div class="controls">
+                    <label for="bgColor">Background Color:</label>
+                    <input type="color" id="bgColor" value="#3B82F6" class="color-input">
+                    
+                    <label for="circleColor">Circle Color:</label>
+                    <input type="color" id="circleColor" value="#ffffff" class="color-input">
+                    
+                    <label for="textColor">Text Color:</label>
+                    <input type="color" id="textColor" value="#3B82F6" class="color-input">
+                    
+                    <label for="iconText">Icon Text:</label>
+                    <input type="text" id="iconText" value="A" maxlength="3">
+                    
+                    <label for="fontSize">Font Size:</label>
+                    <input type="range" id="fontSize" min="40" max="120" value="80">
+                </div>
+                
+                <button onclick="updateColorIcon()">Update Preview</button>
+                <button onclick="downloadCanvas('colorCanvas', 'icon-color.png')">Download PNG</button>
+                
+                <div class="file-info">
+                    <strong>Requirements:</strong><br>
+                    • 192×192 pixels<br>
+                    • Full-color PNG<br>
+                    • Used in Teams app gallery
+                </div>
+            </div>
+
+            <!-- Outline Icon (32x32) -->
+            <div class="icon-creator">
+                <h3>Outline Icon (32×32)</h3>
+                <canvas id="outlineCanvas" width="32" height="32"></canvas>
+                
+                <div class="controls">
+                    <label for="outlineStroke">Outline Color:</label>
+                    <input type="color" id="outlineStroke" value="#000000" class="color-input">
+                    
+                    <label for="outlineTextColor">Text Color:</label>
+                    <input type="color" id="outlineTextColor" value="#000000" class="color-input">
+                    
+                    <label for="outlineText">Icon Text:</label>
+                    <input type="text" id="outlineText" value="A" maxlength="3">
+                    
+                    <label for="outlineStyle">Style:</label>
+                    <select id="outlineStyle">
+                        <option value="circle">Circle Outline</option>
+                        <option value="square">Square Outline</option>
+                        <option value="text-only">Text Only</option>
+                    </select>
+                </div>
+                
+                <button onclick="updateOutlineIcon()">Update Preview</button>
+                <button onclick="downloadCanvas('outlineCanvas', 'icon-outline.png')">Download PNG</button>
+                
+                <div class="file-info">
+                    <strong>Requirements:</strong><br>
+                    • 32×32 pixels<br>
+                    • Monochrome PNG<br>
+                    • Transparent background<br>
+                    • Used in Teams sidebar
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-section">
+            <h3>Quick Actions</h3>
+            <button onclick="generateBothIcons()">Generate Both Icons</button>
+            <button onclick="downloadBoth()">Download Both PNG Files</button>
+            <button onclick="resetToDefaults()">Reset to Defaults</button>
+        </div>
+
+        <div class="warning">
+            <strong>Note:</strong> These are basic icons suitable for testing. For production apps, consider using professional design tools or hiring a designer for polished, brand-consistent icons.
+        </div>
+
+        <div class="instructions">
+            <h4>Next Steps:</h4>
+            <ol>
+                <li>Save the downloaded PNG files to your project's <code>teams/</code> directory</li>
+                <li>Ensure files are named exactly: <code>icon-color.png</code> and <code>icon-outline.png</code></li>
+                <li>Update your <code>manifest.json</code> with your app details</li>
+                <li>Run <code>node package-teams-app.js</code> to create the Teams app package</li>
+                <li>Upload the ZIP file to Microsoft Teams</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Initialize canvases
+        const colorCanvas = document.getElementById('colorCanvas');
+        const colorCtx = colorCanvas.getContext('2d');
+        const outlineCanvas = document.getElementById('outlineCanvas');
+        const outlineCtx = outlineCanvas.getContext('2d');
+
+        // Event listeners for real-time updates
+        document.getElementById('bgColor').addEventListener('change', updateColorIcon);
+        document.getElementById('circleColor').addEventListener('change', updateColorIcon);
+        document.getElementById('textColor').addEventListener('change', updateColorIcon);
+        document.getElementById('iconText').addEventListener('input', updateColorIcon);
+        document.getElementById('fontSize').addEventListener('input', updateColorIcon);
+        
+        document.getElementById('outlineStroke').addEventListener('change', updateOutlineIcon);
+        document.getElementById('outlineTextColor').addEventListener('change', updateOutlineIcon);
+        document.getElementById('outlineText').addEventListener('input', updateOutlineIcon);
+        document.getElementById('outlineStyle').addEventListener('change', updateOutlineIcon);
+
+        function updateColorIcon() {
+            const bgColor = document.getElementById('bgColor').value;
+            const circleColor = document.getElementById('circleColor').value;
+            const textColor = document.getElementById('textColor').value;
+            const text = document.getElementById('iconText').value || 'A';
+            const fontSize = document.getElementById('fontSize').value;
+            
+            // Clear canvas
+            colorCtx.clearRect(0, 0, 192, 192);
+            
+            // Background
+            colorCtx.fillStyle = bgColor;
+            colorCtx.fillRect(0, 0, 192, 192);
+            
+            // Circle background
+            colorCtx.fillStyle = circleColor;
+            colorCtx.beginPath();
+            colorCtx.arc(96, 96, 70, 0, 2 * Math.PI);
+            colorCtx.fill();
+            
+            // Text
+            colorCtx.fillStyle = textColor;
+            colorCtx.font = `bold ${fontSize}px Arial`;
+            colorCtx.textAlign = 'center';
+            colorCtx.textBaseline = 'middle';
+            colorCtx.fillText(text, 96, 96);
+        }
+
+        function updateOutlineIcon() {
+            const strokeColor = document.getElementById('outlineStroke').value;
+            const textColor = document.getElementById('outlineTextColor').value;
+            const text = document.getElementById('outlineText').value || 'A';
+            const style = document.getElementById('outlineStyle').value;
+            
+            // Clear canvas with transparent background
+            outlineCtx.clearRect(0, 0, 32, 32);
+            
+            if (style === 'circle') {
+                // Circle outline
+                outlineCtx.strokeStyle = strokeColor;
+                outlineCtx.lineWidth = 2;
+                outlineCtx.beginPath();
+                outlineCtx.arc(16, 16, 12, 0, 2 * Math.PI);
+                outlineCtx.stroke();
+            } else if (style === 'square') {
+                // Square outline
+                outlineCtx.strokeStyle = strokeColor;
+                outlineCtx.lineWidth = 2;
+                outlineCtx.strokeRect(4, 4, 24, 24);
+            }
+            
+            // Text
+            outlineCtx.fillStyle = textColor;
+            outlineCtx.font = 'bold 16px Arial';
+            outlineCtx.textAlign = 'center';
+            outlineCtx.textBaseline = 'middle';
+            outlineCtx.fillText(text, 16, 16);
+        }
+
+        function downloadCanvas(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Show feedback
+            const button = event.target;
+            const originalText = button.textContent;
+            button.textContent = '✓ Downloaded!';
+            button.style.background = '#22c55e';
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = '#3B82F6';
+            }, 2000);
+        }
+
+        function generateBothIcons() {
+            updateColorIcon();
+            updateOutlineIcon();
+        }
+
+        function downloadBoth() {
+            downloadCanvas('colorCanvas', 'icon-color.png');
+            setTimeout(() => {
+                downloadCanvas('outlineCanvas', 'icon-outline.png');
+            }, 500);
+        }
+
+        function resetToDefaults() {
+            document.getElementById('bgColor').value = '#3B82F6';
+            document.getElementById('circleColor').value = '#ffffff';
+            document.getElementById('textColor').value = '#3B82F6';
+            document.getElementById('iconText').value = 'A';
+            document.getElementById('fontSize').value = '80';
+            
+            document.getElementById('outlineStroke').value = '#000000';
+            document.getElementById('outlineTextColor').value = '#000000';
+            document.getElementById('outlineText').value = 'A';
+            document.getElementById('outlineStyle').value = 'circle';
+            
+            generateBothIcons();
+        }
+
+        // Initialize icons on page load
+        window.addEventListener('load', generateBothIcons);
+    </script>
+</body>
+</html>

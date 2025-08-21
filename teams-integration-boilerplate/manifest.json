@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{APP_ID}",
+  "packageName": "{PACKAGE_NAME}",
+  "developer": {
+    "name": "{COMPANY_NAME}",
+    "websiteUrl": "https://{YOUR_DOMAIN}",
+    "privacyUrl": "https://{YOUR_DOMAIN}/privacy",
+    "termsOfUseUrl": "https://{YOUR_DOMAIN}/terms"
+  },
+  "icons": {
+    "color": "icon-color.png",
+    "outline": "icon-outline.png"
+  },
+  "name": {
+    "short": "{APP_SHORT_NAME}",
+    "full": "{APP_NAME}"
+  },
+  "description": {
+    "short": "Professional {APP_TYPE} with precision calculations and advanced features.",
+    "full": "{APP_NAME} is a professional-grade {APP_TYPE} designed for precision and user-friendly experience. Features include advanced calculations, intelligent management, comprehensive database, and PWA support for offline use."
+  },
+  "accentColor": "#3B82F6",
+  "staticTabs": [
+    {
+      "entityId": "{APP_ID}-tab",
+      "name": "{APP_SHORT_NAME}",
+      "contentUrl": "https://{YOUR_DOMAIN}/teams",
+      "websiteUrl": "https://{YOUR_DOMAIN}",
+      "scopes": ["personal"]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "{YOUR_DOMAIN}",
+    "*.{YOUR_DOMAIN}"
+  ],
+  "webApplicationInfo": {
+    "id": "{APP_ID}-tab",
+    "resource": "https://{YOUR_DOMAIN}"
+  }
+}

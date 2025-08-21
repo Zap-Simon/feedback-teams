@@ -1,0 +1,17 @@
+<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg">
+  <!-- Circle outline -->
+  <circle cx="16" cy="16" r="14" fill="none" stroke="black" stroke-width="2"/>
+  
+  <!-- App letter/symbol -->
+  <text x="16" y="16" text-anchor="middle" dominant-baseline="central" 
+        font-family="Arial, sans-serif" font-size="16" font-weight="bold" 
+        fill="black">A</text>
+  
+  <!-- Instructions (will not appear in final PNG):
+       1. Replace "A" with your app's initial(s)
+       2. Keep colors monochrome (black on transparent)
+       3. Ensure good contrast for small size
+       4. Convert to PNG at 32x32 pixels
+       5. Save as icon-outline.png with transparent background
+  -->
+</svg>

@@ -1,0 +1,22 @@
+<svg width="192" height="192" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="192" height="192" fill="#3B82F6"/>
+  
+  <!-- White circle background -->
+  <circle cx="96" cy="96" r="70" fill="white"/>
+  
+  <!-- App letter/symbol -->
+  <text x="96" y="96" text-anchor="middle" dominant-baseline="central" 
+        font-family="Arial, sans-serif" font-size="80" font-weight="bold" 
+        fill="#3B82F6">A</text>
+  
+  <!-- Instructions (will not appear in final PNG):
+       1. Replace "A" with your app's initial(s)
+       2. Change colors to match your brand:
+          - Background: fill="#YOURCOLOR" 
+          - Circle: fill="white" (or your preferred background)
+          - Text: fill="#YOURCOLOR" (should contrast with circle)
+       3. Convert to PNG at 192x192 pixels
+       4. Save as icon-color.png
+  -->
+</svg>

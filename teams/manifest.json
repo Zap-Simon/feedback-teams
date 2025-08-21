@@ -27,8 +27,8 @@
     {
       "entityId": "feedback-platform-tab",
       "name": "Feedback Hub",
-      "contentUrl": "https://your-domain.replit.app/teams",
-      "websiteUrl": "https://your-domain.replit.app",
+      "contentUrl": "https://feedback.glaziermate.tech/teams",
+      "websiteUrl": "https://feedback.glaziermate.tech",
       "scopes": ["personal"]
     }
   ],
@@ -42,11 +42,11 @@
     }
   },
   "validDomains": [
-    "your-domain.replit.app",
-    "*.replit.app"
+    "feedback.glaziermate.tech",
+    "*.glaziermate.tech"
   ],
   "webApplicationInfo": {
     "id": "feedback-platform-tab",
-    "resource": "https://{YOUR_DOMAIN}"
+    "resource": "https://feedback.glaziermate.tech"
   }
 }

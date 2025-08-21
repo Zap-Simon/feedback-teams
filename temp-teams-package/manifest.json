@@ -1,0 +1,52 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "feedback-platform-tab",
+  "packageName": "com.yourcompany.feedbackplatform",
+  "developer": {
+    "name": "Your Company",
+    "websiteUrl": "https://your-domain.replit.app",
+    "privacyUrl": "https://your-domain.replit.app/privacy",
+    "termsOfUseUrl": "https://your-domain.replit.app/terms"
+  },
+  "icons": {
+    "color": "icon-color.png",
+    "outline": "icon-outline.png"
+  },
+  "name": {
+    "short": "Feedback Hub",
+    "full": "Collaborative Visual Feedback Platform"
+  },
+  "description": {
+    "short": "Professional visual feedback platform with intelligent shape recognition and collaboration tools.",
+    "full": "Collaborative Visual Feedback Platform is a professional-grade mobile-first tool designed for collecting and managing visual feedback. Features include intelligent shape recognition, screenshot capabilities, Azure authentication, and real-time collaboration for teams."
+  },
+  "accentColor": "#3B82F6",
+  "staticTabs": [
+    {
+      "entityId": "feedback-platform-tab",
+      "name": "Feedback Hub",
+      "contentUrl": "https://feedback.glaziermate.tech/teams",
+      "websiteUrl": "https://feedback.glaziermate.tech",
+      "scopes": ["personal"]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": []
+    }
+  },
+  "validDomains": [
+    "feedback.glaziermate.tech",
+    "*.glaziermate.tech"
+  ],
+  "webApplicationInfo": {
+    "id": "feedback-platform-tab",
+    "resource": "https://feedback.glaziermate.tech"
+  }
+}

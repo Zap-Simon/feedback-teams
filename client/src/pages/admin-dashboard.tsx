@@ -105,52 +105,10 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Redirect to home if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "Please sign in to access admin features.",
-        variant: "destructive",
-      });
-      // Try to sign in automatically
-      signIn().catch(() => {
-        // If sign in fails, just show the message
-        console.log("Sign in failed or cancelled");
-      });
-    }
-  }, [isAuthenticated, isLoading, toast, signIn]);
-
-  // Show loading state while authentication is being checked
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600 dark:text-gray-400">Loading...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Show unauthorized state if not authenticated
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Authentication Required</h1>
-            <p className="text-gray-600 dark:text-gray-400">Please sign in to access admin features.</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // ALL useQuery hooks must be called before any conditional returns
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/feedback/stats"],
+    enabled: isAuthenticated, // Only run query when authenticated
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({
@@ -164,6 +122,7 @@ export default function AdminDashboard() {
       if (!response.ok) throw new Error("Failed to fetch feedback");
       return response.json();
     },
+    enabled: isAuthenticated, // Only run query when authenticated
   });
 
   // Filter feedback based on current view and archived status

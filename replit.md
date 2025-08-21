@@ -26,6 +26,19 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - Token validation against Microsoft Graph API for secure route protection
 - Added .env.example with Azure configuration template
 
+✅ **Domain-Specific User Authorization & React Hooks Fix**
+- Fixed critical React hooks ordering issue in AdminDashboard component
+- Moved all hooks (useState, useQuery, useMutation, useEffect) before conditional returns
+- Added `enabled: isAuthenticated` to all queries to prevent execution when not authenticated
+- Configured specific user authorization for cranfield.co.nz domain:
+  * simon@cranfield.co.nz
+  * hoani@cranfield.co.nz  
+  * james@cranfield.co.nz
+  * debra@cranfield.co.nz
+  * teresa@cranfield.co.nz
+- Added automatic redirect to admin dashboard after successful Azure login
+- Implemented proper access control with clear error messages for unauthorized users
+
 ## Previous Changes (August 2, 2025)
 ✅ **Zoom Functionality Removal Complete**
 - Removed all zoom in/out functionality for cleaner drawing experience

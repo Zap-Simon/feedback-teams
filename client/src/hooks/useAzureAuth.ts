@@ -55,6 +55,8 @@ export function useAzureAuth() {
       setIsAuthenticated(authService.isAuthenticated());
       if (authService.isAuthenticated()) {
         setUser(authService.getCurrentUser());
+        // Redirect to admin page after successful login
+        window.location.href = "/admin";
       }
     } catch (error) {
       console.error('Sign in failed:', error);

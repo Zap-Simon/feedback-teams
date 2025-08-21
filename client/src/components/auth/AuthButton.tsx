@@ -19,6 +19,8 @@ export function AuthButton({ onLoginRequired }: AuthButtonProps) {
       } else {
         try {
           await signIn();
+          // After successful login, redirect to admin page
+          window.location.href = "/admin";
         } catch (error) {
           toast({
             title: "Authentication Failed",

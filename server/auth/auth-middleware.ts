@@ -56,6 +56,18 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
       const userInfo = await response.json();
       
+      // Check if user is from authorized domain (customize this logic)
+      const userEmail = userInfo.mail || userInfo.userPrincipalName || '';
+      const authorizedDomain = '@your-company-domain.com'; // Change this to your domain
+      
+      if (!userEmail.toLowerCase().endsWith(authorizedDomain.toLowerCase())) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access denied. Only users from authorized domain can access admin features.',
+          authenticated: false
+        });
+      }
+      
       // Attach user info and token to request object for use in routes
       req.user = userInfo;
       req.accessToken = accessToken;

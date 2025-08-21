@@ -128,7 +128,7 @@ export default function FeedbackForm() {
   };
 
   return (
-    <div className={`${isTeamsMode ? 'min-h-[100vh] flex flex-col justify-start' : 'min-h-screen'} bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50`}>
+    <div className={`min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50`}>
       {/* Compact Blue Header - Hidden in Teams mode since Teams provides its own title */}
       {!isTeamsMode && (
         <header className="relative bg-gradient-to-r from-primary via-blue-600 to-primary backdrop-blur-md shadow-lg">
@@ -150,7 +150,7 @@ export default function FeedbackForm() {
       )}
 
       {/* Main Content with Proper Spacing */}
-      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'mt-[15vh] mb-auto' : 'py-6'}`}>
+      <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'pt-12 pb-16' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
             {/* Context - Better spacing for Teams */}

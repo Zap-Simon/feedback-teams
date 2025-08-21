@@ -279,6 +279,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Microsoft Teams Integration Routes
+  // Teams Tab Route - serves Teams-optimized interface
+  app.get('/teams', (req, res) => {
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Collaborative Visual Feedback Platform - Teams</title>
+        <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
+        <style>
+          body { 
+            margin: 0; 
+            padding: 0; 
+            overflow: hidden; 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          }
+          iframe { 
+            width: 100%; 
+            height: 100vh; 
+            border: none; 
+          }
+          .header { 
+            background: #3B82F6; 
+            color: white; 
+            padding: 10px; 
+            text-align: center; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+          .dark .header { 
+            background: #1f2937; 
+          }
+          .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 50px;
+            color: #666;
+            font-size: 14px;
+          }
+          @media (max-width: 768px) {
+            .header { padding: 8px; }
+            .header h2 { margin: 0; font-size: 16px; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h2>Feedback Hub</h2>
+        </div>
+        <div class="loading">Loading Collaborative Visual Feedback Platform...</div>
+        <iframe src="/" title="Feedback Platform" onload="document.querySelector('.loading').style.display='none'"></iframe>
+        
+        <script>
+          microsoftTeams.app.initialize().then(() => {
+            console.log('Teams SDK initialized successfully');
+            
+            microsoftTeams.app.getContext().then(context => {
+              console.log('Teams context:', context);
+              
+              // Apply Teams theme
+              if (context.app.theme === 'dark') {
+                document.body.classList.add('dark');
+              }
+              
+              // Update header with user context if available
+              if (context.user?.displayName) {
+                const header = document.querySelector('.header h2');
+                header.textContent = \`Feedback Hub - Welcome \${context.user.displayName}\`;
+              }
+              
+              // Pass Teams context to iframe
+              const iframe = document.querySelector('iframe');
+              iframe.onload = () => {
+                try {
+                  iframe.contentWindow.postMessage({
+                    type: 'TEAMS_CONTEXT',
+                    context: context
+                  }, window.location.origin);
+                } catch (e) {
+                  console.log('Could not pass context to iframe:', e);
+                }
+              };
+              
+            }).catch(error => {
+              console.error('Error getting Teams context:', error);
+            });
+            
+          }).catch(error => {
+            console.error('Teams SDK initialization failed:', error);
+            // Fallback for non-Teams environments
+            document.querySelector('.loading').textContent = 'Running in standalone mode';
+          });
+        </script>
+      </body>
+      </html>
+    `);
+  });
+
+  // Teams configuration API endpoint
+  app.get('/api/teams/config', (req, res) => {
+    res.json({
+      appName: 'Collaborative Visual Feedback Platform',
+      shortName: 'Feedback Hub',
+      version: '1.0.0',
+      features: [
+        'visual-feedback-collection',
+        'intelligent-shape-recognition', 
+        'screenshot-capabilities',
+        'azure-authentication',
+        'real-time-collaboration',
+        'mobile-first-design',
+        'responsive',
+        'theme-aware',
+        'context-integration'
+      ],
+      teamsSDK: '2.0.0',
+      developer: 'Your Company',
+      domain: 'your-domain.replit.app',
+      authentication: 'azure-msal'
+    });
+  });
+
+  // Security middleware for Teams iframe embedding (must be before other routes)
+  app.use((req, res, next) => {
+    if (req.path === '/teams') {
+      res.setHeader('Content-Security-Policy', 
+        "frame-ancestors 'self' teams.microsoft.com *.teams.microsoft.com *.office.com *.sharepoint.com"
+      );
+      res.setHeader('X-Frame-Options', 'ALLOWALL');
+    }
+    next();
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

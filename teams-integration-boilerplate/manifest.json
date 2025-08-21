@@ -2,33 +2,33 @@
   "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
   "manifestVersion": "1.17",
   "version": "1.0.0",
-  "id": "{APP_ID}",
-  "packageName": "{PACKAGE_NAME}",
+  "id": "feedback-platform-tab",
+  "packageName": "com.yourcompany.feedbackplatform",
   "developer": {
-    "name": "{COMPANY_NAME}",
-    "websiteUrl": "https://{YOUR_DOMAIN}",
-    "privacyUrl": "https://{YOUR_DOMAIN}/privacy",
-    "termsOfUseUrl": "https://{YOUR_DOMAIN}/terms"
+    "name": "Your Company",
+    "websiteUrl": "https://your-domain.replit.app",
+    "privacyUrl": "https://your-domain.replit.app/privacy",
+    "termsOfUseUrl": "https://your-domain.replit.app/terms"
   },
   "icons": {
     "color": "icon-color.png",
     "outline": "icon-outline.png"
   },
   "name": {
-    "short": "{APP_SHORT_NAME}",
-    "full": "{APP_NAME}"
+    "short": "Feedback Hub",
+    "full": "Collaborative Visual Feedback Platform"
   },
   "description": {
-    "short": "Professional {APP_TYPE} with precision calculations and advanced features.",
-    "full": "{APP_NAME} is a professional-grade {APP_TYPE} designed for precision and user-friendly experience. Features include advanced calculations, intelligent management, comprehensive database, and PWA support for offline use."
+    "short": "Professional visual feedback platform with intelligent shape recognition and collaboration tools.",
+    "full": "Collaborative Visual Feedback Platform is a professional-grade mobile-first tool designed for collecting and managing visual feedback. Features include intelligent shape recognition, screenshot capabilities, Azure authentication, and real-time collaboration for teams."
   },
   "accentColor": "#3B82F6",
   "staticTabs": [
     {
-      "entityId": "{APP_ID}-tab",
-      "name": "{APP_SHORT_NAME}",
-      "contentUrl": "https://{YOUR_DOMAIN}/teams",
-      "websiteUrl": "https://{YOUR_DOMAIN}",
+      "entityId": "feedback-platform-tab",
+      "name": "Feedback Hub",
+      "contentUrl": "https://your-domain.replit.app/teams",
+      "websiteUrl": "https://your-domain.replit.app",
       "scopes": ["personal"]
     }
   ],
@@ -37,11 +37,11 @@
     "messageTeamMembers"
   ],
   "validDomains": [
-    "{YOUR_DOMAIN}",
-    "*.{YOUR_DOMAIN}"
+    "your-domain.replit.app",
+    "*.replit.app"
   ],
   "webApplicationInfo": {
-    "id": "{APP_ID}-tab",
-    "resource": "https://{YOUR_DOMAIN}"
+    "id": "feedback-platform-tab",
+    "resource": "https://your-domain.replit.app"
   }
 }

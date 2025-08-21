@@ -1,8 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Settings, LogOut, User } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
 import { Link } from "wouter";
 
 interface AuthButtonProps {
@@ -10,28 +9,42 @@ interface AuthButtonProps {
 }
 
 export function AuthButton({ onLoginRequired }: AuthButtonProps) {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated, signIn, signOut } = useAzureAuth();
   const { toast } = useToast();
 
-  const handleAdminClick = () => {
+  const handleAdminClick = async () => {
     if (!isAuthenticated) {
       if (onLoginRequired) {
         onLoginRequired();
       } else {
-        toast({
-          title: "Authentication Required",
-          description: "Please sign in to access admin features.",
-          variant: "destructive",
-        });
-        // Redirect to login
-        window.location.href = "/api/login";
+        try {
+          await signIn();
+        } catch (error) {
+          toast({
+            title: "Authentication Failed",
+            description: "Please try signing in again.",
+            variant: "destructive",
+          });
+        }
       }
       return;
     }
   };
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Signed Out",
+        description: "You have been successfully signed out.",
+      });
+    } catch (error) {
+      toast({
+        title: "Sign Out Failed",
+        description: "There was an error signing out.",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isLoading) {
@@ -85,7 +98,7 @@ export function AuthButton({ onLoginRequired }: AuthButtonProps) {
         className="text-white hover:bg-white/20 focus:bg-white/20 active:bg-white/30 focus-visible:ring-0 focus-visible:ring-offset-0 h-8 px-1"
         onClick={handleLogout}
         data-testid="button-logout"
-        title={`Logout ${(user as any)?.firstName || (user as any)?.email || 'User'}`}
+        title={`Logout ${user?.name || user?.username || 'User'}`}
       >
         <LogOut className="w-3.5 h-3.5" />
       </Button>

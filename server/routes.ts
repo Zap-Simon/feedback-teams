@@ -7,18 +7,20 @@ import {
   ObjectStorageService,
   ObjectNotFoundError,
 } from "./objectStorage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { authenticateToken } from "./auth/auth-middleware";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
-
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  // Azure Auth routes
+  app.get('/api/auth/user', authenticateToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      // Return user info from Azure authentication
+      res.json({
+        id: req.user.id,
+        name: req.user.displayName || req.user.name,
+        email: req.user.mail || req.user.userPrincipalName,
+        jobTitle: req.user.jobTitle,
+        department: req.user.department
+      });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -146,7 +148,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin API routes
   
   // Update feedback (admin only)
-  app.patch("/api/feedback/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/feedback/:id", authenticateToken, async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = updateFeedbackSchema.parse(req.body);
@@ -170,7 +172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete feedback (admin only)
-  app.delete("/api/feedback/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/feedback/:id", authenticateToken, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteFeedback(id);
@@ -186,7 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Merge feedback (admin only)
-  app.post("/api/feedback/:targetId/merge/:sourceId", isAuthenticated, async (req, res) => {
+  app.post("/api/feedback/:targetId/merge/:sourceId", authenticateToken, async (req, res) => {
     try {
       const { targetId, sourceId } = req.params;
       const feedback = await storage.mergeFeedback(targetId, sourceId);
@@ -249,7 +251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Advanced training analysis endpoints (admin only)
-  app.get("/api/training/analysis/patterns", isAuthenticated, async (req, res) => {
+  app.get("/api/training/analysis/patterns", authenticateToken, async (req, res) => {
     try {
       const analysis = await storage.analyzeShapePatterns();
       res.json(analysis);
@@ -258,7 +260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/training/analysis/accuracy", isAuthenticated, async (req, res) => {
+  app.get("/api/training/analysis/accuracy", authenticateToken, async (req, res) => {
     try {
       const accuracy = await storage.getDetectionAccuracy();
       res.json(accuracy);
@@ -267,7 +269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/training/retrain", isAuthenticated, async (req, res) => {
+  app.post("/api/training/retrain", authenticateToken, async (req, res) => {
     try {
       const { shapeType, threshold } = req.body;
       const result = await storage.updateDetectionRules(shapeType, threshold);

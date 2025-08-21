@@ -34,7 +34,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
-import { useAuth } from "@/hooks/useAuth";
+import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useEffect } from "react";
 
 interface EditingFeedback {
@@ -92,7 +92,7 @@ function CommentsSection({ feedbackId }: { feedbackId: string }) {
 }
 
 export default function AdminDashboard() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [currentView, setCurrentView] = useState<string>("dashboard"); // "dashboard", "ideas", "confusion", "issues", "archived", "recent"
   const [showArchived, setShowArchived] = useState(false);
@@ -110,15 +110,16 @@ export default function AdminDashboard() {
     if (!isLoading && !isAuthenticated) {
       toast({
         title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
+        description: "Please sign in to access admin features.",
         variant: "destructive",
       });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500); // Wait for 0.5 second before redirecting
-      return;
+      // Try to sign in automatically
+      signIn().catch(() => {
+        // If sign in fails, just show the message
+        console.log("Sign in failed or cancelled");
+      });
     }
-  }, [isAuthenticated, isLoading, toast]);
+  }, [isAuthenticated, isLoading, toast, signIn]);
 
   // Show loading state while checking authentication
   if (isLoading) {

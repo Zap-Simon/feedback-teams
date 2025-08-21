@@ -56,14 +56,20 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
       const userInfo = await response.json();
       
-      // Check if user is from authorized domain (customize this logic)
+      // Check if user is specifically authorized
       const userEmail = userInfo.mail || userInfo.userPrincipalName || '';
-      const authorizedDomain = '@your-company-domain.com'; // Change this to your domain
+      const authorizedUsers = [
+        'simon@cranfield.co.nz',
+        'hoani@cranfield.co.nz', 
+        'james@cranfield.co.nz',
+        'debra@cranfield.co.nz',
+        'teresa@cranfield.co.nz'
+      ];
       
-      if (!userEmail.toLowerCase().endsWith(authorizedDomain.toLowerCase())) {
+      if (!authorizedUsers.includes(userEmail.toLowerCase())) {
         return res.status(403).json({
           success: false,
-          error: 'Access denied. Only users from authorized domain can access admin features.',
+          error: 'Access denied. Only authorized users can access admin features.',
           authenticated: false
         });
       }

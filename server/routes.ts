@@ -289,7 +289,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Collaborative Visual Feedback Platform - Teams</title>
+        <title>Feedback Hub - Teams</title>
         <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
         <style>
           body { 
@@ -303,36 +303,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             height: 100vh; 
             border: none; 
           }
-          .header { 
-            background: #3B82F6; 
-            color: white; 
-            padding: 10px; 
-            text-align: center; 
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-          }
-          .dark .header { 
-            background: #1f2937; 
-          }
-          .loading {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 50px;
-            color: #666;
-            font-size: 14px;
-          }
-          @media (max-width: 768px) {
-            .header { padding: 8px; }
-            .header h2 { margin: 0; font-size: 16px; }
-          }
         </style>
       </head>
       <body>
-        <div class="header">
-          <h2>Feedback Hub</h2>
-        </div>
-        <div class="loading">Loading Collaborative Visual Feedback Platform...</div>
-        <iframe src="/" title="Feedback Platform" onload="document.querySelector('.loading').style.display='none'"></iframe>
+        <iframe src="/draw" title="Feedback Platform"></iframe>
         
         <script>
           microsoftTeams.app.initialize().then(() => {
@@ -341,18 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             microsoftTeams.app.getContext().then(context => {
               console.log('Teams context:', context);
               
-              // Apply Teams theme
-              if (context.app.theme === 'dark') {
-                document.body.classList.add('dark');
-              }
-              
-              // Update header with user context if available
-              if (context.user?.displayName) {
-                const header = document.querySelector('.header h2');
-                header.textContent = \`Feedback Hub - Welcome \${context.user.displayName}\`;
-              }
-              
-              // Your app will use existing Azure authentication through the iframe
+              // Apply Teams theme to iframe if possible
               const iframe = document.querySelector('iframe');
               iframe.onload = () => {
                 try {
@@ -371,8 +334,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
           }).catch(error => {
             console.error('Teams SDK initialization failed:', error);
-            // Fallback for non-Teams environments
-            document.querySelector('.loading').textContent = 'Running in standalone mode';
+            // Fallback for non-Teams environments - iframe still works
+            console.log('Running in standalone mode');
           });
         </script>
       </body>

@@ -22,9 +22,17 @@
     "full": "Collaborative Visual Feedback Platform is a professional-grade mobile-first tool designed for collecting and managing visual feedback. Features include intelligent shape recognition, screenshot capabilities, Azure authentication, and real-time collaboration for teams."
   },
   "accentColor": "#3B82F6",
+  "staticTabs": [
+    {
+      "entityId": "feedback-hub-personal",
+      "name": "Feedback Hub",
+      "contentUrl": "https://feedback.glaziermate.tech/teams",
+      "websiteUrl": "https://feedback.glaziermate.tech",
+      "scopes": ["personal"]
+    }
+  ],
   "configurableTabs": [
     {
-      "id": "feedback-hub-configurable",
       "configurationUrl": "https://feedback.glaziermate.tech/teams",
       "scopes": [
         "team",

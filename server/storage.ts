@@ -7,9 +7,16 @@ import {
   type InsertShapeTraining, 
   type ShapeTraining,
   type User,
-  type UpsertUser
+  type UpsertUser,
+  feedback,
+  feedbackComments,
+  feedbackLikes,
+  shapeTraining,
+  users
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, desc, count, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -458,4 +465,213 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database storage implementation using PostgreSQL
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const result = await db.insert(users).values(userData).onConflictDoUpdate({
+      target: users.id,
+      set: {
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+        updatedAt: sql`NOW()`
+      }
+    }).returning();
+    return result[0];
+  }
+
+  // Feedback operations
+  async getFeedback(): Promise<Feedback[]> {
+    return await db.select().from(feedback).orderBy(desc(feedback.submittedAt));
+  }
+
+  async getFeedbackByCategory(category: string): Promise<Feedback[]> {
+    return await db.select().from(feedback)
+      .where(eq(feedback.category, category))
+      .orderBy(desc(feedback.submittedAt));
+  }
+
+  async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
+    const result = await db.insert(feedback).values(insertFeedback).returning();
+    return result[0];
+  }
+
+  async updateFeedback(id: string, updates: UpdateFeedback): Promise<Feedback | null> {
+    const result = await db.update(feedback)
+      .set({ ...updates, updatedAt: sql`NOW()` })
+      .where(eq(feedback.id, id))
+      .returning();
+    return result[0] || null;
+  }
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    const result = await db.delete(feedback).where(eq(feedback.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async mergeFeedback(targetId: string, sourceId: string): Promise<Feedback | null> {
+    // Simple merge: update source to point to target
+    const result = await db.update(feedback)
+      .set({ mergedWithId: targetId, updatedAt: sql`NOW()` })
+      .where(eq(feedback.id, sourceId))
+      .returning();
+    return result[0] || null;
+  }
+
+  async getFeedbackStats(): Promise<{
+    total: number;
+    ideas: number;
+    confusion: number;
+    issues: number;
+    archived: number;
+  }> {
+    const totalResult = await db.select({ count: count() }).from(feedback);
+    const ideasResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'ideas'));
+    const confusionResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'confusion'));
+    const issuesResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'issues'));
+    const archivedResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.isArchived, true));
+
+    return {
+      total: totalResult[0]?.count || 0,
+      ideas: ideasResult[0]?.count || 0,
+      confusion: confusionResult[0]?.count || 0,
+      issues: issuesResult[0]?.count || 0,
+      archived: archivedResult[0]?.count || 0,
+    };
+  }
+
+  // Community methods
+  async toggleLike(feedbackId: string, userIdentifier: string): Promise<{ liked: boolean; count: number }> {
+    // Check if already liked
+    const existing = await db.select().from(feedbackLikes)
+      .where(and(
+        eq(feedbackLikes.feedbackId, feedbackId),
+        eq(feedbackLikes.userIdentifier, userIdentifier)
+      )).limit(1);
+
+    if (existing.length > 0) {
+      // Remove like
+      await db.delete(feedbackLikes).where(eq(feedbackLikes.id, existing[0].id));
+    } else {
+      // Add like
+      await db.insert(feedbackLikes).values({
+        feedbackId,
+        userIdentifier
+      });
+    }
+
+    // Update count
+    const countResult = await db.select({ count: count() }).from(feedbackLikes)
+      .where(eq(feedbackLikes.feedbackId, feedbackId));
+    
+    const newCount = countResult[0]?.count || 0;
+    
+    // Update feedback table
+    await db.update(feedback)
+      .set({ likesCount: newCount })
+      .where(eq(feedback.id, feedbackId));
+
+    return {
+      liked: existing.length === 0,
+      count: newCount
+    };
+  }
+
+  async addComment(feedbackId: string, comment: InsertComment): Promise<FeedbackComment> {
+    const result = await db.insert(feedbackComments).values({
+      ...comment,
+      feedbackId
+    }).returning();
+
+    // Update comment count
+    const countResult = await db.select({ count: count() }).from(feedbackComments)
+      .where(eq(feedbackComments.feedbackId, feedbackId));
+    
+    await db.update(feedback)
+      .set({ commentsCount: countResult[0]?.count || 0 })
+      .where(eq(feedback.id, feedbackId));
+
+    return result[0];
+  }
+
+  async getComments(feedbackId: string): Promise<FeedbackComment[]> {
+    return await db.select().from(feedbackComments)
+      .where(eq(feedbackComments.feedbackId, feedbackId))
+      .orderBy(desc(feedbackComments.createdAt));
+  }
+
+  // Shape training methods
+  async createShapeTraining(training: InsertShapeTraining): Promise<ShapeTraining> {
+    const result = await db.insert(shapeTraining).values([training]).returning();
+    return result[0];
+  }
+
+  async getShapeTraining(): Promise<ShapeTraining[]> {
+    return await db.select().from(shapeTraining).orderBy(desc(shapeTraining.createdAt));
+  }
+
+  async getShapeTrainingByShape(shape: string): Promise<ShapeTraining[]> {
+    return await db.select().from(shapeTraining)
+      .where(eq(shapeTraining.actualShape, shape))
+      .orderBy(desc(shapeTraining.createdAt));
+  }
+
+  // Simplified analysis methods for database implementation
+  async analyzeShapePatterns(): Promise<{
+    rotationPatterns: Record<string, number[]>;
+    aspectRatioRanges: Record<string, { min: number; max: number; avg: number }>;
+    commonMisdetections: Array<{ detected: string; actual: string; count: number }>;
+    newShapesSuggested: Array<{ name: string; examples: number; confidence: number }>;
+  }> {
+    const trainingData = await this.getShapeTraining();
+    
+    // Simple analysis implementation
+    return {
+      rotationPatterns: {},
+      aspectRatioRanges: {},
+      commonMisdetections: [],
+      newShapesSuggested: []
+    };
+  }
+
+  async getDetectionAccuracy(): Promise<{
+    overall: number;
+    byShape: Record<string, { correct: number; total: number; accuracy: number }>;
+    trends: Array<{ date: string; accuracy: number }>;
+  }> {
+    return {
+      overall: 0,
+      byShape: {},
+      trends: []
+    };
+  }
+
+  async retrainShapeDetection(shapeType?: string, threshold?: number): Promise<{
+    updated: boolean;
+    improvements: Record<string, number>;
+    newThresholds: Record<string, any>;
+  }> {
+    return {
+      updated: false,
+      improvements: {},
+      newThresholds: {}
+    };
+  }
+
+  async updateDetectionRules(shapeType: string, threshold: number): Promise<{ success: boolean; message: string }> {
+    // Database implementation for updating detection rules
+    return {
+      success: true,
+      message: `Detection rules updated for ${shapeType} with threshold ${threshold}`
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();

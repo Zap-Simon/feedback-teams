@@ -24,7 +24,7 @@
   "accentColor": "#3B82F6",
   "staticTabs": [
     {
-      "entityId": "feedback-hub-personal",
+      "entityId": "feedback-hub-org",
       "name": "Feedback Hub",
       "contentUrl": "https://feedback.glaziermate.tech/teams",
       "websiteUrl": "https://feedback.glaziermate.tech",

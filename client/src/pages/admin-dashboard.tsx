@@ -67,7 +67,7 @@ function getMoodDescription(emoji: string): string {
     "😢": "Crying - User is very upset",
     "😭": "Loudly crying - User is extremely upset",
     "🤔": "Thinking - User is considering something",
-    "😕": "Confused - User doesn't understand",
+    "😵": "Confused - User doesn't understand",
     "🤷": "Shrugging - User is unsure",
     "🤨": "Raised eyebrow - User is skeptical",
     "😏": "Smirking - User is satisfied but not impressed"
@@ -221,7 +221,7 @@ export default function AdminDashboard() {
 
   const deleteFeedbackMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiRequest(`/api/feedback/${id}`, { method: "DELETE" });
+      const response = await apiRequest(`/api/feedback/${id}`, "DELETE");
       if (!response.ok) throw new Error("Failed to delete feedback");
       return response.status === 204 ? null : response.json();
     },

@@ -11,6 +11,14 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 21, 2025)
+✅ **Database Persistence Fixed - Both Environments Synchronized**
+- Replaced MemStorage with DatabaseStorage implementation for real PostgreSQL connection
+- Fixed TEST filter that was preventing submissions from being saved to database  
+- Both development and production URLs now use same database with consistent data
+- API endpoints returning correct data: 7 total submissions across all categories
+- Confirmed both https://feedback.glaziermate.tech and development URL show identical data
+
+## Previous Changes (August 21, 2025)
 ✅ **Microsoft Teams Integration Successfully Deployed & Optimized**
 - Teams app package successfully uploaded to Teams Admin Center
 - Fixed manifest.json v1.22 compliance (GUID format, description length, schema structure)

@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertFeedbackSchema, updateFeedbackSchema, insertCommentSchema, insertShapeTrainingSchema } from "@shared/schema";
@@ -14,7 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams integration uses existing Azure authentication - no additional SSO setup needed
   console.log('Teams integration ready - using existing Azure authentication');
   // Azure Auth routes
-  app.get('/api/auth/user', authenticateToken, async (req: any, res) => {
+  app.get('/api/auth/user', authenticateToken, async (req: any, res: Response) => {
     try {
       // Return user info from Azure authentication
       res.json({
@@ -31,7 +31,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all feedback
-  app.get("/api/feedback", async (req, res) => {
+  app.get("/api/feedback", async (req: Request, res: Response) => {
     try {
       const category = req.query.category as string;
       const feedback = category 
@@ -44,7 +44,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get feedback stats
-  app.get("/api/feedback/stats", async (req, res) => {
+  app.get("/api/feedback/stats", async (req: Request, res: Response) => {
     try {
       const stats = await storage.getFeedbackStats();
       res.json(stats);
@@ -54,7 +54,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new feedback
-  app.post("/api/feedback", async (req, res) => {
+  app.post("/api/feedback", async (req: Request, res: Response) => {
     try {
       const validatedData = insertFeedbackSchema.parse(req.body);
       const feedback = await storage.createFeedback(validatedData);
@@ -72,7 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Community routes
-  app.post("/api/feedback/:id/like", async (req: any, res) => {
+  app.post("/api/feedback/:id/like", async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       const userIdentifier = req.ip || req.session?.id || "anonymous";
@@ -85,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/feedback/:id/comments", async (req: any, res) => {
+  app.post("/api/feedback/:id/comments", async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       const validatedData = insertCommentSchema.parse({
@@ -109,7 +109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/feedback/:id/comments", async (req: any, res) => {
+  app.get("/api/feedback/:id/comments", async (req: any, res: Response) => {
     try {
       const { id } = req.params;
       const comments = await storage.getComments(id);
@@ -121,7 +121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Screenshot upload endpoints
-  app.get("/objects/:objectPath(*)", async (req, res) => {
+  app.get("/objects/:objectPath(*)", async (req: Request, res: Response) => {
     const objectStorageService = new ObjectStorageService();
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(
@@ -137,7 +137,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/objects/upload", async (req, res) => {
+  app.post("/api/objects/upload", async (req: Request, res: Response) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -151,7 +151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin API routes
   
   // Update feedback (admin only)
-  app.patch("/api/feedback/:id", authenticateToken, async (req, res) => {
+  app.patch("/api/feedback/:id", authenticateToken, async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const validatedData = updateFeedbackSchema.parse(req.body);
@@ -175,7 +175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete feedback (admin only)
-  app.delete("/api/feedback/:id", authenticateToken, async (req, res) => {
+  app.delete("/api/feedback/:id", authenticateToken, async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteFeedback(id);
@@ -191,7 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Merge feedback (admin only)
-  app.post("/api/feedback/:targetId/merge/:sourceId", authenticateToken, async (req, res) => {
+  app.post("/api/feedback/:targetId/merge/:sourceId", authenticateToken, async (req: Request, res: Response) => {
     try {
       const { targetId, sourceId } = req.params;
       const feedback = await storage.mergeFeedback(targetId, sourceId);
@@ -207,7 +207,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Handle screenshot URL normalization
-  app.post("/api/feedback/normalize-screenshot", async (req, res) => {
+  app.post("/api/feedback/normalize-screenshot", async (req: Request, res: Response) => {
     try {
       const { screenshotUrl } = req.body;
       if (!screenshotUrl) {
@@ -224,7 +224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Shape training API routes
-  app.post("/api/training/shapes", async (req, res) => {
+  app.post("/api/training/shapes", async (req: Request, res: Response) => {
     try {
       const validatedData = insertShapeTrainingSchema.parse(req.body);
       const training = await storage.createShapeTraining(validatedData);
@@ -241,7 +241,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/training/shapes", async (req, res) => {
+  app.get("/api/training/shapes", async (req: Request, res: Response) => {
     try {
       const shape = req.query.shape as string;
       const training = shape 
@@ -254,7 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Advanced training analysis endpoints (admin only)
-  app.get("/api/training/analysis/patterns", authenticateToken, async (req, res) => {
+  app.get("/api/training/analysis/patterns", authenticateToken, async (req: Request, res: Response) => {
     try {
       const analysis = await storage.analyzeShapePatterns();
       res.json(analysis);
@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/training/analysis/accuracy", authenticateToken, async (req, res) => {
+  app.get("/api/training/analysis/accuracy", authenticateToken, async (req: Request, res: Response) => {
     try {
       const accuracy = await storage.getDetectionAccuracy();
       res.json(accuracy);
@@ -272,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/training/retrain", authenticateToken, async (req, res) => {
+  app.post("/api/training/retrain", authenticateToken, async (req: Request, res: Response) => {
     try {
       const { shapeType, threshold } = req.body;
       const result = await storage.updateDetectionRules(shapeType, threshold);
@@ -284,13 +284,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Microsoft Teams Integration Routes
   // Teams Tab Route - redirect to main app with Teams parameter
-  app.get('/teams', (req, res) => {
+  app.get('/teams', (req: Request, res: Response) => {
     // Redirect to main app with Teams flag
     res.redirect('/?teams=true');
   });
 
   // Teams configuration API endpoint
-  app.get('/api/teams/config', (req, res) => {
+  app.get('/api/teams/config', (req: Request, res: Response) => {
     res.json({
       appName: 'Collaborative Visual Feedback Platform',
       shortName: 'Feedback Hub',
@@ -314,7 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Security middleware for Teams iframe embedding (must be before other routes)
-  app.use((req, res, next) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path === '/teams') {
       res.setHeader('Content-Security-Policy', 
         "frame-ancestors 'self' teams.microsoft.com *.teams.microsoft.com *.office.com *.sharepoint.com"

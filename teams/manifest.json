@@ -36,12 +36,17 @@
     "identity",
     "messageTeamMembers"
   ],
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": []
+    }
+  },
   "validDomains": [
     "your-domain.replit.app",
     "*.replit.app"
   ],
   "webApplicationInfo": {
-    "id": "feedback-platform-tab",
-    "resource": "https://your-domain.replit.app"
+    "id": "{AZURE_CLIENT_ID}",
+    "resource": "api://{YOUR_DOMAIN}/feedback-platform"
   }
 }

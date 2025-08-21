@@ -8,8 +8,24 @@ import {
   ObjectNotFoundError,
 } from "./objectStorage";
 import { authenticateToken } from "./auth/auth-middleware";
+import { setupTeamsAuth, initializeTeamsSSO, validateTeamsContext } from "./teams-sso";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize Teams SSO if Azure credentials are available
+  if (process.env.AZURE_CLIENT_ID && process.env.AZURE_CLIENT_SECRET && process.env.AZURE_TENANT_ID) {
+    const teamsConfig = {
+      clientId: process.env.AZURE_CLIENT_ID,
+      clientSecret: process.env.AZURE_CLIENT_SECRET,
+      tenantId: process.env.AZURE_TENANT_ID,
+      applicationIdUri: process.env.AZURE_APPLICATION_ID_URI || `api://${process.env.TEAMS_DOMAIN}/feedback-platform`
+    };
+    
+    initializeTeamsSSO(teamsConfig);
+    setupTeamsAuth(app);
+    console.log('Teams SSO initialized successfully');
+  } else {
+    console.log('Teams SSO not initialized - missing Azure credentials');
+  }
   // Azure Auth routes
   app.get('/api/auth/user', authenticateToken, async (req: any, res) => {
     try {

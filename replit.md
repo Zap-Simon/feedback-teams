@@ -11,17 +11,22 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 21, 2025)
-✅ **Microsoft Teams Integration Complete**
+✅ **Microsoft Teams Integration Complete with Azure SSO**
 - Created comprehensive Teams Tab integration for the collaborative feedback platform
 - Added `/teams` route serving Teams-optimized interface with Microsoft Teams SDK 2.0
 - Integrated Teams context awareness for user information and theme support
 - Configured security headers for Teams iframe embedding (CSP and X-Frame-Options)
-- Generated Teams app manifest with proper configuration for feedback platform
+- Generated Teams app manifest with Azure app registration placeholders
 - Created basic placeholder icons (192x192 color and 32x32 outline)
 - Added `/api/teams/config` endpoint providing app metadata and features
 - Set up Teams app packaging structure in `teams/` directory
-- Platform now supports installation as Microsoft Teams personal app
+- Implemented Azure Single Sign-On (SSO) with on-behalf-of token flow
+- Created Teams SSO module (`server/teams-sso.ts`) for token exchange
+- Added Azure app registration configuration tools and documentation
+- Generated comprehensive setup guides for Teams 365 Admin configuration
+- Platform now supports installation as Microsoft Teams personal app with enterprise authentication
 - Teams integration includes mobile-responsive design and theme switching
+- Maintains existing cranfield.co.nz domain authorization restrictions
 
 ✅ **Azure Authentication Integration Complete**
 - Replaced Replit authentication with Microsoft Azure MSAL 2.0 authentication

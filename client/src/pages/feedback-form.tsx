@@ -243,22 +243,22 @@ export default function FeedbackForm() {
             </Card>
           </>
         ) : (
-          /* Success Message */
-          <div className="text-center space-y-8 py-12">
+          /* Success Message - Fixed single animation */
+          <div className="text-center space-y-8 py-12 animate-in fade-in duration-700">
             <div className="space-y-6">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-lg animate-in zoom-in duration-500">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full shadow-lg">
                 <CheckCircle className="w-10 h-10 text-white" />
               </div>
               <div className="space-y-3">
-                <h2 className="text-3xl font-bold text-gray-900 animate-in slide-in-from-bottom duration-500 delay-100">Thank You!</h2>
-                <p className="text-gray-600 leading-relaxed animate-in slide-in-from-bottom duration-500 delay-200">Your feedback has been received and will help us improve AroFlo.</p>
+                <h2 className="text-3xl font-bold text-gray-900">Thank You!</h2>
+                <p className="text-gray-600 leading-relaxed">Your feedback has been received and will help us improve AroFlo.</p>
               </div>
             </div>
             
             <div className="pt-8 space-y-3">
               <Button 
                 onClick={handleSubmitAnother}
-                className="modern-button w-full h-12 text-base font-semibold animate-in slide-in-from-bottom duration-500 delay-300"
+                className="modern-button w-full h-12 text-base font-semibold"
               >
                 <MessageSquare className="w-4 h-4 mr-2" />
                 Submit Another

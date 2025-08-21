@@ -37,6 +37,45 @@ import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useEffect } from "react";
 
+// Mood description helper
+function getMoodDescription(emoji: string): string {
+  const moodMap: { [key: string]: string } = {
+    "😊": "Happy - User is satisfied",
+    "😍": "Love it - User loves the feature",
+    "😎": "Cool - User thinks it's awesome",
+    "🤩": "Amazing - User is impressed",
+    "🥳": "Excited - User is thrilled",
+    "😄": "Joyful - User is delighted",
+    "😁": "Grinning - User is pleased",
+    "😃": "Cheerful - User is content",
+    "😌": "Peaceful - User is calm and satisfied",
+    "🙂": "Slightly happy - User is mildly pleased",
+    "😐": "Neutral - User has no strong feelings",
+    "😕": "Slightly disappointed - User is mildly unhappy",
+    "🙁": "Sad - User is dissatisfied",
+    "😞": "Disappointed - User expected better",
+    "😔": "Dejected - User is let down",
+    "😒": "Unamused - User is not impressed",
+    "😤": "Huffing - User is frustrated",
+    "😠": "Angry - User is upset",
+    "😡": "Very angry - User is furious",
+    "🤬": "Furious - User is extremely angry",
+    "😫": "Tired - User is exhausted with the issue",
+    "😩": "Weary - User is fed up",
+    "😖": "Confounded - User is confused and frustrated",
+    "😣": "Persevering - User is struggling",
+    "😢": "Crying - User is very upset",
+    "😭": "Loudly crying - User is extremely upset",
+    "🤔": "Thinking - User is considering something",
+    "😕": "Confused - User doesn't understand",
+    "🤷": "Shrugging - User is unsure",
+    "🤨": "Raised eyebrow - User is skeptical",
+    "😏": "Smirking - User is satisfied but not impressed"
+  };
+  
+  return moodMap[emoji] || `User's mood: ${emoji}`;
+}
+
 interface EditingFeedback {
   id: string;
   title: string;
@@ -182,9 +221,9 @@ export default function AdminDashboard() {
 
   const deleteFeedbackMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/feedback/${id}`, { method: "DELETE" });
+      const response = await apiRequest(`/api/feedback/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Failed to delete feedback");
-      return response.json();
+      return response.status === 204 ? null : response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
@@ -677,7 +716,7 @@ export default function AdminDashboard() {
                           {item.mood && (
                             <div 
                               className="flex items-center gap-2 ml-4 bg-yellow-50 px-3 py-1 rounded-full cursor-help"
-                              title={`User's mood: ${item.mood}`}
+                              title={getMoodDescription(item.mood)}
                             >
                               <span className="text-lg">{item.mood}</span>
                               <span className="text-xs text-yellow-700 font-medium">mood</span>

@@ -283,10 +283,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Microsoft Teams Integration Routes
-  // Teams Tab Route - serves Teams-optimized interface
+  // Teams Tab Route - serves Teams-optimized interface without admin access
   app.get('/teams', (req, res) => {
-    // Simple redirect to draw page - no headers, no loading messages
-    res.redirect('/draw');
+    res.send(`
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Feedback Hub - Teams</title>
+        <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
+        <script type="module" crossorigin src="/assets/index.js"></script>
+        <link rel="stylesheet" crossorigin href="/assets/index.css">
+        <style>
+          body { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
+          #root { height: 100vh; }
+          .teams-mode { --hide-admin-button: true; }
+        </style>
+      </head>
+      <body class="teams-mode">
+        <div id="root"></div>
+        <script>
+          // Initialize Teams SDK and set Teams context
+          microsoftTeams.app.initialize().then(() => {
+            console.log('Teams SDK initialized successfully');
+            
+            // Set Teams mode flag for the app
+            window.isTeamsMode = true;
+            
+            microsoftTeams.app.getContext().then(context => {
+              console.log('Teams context:', context);
+              window.teamsContext = context;
+              
+              // Apply Teams theme
+              if (context.app?.theme === 'dark') {
+                document.body.classList.add('dark');
+              }
+            }).catch(error => {
+              console.error('Error getting Teams context:', error);
+            });
+            
+          }).catch(error => {
+            console.error('Teams SDK initialization failed:', error);
+            // Set fallback Teams mode
+            window.isTeamsMode = true;
+          });
+        </script>
+      </body>
+      </html>
+    `);
   });
 
   // Teams configuration API endpoint

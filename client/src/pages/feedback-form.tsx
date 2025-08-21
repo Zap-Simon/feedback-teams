@@ -16,6 +16,13 @@ import { MultiImageUpload } from "@/components/MultiImageUpload";
 import { MoodSelector } from "@/components/MoodSelector";
 import { AuthButton } from "@/components/auth/AuthButton";
 
+declare global {
+  interface Window {
+    isTeamsMode?: boolean;
+    teamsContext?: any;
+  }
+}
+
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [screenshotUrls, setScreenshotUrls] = useState<string[]>([]);
@@ -132,7 +139,7 @@ export default function FeedbackForm() {
                 <h1 className="text-lg font-bold text-white">AroFlo Feedback</h1>
               </div>
             </div>
-            <AuthButton />
+            <AuthButton hideAdminButton={typeof window !== 'undefined' && window.isTeamsMode} />
           </div>
         </div>
       </header>

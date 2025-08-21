@@ -15,7 +15,8 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - Teams app package successfully uploaded to Teams Admin Center
 - Fixed manifest.json v1.22 compliance (GUID format, description length, schema structure)
 - Added navigation app capability for Teams bottom bar access
-- Simplified Teams interface: direct redirect to /draw page, no headers or loading messages
+- Teams-specific interface: dedicated /teams route with Teams SDK integration and hidden admin buttons
+- Azure authentication URI configured for Teams domain: https://feedback.glaziermate.tech/teams
 - Configurable tabs support team channels, group chats, and meetings
 - Personal static tabs for individual user access in Teams navigation
 

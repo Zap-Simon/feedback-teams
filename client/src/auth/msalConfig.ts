@@ -8,6 +8,7 @@ const msalConfig: Configuration = {
     redirectUri: window.location.origin,
     postLogoutRedirectUri: window.location.origin,
     navigateToLoginRequestUrl: false, // MSAL 2.0 improvement for SPA
+    knownAuthorities: [`https://login.microsoftonline.com/${import.meta.env.VITE_AZURE_TENANT_ID || 'your-tenant-id-here'}`], // Teams compatibility
   },
   cache: {
     cacheLocation: 'sessionStorage',
@@ -21,7 +22,7 @@ const msalConfig: Configuration = {
         console.log(`[MSAL] ${message}`);
       },
     },
-    allowNativeBroker: false, // Disable native broker for web SPA
+
   },
 };
 

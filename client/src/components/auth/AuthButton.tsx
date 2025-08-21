@@ -6,9 +6,10 @@ import { Link } from "wouter";
 
 interface AuthButtonProps {
   onLoginRequired?: () => void;
+  hideAdminButton?: boolean;
 }
 
-export function AuthButton({ onLoginRequired }: AuthButtonProps) {
+export function AuthButton({ onLoginRequired, hideAdminButton }: AuthButtonProps) {
   const { user, isLoading, isAuthenticated, signIn, signOut } = useAzureAuth();
   const { toast } = useToast();
 
@@ -64,7 +65,7 @@ export function AuthButton({ onLoginRequired }: AuthButtonProps) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !hideAdminButton) {
     return (
       <Button 
         variant="ghost" 
@@ -75,6 +76,25 @@ export function AuthButton({ onLoginRequired }: AuthButtonProps) {
       >
         <Settings className="w-3.5 h-3.5 mr-1" />
         <span className="text-xs">Admin</span>
+      </Button>
+    );
+  }
+
+  if (!isAuthenticated && hideAdminButton) {
+    return null; // Don't show admin button in Teams mode
+  }
+
+  if (hideAdminButton) {
+    return (
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="text-white hover:bg-white/20 focus:bg-white/20 active:bg-white/30 focus-visible:ring-0 focus-visible:ring-offset-0 h-8 px-1"
+        onClick={handleLogout}
+        data-testid="button-logout"
+        title={`Logout ${user?.name || user?.username || 'User'}`}
+      >
+        <LogOut className="w-3.5 h-3.5" />
       </Button>
     );
   }

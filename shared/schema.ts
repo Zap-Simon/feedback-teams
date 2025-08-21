@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer, json, real } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, json, real, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -52,6 +52,30 @@ export const shapeTraining = pgTable("shape_training", {
   detectedShape: text("detected_shape"), // What the system initially detected
   strokeWidth: real("stroke_width"), // Drawing thickness
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Session storage table.
+// This table is mandatory for Replit Auth, don't drop it.
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: json("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table.
+// This table is mandatory for Replit Auth, don't drop it.
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Relations
@@ -134,3 +158,6 @@ export type Feedback = typeof feedback.$inferSelect;
 export type FeedbackLike = typeof feedbackLikes.$inferSelect;
 export type FeedbackComment = typeof feedbackComments.$inferSelect;
 export type ShapeTraining = typeof shapeTraining.$inferSelect;
+
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;

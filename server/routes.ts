@@ -7,8 +7,24 @@ import {
   ObjectStorageService,
   ObjectNotFoundError,
 } from "./objectStorage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
   // Get all feedback
   app.get("/api/feedback", async (req, res) => {
     try {
@@ -130,7 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin API routes
   
   // Update feedback (admin only)
-  app.patch("/api/feedback/:id", async (req, res) => {
+  app.patch("/api/feedback/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = updateFeedbackSchema.parse(req.body);
@@ -154,7 +170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete feedback (admin only)
-  app.delete("/api/feedback/:id", async (req, res) => {
+  app.delete("/api/feedback/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteFeedback(id);
@@ -170,7 +186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Merge feedback (admin only)
-  app.post("/api/feedback/:targetId/merge/:sourceId", async (req, res) => {
+  app.post("/api/feedback/:targetId/merge/:sourceId", isAuthenticated, async (req, res) => {
     try {
       const { targetId, sourceId } = req.params;
       const feedback = await storage.mergeFeedback(targetId, sourceId);
@@ -232,8 +248,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Advanced training analysis endpoints
-  app.get("/api/training/analysis/patterns", async (req, res) => {
+  // Advanced training analysis endpoints (admin only)
+  app.get("/api/training/analysis/patterns", isAuthenticated, async (req, res) => {
     try {
       const analysis = await storage.analyzeShapePatterns();
       res.json(analysis);
@@ -242,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/training/analysis/accuracy", async (req, res) => {
+  app.get("/api/training/analysis/accuracy", isAuthenticated, async (req, res) => {
     try {
       const accuracy = await storage.getDetectionAccuracy();
       res.json(accuracy);
@@ -251,7 +267,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/training/retrain", async (req, res) => {
+  app.post("/api/training/retrain", isAuthenticated, async (req, res) => {
     try {
       const { shapeType, threshold } = req.body;
       const result = await storage.updateDetectionRules(shapeType, threshold);

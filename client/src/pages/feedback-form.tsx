@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
 import { MultiImageUpload } from "@/components/MultiImageUpload";
 import { MoodSelector } from "@/components/MoodSelector";
+import { AuthButton } from "@/components/auth/AuthButton";
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -131,12 +132,7 @@ export default function FeedbackForm() {
                 <h1 className="text-lg font-bold text-white">AroFlo Feedback</h1>
               </div>
             </div>
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20 focus:bg-white/20 active:bg-white/30 focus-visible:ring-0 focus-visible:ring-offset-0 h-8 px-2" asChild>
-              <Link href="/admin">
-                <Settings className="w-3.5 h-3.5 mr-1" />
-                <span className="text-xs">Admin</span>
-              </Link>
-            </Button>
+            <AuthButton />
           </div>
         </div>
       </header>

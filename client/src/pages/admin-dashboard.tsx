@@ -34,6 +34,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
+import { useEffect } from "react";
 
 interface EditingFeedback {
   id: string;
@@ -90,6 +92,7 @@ function CommentsSection({ feedbackId }: { feedbackId: string }) {
 }
 
 export default function AdminDashboard() {
+  const { isAuthenticated, isLoading } = useAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [currentView, setCurrentView] = useState<string>("dashboard"); // "dashboard", "ideas", "confusion", "issues", "archived", "recent"
   const [showArchived, setShowArchived] = useState(false);
@@ -101,6 +104,44 @@ export default function AdminDashboard() {
   const [commenterNames, setCommenterNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Redirect to home if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500); // Wait for 0.5 second before redirecting
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Settings className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-600" />
+          <p className="text-gray-600">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If not authenticated, show empty state while redirecting
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">Redirecting to login...</p>
+        </div>
+      </div>
+    );
+  }
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/feedback/stats"],

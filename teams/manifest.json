@@ -2,13 +2,13 @@
   "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
   "manifestVersion": "1.17",
   "version": "1.0.0",
-  "id": "feedback-platform-tab",
-  "packageName": "com.yourcompany.feedbackplatform",
+  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "packageName": "com.glaziermate.feedbackplatform",
   "developer": {
-    "name": "Your Company",
-    "websiteUrl": "https://your-domain.replit.app",
-    "privacyUrl": "https://your-domain.replit.app/privacy",
-    "termsOfUseUrl": "https://your-domain.replit.app/terms"
+    "name": "GlazierMate",
+    "websiteUrl": "https://feedback.glaziermate.tech",
+    "privacyUrl": "https://feedback.glaziermate.tech/privacy",
+    "termsOfUseUrl": "https://feedback.glaziermate.tech/terms"
   },
   "icons": {
     "color": "icon-color.png",
@@ -25,7 +25,7 @@
   "accentColor": "#3B82F6",
   "staticTabs": [
     {
-      "entityId": "feedback-platform-tab",
+      "entityId": "feedback-hub-main",
       "name": "Feedback Hub",
       "contentUrl": "https://feedback.glaziermate.tech/teams",
       "websiteUrl": "https://feedback.glaziermate.tech",
@@ -44,9 +44,5 @@
   "validDomains": [
     "feedback.glaziermate.tech",
     "*.glaziermate.tech"
-  ],
-  "webApplicationInfo": {
-    "id": "feedback-platform-tab",
-    "resource": "https://feedback.glaziermate.tech"
-  }
+  ]
 }

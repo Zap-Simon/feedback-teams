@@ -1,9 +1,8 @@
 {
-  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
-  "manifestVersion": "1.17",
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.22/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.22",
   "version": "1.0.0",
   "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-  "packageName": "com.glaziermate.feedbackplatform",
   "developer": {
     "name": "GlazierMate",
     "websiteUrl": "https://feedback.glaziermate.tech",
@@ -27,8 +26,18 @@
     {
       "id": "feedback-hub-configurable",
       "configurationUrl": "https://feedback.glaziermate.tech/teams",
-      "scopes": ["team", "groupchat"],
-      "context": ["channelTab", "privateChatTab", "meetingChatTab"]
+      "scopes": [
+        "team",
+        "groupChat"
+      ],
+      "canUpdateConfiguration": true,
+      "context": [
+        "channelTab",
+        "privateChatTab",
+        "meetingChatTab",
+        "meetingDetailsTab",
+        "meetingSidePanel"
+      ]
     }
   ],
   "permissions": [
@@ -40,6 +49,8 @@
       "resourceSpecific": []
     }
   },
+  "showLoadingIndicator": false,
+  "isFullScreen": false,
   "validDomains": [
     "feedback.glaziermate.tech",
     "*.glaziermate.tech"

@@ -293,12 +293,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Feedback Hub - Teams</title>
         <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
-        <script type="module" crossorigin src="/assets/index.js"></script>
-        <link rel="stylesheet" crossorigin href="/assets/index.css">
+        <script type="module" src="/src/main.tsx"></script>
         <style>
-          body { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
-          #root { height: 100vh; }
+          body { margin: 0; padding: 0; height: 100vh; overflow-y: auto; overflow-x: hidden; }
+          #root { min-height: 100vh; height: auto; }
           .teams-mode { --hide-admin-button: true; }
+          /* Ensure Teams iframe allows scrolling */
+          html, body { -webkit-overflow-scrolling: touch; }
+          .min-h-screen { min-height: 100vh !important; height: auto !important; }
+          /* Teams-specific fixes for mobile and iframe */
+          @media (max-height: 600px) {
+            body { height: auto !important; }
+            #root { height: auto !important; min-height: 100% !important; }
+          }
+          /* Ensure all containers allow scrolling in Teams */
+          .teams-mode * { max-height: none !important; }
+          .teams-mode .max-w-md { max-height: none !important; overflow: visible !important; }
         </style>
       </head>
       <body class="teams-mode">

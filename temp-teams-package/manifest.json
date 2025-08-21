@@ -29,7 +29,13 @@
       "name": "Feedback Hub",
       "contentUrl": "https://feedback.glaziermate.tech/teams",
       "websiteUrl": "https://feedback.glaziermate.tech",
-      "scopes": ["personal"]
+      "scopes": ["team"]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "https://feedback.glaziermate.tech/teams",
+      "scopes": ["team", "groupchat"]
     }
   ],
   "permissions": [

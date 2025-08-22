@@ -392,10 +392,12 @@ export default function AdminDashboard() {
             <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
           </div>
           <div className="flex space-x-1">
-            <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="w-3 h-3 mr-1" />
-              Export
-            </Button>
+            {!isTeamsMode && (
+              <Button variant="outline" size="sm" onClick={handleExport}>
+                <Download className="w-3 h-3 mr-1" />
+                Export
+              </Button>
+            )}
             <Button variant="outline" size="sm" asChild>
               <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <ArrowLeft className="w-3 h-3 mr-1" />
@@ -415,7 +417,7 @@ export default function AdminDashboard() {
 
       <div className="p-3 space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex space-x-1 overflow-x-auto">
+        <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
           <Button
             variant={currentView === "dashboard" ? "default" : "outline"}
             size="sm"

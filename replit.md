@@ -10,7 +10,16 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Build**: Vite with production optimizations
 - **Deployment**: Docker + PM2 + Nginx ready
 
-## Recent Changes (August 21, 2025)
+## Recent Changes (August 22, 2025)
+✅ **Database Normalization Complete - Separated Photos Table**
+- Created separate `feedback_images` table for proper database normalization
+- Migrated all existing screenshot URLs from array column to normalized structure
+- Added proper foreign key relationships and image metadata (filename, size, mime type)
+- Maintained backward compatibility during migration process
+- Fixed mood tooltips to show clean one-word descriptions from form data
+- Overview count now excludes archived items for accurate active feedback stats
+
+## Previous Changes (August 21, 2025) 
 ✅ **Database Persistence Fixed - Both Environments Synchronized**
 - Replaced MemStorage with DatabaseStorage implementation for real PostgreSQL connection
 - Fixed TEST filter that was preventing submissions from being saved to database  

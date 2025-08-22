@@ -307,10 +307,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/training/retrain", authenticateToken, async (req: Request, res: Response) => {
     try {
       const { shapeType, threshold } = req.body;
-      const result = await storage.updateDetectionRules(shapeType, threshold);
+      const result = await storage.retrainShapeDetection(shapeType, threshold);
       res.json(result);
     } catch (error) {
-      res.status(500).json({ message: "Failed to update detection rules" });
+      res.status(500).json({ message: "Failed to retrain detection" });
+    }
+  });
+
+  // Database migration endpoint (admin only)
+  app.post("/api/admin/migrate-images", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const result = await storage.migrateFeedbackImages();
+      res.json({
+        message: "Migration completed",
+        migrated: result.migrated,
+        errors: result.errors
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Migration failed", error: error.message });
     }
   });
 

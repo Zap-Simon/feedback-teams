@@ -8,7 +8,6 @@ export const feedback = pgTable("feedback", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   category: text("category").notNull(),
   message: text("message").notNull(),
-  screenshotUrls: text("screenshot_urls").array(),
   mood: text("mood"), // Optional mood emoji for admin insights
   submittedAt: timestamp("submitted_at").defaultNow().notNull(),
   submitterName: text("submitter_name"), // Optional name for field users
@@ -23,6 +22,20 @@ export const feedback = pgTable("feedback", {
   // Community features
   likesCount: integer("likes_count").default(0).notNull(),
   commentsCount: integer("comments_count").default(0).notNull(),
+  
+  // Keep temporarily for migration - will be removed after data migration
+  screenshotUrls: text("screenshot_urls").array(),
+});
+
+export const feedbackImages = pgTable("feedback_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feedbackId: varchar("feedback_id").notNull().references(() => feedback.id, { onDelete: "cascade" }),
+  imageUrl: text("image_url").notNull(),
+  originalFilename: text("original_filename"),
+  fileSize: integer("file_size"), // in bytes
+  mimeType: text("mime_type"),
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+  sortOrder: integer("sort_order").default(0), // for ordering multiple images
 });
 
 export const feedbackLikes = pgTable("feedback_likes", {
@@ -82,6 +95,14 @@ export const users = pgTable("users", {
 export const feedbackRelations = relations(feedback, ({ many }) => ({
   likes: many(feedbackLikes),
   comments: many(feedbackComments),
+  images: many(feedbackImages),
+}));
+
+export const feedbackImagesRelations = relations(feedbackImages, ({ one }) => ({
+  feedback: one(feedback, {
+    fields: [feedbackImages.feedbackId],
+    references: [feedback.id],
+  }),
 }));
 
 export const feedbackLikesRelations = relations(feedbackLikes, ({ one }) => ({
@@ -113,9 +134,15 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
     required_error: "Please select a feedback category",
   }),
   message: z.string().min(4, "Feedback must be at least 4 characters long"),
-  screenshotUrls: z.array(z.string()).optional(),
   mood: z.string().optional(), // Optional mood emoji
   submitterName: z.string().optional(), // Optional name for field users
+  // Images will be handled separately through feedbackImages table
+  screenshotUrls: z.array(z.string()).optional(), // Keep for backward compatibility during migration
+});
+
+export const insertFeedbackImageSchema = createInsertSchema(feedbackImages).omit({
+  id: true,
+  uploadedAt: true,
 });
 
 // Admin update schema for updating feedback
@@ -151,10 +178,12 @@ export const insertShapeTrainingSchema = createInsertSchema(shapeTraining).omit(
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type UpdateFeedback = z.infer<typeof updateFeedbackSchema>;
+export type InsertFeedbackImage = z.infer<typeof insertFeedbackImageSchema>;
 export type InsertLike = z.infer<typeof insertLikeSchema>;
 export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type InsertShapeTraining = z.infer<typeof insertShapeTrainingSchema>;
 export type Feedback = typeof feedback.$inferSelect;
+export type FeedbackImage = typeof feedbackImages.$inferSelect;
 export type FeedbackLike = typeof feedbackLikes.$inferSelect;
 export type FeedbackComment = typeof feedbackComments.$inferSelect;
 export type ShapeTraining = typeof shapeTraining.$inferSelect;

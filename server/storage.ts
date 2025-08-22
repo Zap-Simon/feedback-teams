@@ -6,9 +6,12 @@ import {
   type FeedbackComment, 
   type InsertShapeTraining, 
   type ShapeTraining,
+  type FeedbackImage,
+  type InsertFeedbackImage,
   type User,
   type UpsertUser,
   feedback,
+  feedbackImages,
   feedbackComments,
   feedbackLikes,
   shapeTraining,
@@ -38,6 +41,14 @@ export interface IStorage {
     issues: number;
     archived: number;
   }>;
+  
+  // Image methods
+  getFeedbackImages(feedbackId: string): Promise<FeedbackImage[]>;
+  addFeedbackImage(image: InsertFeedbackImage): Promise<FeedbackImage>;
+  deleteFeedbackImage(imageId: string): Promise<boolean>;
+  
+  // Migration method
+  migrateFeedbackImages(): Promise<{ migrated: number; errors: number }>;
   
   // Community methods
   toggleLike(feedbackId: string, userIdentifier: string): Promise<{ liked: boolean; count: number }>;
@@ -71,6 +82,7 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private feedbackList: Map<string, Feedback>;
+  private images: Map<string, FeedbackImage[]>; // feedbackId -> images
   private likes: Map<string, Set<string>>; // feedbackId -> Set of userIdentifiers
   private comments: Map<string, FeedbackComment[]>; // feedbackId -> comments
   private shapeTrainingData: Map<string, ShapeTraining>; // Training data storage
@@ -78,6 +90,7 @@ export class MemStorage implements IStorage {
   constructor() {
     this.users = new Map();
     this.feedbackList = new Map();
+    this.images = new Map();
     this.likes = new Map();
     this.comments = new Map();
     this.shapeTrainingData = new Map();
@@ -489,7 +502,20 @@ export class DatabaseStorage implements IStorage {
 
   // Feedback operations
   async getFeedback(): Promise<Feedback[]> {
-    return await db.select().from(feedback).orderBy(desc(feedback.submittedAt));
+    const feedbackList = await db.select().from(feedback).orderBy(desc(feedback.submittedAt));
+    
+    // For each feedback, get images and add as screenshotUrls for backward compatibility
+    const feedbackWithImages = await Promise.all(
+      feedbackList.map(async (fb) => {
+        const images = await this.getFeedbackImages(fb.id);
+        return {
+          ...fb,
+          screenshotUrls: images.length > 0 ? images.map(img => img.imageUrl) : fb.screenshotUrls
+        };
+      })
+    );
+    
+    return feedbackWithImages;
   }
 
   async getFeedbackByCategory(category: string): Promise<Feedback[]> {
@@ -498,9 +524,30 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(feedback.submittedAt));
   }
 
-  async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
-    const result = await db.insert(feedback).values(insertFeedback).returning();
-    return result[0];
+  async createFeedback(feedbackData: InsertFeedback): Promise<Feedback> {
+    const { screenshotUrls, ...feedbackWithoutImages } = feedbackData;
+    
+    // Create feedback without screenshot URLs
+    const result = await db.insert(feedback).values(feedbackWithoutImages).returning();
+    const createdFeedback = result[0];
+    
+    // If there are screenshot URLs, add them to the images table
+    if (screenshotUrls && screenshotUrls.length > 0) {
+      await Promise.all(
+        screenshotUrls.map((url, index) => 
+          this.addFeedbackImage({
+            feedbackId: createdFeedback.id,
+            imageUrl: url,
+            sortOrder: index
+          })
+        )
+      );
+    }
+    
+    return {
+      ...createdFeedback,
+      screenshotUrls: screenshotUrls || []
+    };
   }
 
   async updateFeedback(id: string, updates: UpdateFeedback): Promise<Feedback | null> {
@@ -546,6 +593,59 @@ export class DatabaseStorage implements IStorage {
       issues: issuesResult[0]?.count || 0,
       archived: archivedResult[0]?.count || 0,
     };
+  }
+
+  // Image methods
+  async getFeedbackImages(feedbackId: string): Promise<FeedbackImage[]> {
+    return await db.select().from(feedbackImages)
+      .where(eq(feedbackImages.feedbackId, feedbackId))
+      .orderBy(feedbackImages.sortOrder);
+  }
+
+  async addFeedbackImage(image: InsertFeedbackImage): Promise<FeedbackImage> {
+    const result = await db.insert(feedbackImages).values(image).returning();
+    return result[0];
+  }
+
+  async deleteFeedbackImage(imageId: string): Promise<boolean> {
+    const result = await db.delete(feedbackImages).where(eq(feedbackImages.id, imageId));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Migration method to move screenshot URLs from array to normalized table
+  async migrateFeedbackImages(): Promise<{ migrated: number; errors: number }> {
+    let migrated = 0;
+    let errors = 0;
+
+    const feedbackWithUrls = await db.select()
+      .from(feedback)
+      .where(sql`screenshot_urls IS NOT NULL AND array_length(screenshot_urls, 1) > 0`);
+
+    for (const fb of feedbackWithUrls) {
+      try {
+        if (fb.screenshotUrls && fb.screenshotUrls.length > 0) {
+          // Check if images already exist for this feedback
+          const existingImages = await this.getFeedbackImages(fb.id);
+          
+          if (existingImages.length === 0) {
+            // Migrate each URL to the new table
+            for (let i = 0; i < fb.screenshotUrls.length; i++) {
+              await this.addFeedbackImage({
+                feedbackId: fb.id,
+                imageUrl: fb.screenshotUrls[i],
+                sortOrder: i
+              });
+            }
+            migrated++;
+          }
+        }
+      } catch (error) {
+        console.error(`Error migrating feedback ${fb.id}:`, error);
+        errors++;
+      }
+    }
+
+    return { migrated, errors };
   }
 
   // Community methods

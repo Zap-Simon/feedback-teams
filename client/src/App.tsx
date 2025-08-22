@@ -11,6 +11,7 @@ import {
   LazyTrainingDashboard,
   LazyIOSSelectTest
 } from "@/components/LazyComponents";
+import { TeamsGuard } from "@/components/TeamsGuard";
 
 function Router() {
   return (
@@ -25,23 +26,13 @@ function Router() {
           <LazyAdminDashboard />
         </LazyWrapper>
       )} />
-      <Route path="/submissions" component={() => {
-        // This route is ONLY for Teams app - require ?teams=true parameter
-        const urlParams = new URLSearchParams(window.location.search);
-        const isTeamsMode = urlParams.get('teams') === 'true';
-        
-        if (!isTeamsMode) {
-          // Redirect regular browsers to /admin instead
-          window.location.href = '/admin';
-          return null;
-        }
-        
-        return (
-          <LazyWrapper>
+      <Route path="/submissions" component={() => (
+        <LazyWrapper>
+          <TeamsGuard allowBrowserAccess={false}>
             <LazyAdminDashboard />
-          </LazyWrapper>
-        );
-      }} />
+          </TeamsGuard>
+        </LazyWrapper>
+      )} />
       <Route path="/teams" component={() => {
         // Check if we're in Teams app context (iframe detection)
         const isInTeamsApp = window.self !== window.top;

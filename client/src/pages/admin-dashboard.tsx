@@ -747,7 +747,9 @@ export default function AdminDashboard() {
                               Attached Screenshot{item.screenshotUrls.length > 1 ? 's' : ''}:
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {item.screenshotUrls.map((url, index) => (
+                              {item.screenshotUrls
+                                .filter(url => url && !url.includes('example.com')) // Filter out test URLs
+                                .map((url, index) => (
                                 <div key={index} className="group relative">
                                   <img 
                                     src={url} 
@@ -767,6 +769,13 @@ export default function AdminDashboard() {
                                   </div>
                                 </div>
                               ))}
+                              {/* Show message when only test URLs exist */}
+                              {item.screenshotUrls.every(url => !url || url.includes('example.com')) && (
+                                <div className="col-span-full text-center py-6 text-gray-500">
+                                  <p className="text-sm">📸 Screenshots were mentioned but contain placeholder URLs</p>
+                                  <p className="text-xs mt-1">Real screenshots will appear here when uploaded through the feedback form</p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         )}

@@ -770,47 +770,31 @@ export default function AdminDashboard() {
                                 <span className="font-medium">By: {item.submitterName}</span>
                               )}
                               <span className="flex items-center space-x-1">
-                                <Heart className="w-4 h-4" />
-                                <span>{item.likesCount || 0} likes</span>
+                                <Heart className="w-4 h-4 text-red-500" />
+                                <span>{item.likesCount || 0}</span>
                               </span>
                               <span className="flex items-center space-x-1">
-                                <MessageSquare className="w-4 h-4" />
-                                <span>{item.commentsCount || 0} comments</span>
+                                <MessageSquare className="w-4 h-4 text-blue-500" />
+                                <span>{item.commentsCount || 0}</span>
                               </span>
                             </div>
                           </div>
 
-                          {/* Like and Comment Actions */}
-                          <div className="flex items-center space-x-2">
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleLike(item.id)}
-                              disabled={likeMutation.isPending}
-                            >
-                              <Heart className="w-4 h-4 mr-1" />
-                              Like
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => toggleComments(item.id)}
-                            >
-                              {expandedComments.has(item.id) ? (
-                                <ChevronUp className="w-4 h-4 mr-1" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4 mr-1" />
-                              )}
-                              {expandedComments.has(item.id) ? 'Hide' : 'Show'} Comments
-                            </Button>
-                          </div>
-
-                          {/* Comments Section */}
-                          {expandedComments.has(item.id) && <CommentsSection feedbackId={item.id} />}
-
-                          {/* Add Comment Form */}
-                          {expandedComments.has(item.id) && (
-                            <div className="bg-gray-50 p-3 rounded-lg space-y-2">
+                          {/* Quick Comment Input - Always Visible */}
+                          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-3 space-y-2">
+                            <div className="flex items-center space-x-2 mb-2">
+                              <Heart 
+                                className={`w-5 h-5 cursor-pointer transition-colors ${
+                                  item.likesCount > 0 ? 'text-red-500 fill-current' : 'text-gray-400 hover:text-red-500'
+                                }`}
+                                onClick={() => handleLike(item.id)}
+                              />
+                              <span className="text-sm text-gray-600">
+                                {item.likesCount > 0 ? `${item.likesCount} ${item.likesCount === 1 ? 'person likes' : 'people like'} this` : 'Be the first to like this'}
+                              </span>
+                            </div>
+                            
+                            <div className="space-y-2">
                               <Input
                                 placeholder="Your name (optional)"
                                 value={commenterNames[item.id] || ''}
@@ -818,11 +802,11 @@ export default function AdminDashboard() {
                                   ...prev, 
                                   [item.id]: e.target.value 
                                 }))}
-                                className="text-sm"
+                                className="text-sm bg-white"
                               />
                               <div className="flex space-x-2">
                                 <Input
-                                  placeholder="Add a comment..."
+                                  placeholder="Share your thoughts on this feedback..."
                                   value={newComments[item.id] || ''}
                                   onChange={(e) => setNewComments(prev => ({ 
                                     ...prev, 
@@ -833,16 +817,47 @@ export default function AdminDashboard() {
                                       handleAddComment(item.id);
                                     }
                                   }}
-                                  className="flex-1"
+                                  className="flex-1 bg-white"
                                 />
                                 <Button 
                                   size="sm"
                                   onClick={() => handleAddComment(item.id)}
                                   disabled={commentMutation.isPending || !newComments[item.id]?.trim()}
+                                  className="bg-blue-600 hover:bg-blue-700"
                                 >
                                   <Send className="w-4 h-4" />
                                 </Button>
                               </div>
+                            </div>
+                          </div>
+
+                          {/* Comments Section with Toggle */}
+                          {item.commentsCount > 0 && (
+                            <div>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => toggleComments(item.id)}
+                                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0 h-auto font-normal"
+                              >
+                                {expandedComments.has(item.id) ? (
+                                  <>
+                                    <ChevronUp className="w-4 h-4 mr-1" />
+                                    Hide {item.commentsCount} {item.commentsCount === 1 ? 'comment' : 'comments'}
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown className="w-4 h-4 mr-1" />
+                                    View {item.commentsCount} {item.commentsCount === 1 ? 'comment' : 'comments'}
+                                  </>
+                                )}
+                              </Button>
+                              
+                              {expandedComments.has(item.id) && (
+                                <div className="mt-3">
+                                  <CommentsSection feedbackId={item.id} />
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>

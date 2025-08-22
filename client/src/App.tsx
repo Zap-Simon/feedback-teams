@@ -30,11 +30,28 @@ function Router() {
           <LazyAdminDashboard />
         </LazyWrapper>
       )} />
-      <Route path="/teams" component={() => (
-        <LazyWrapper>
-          <LazyAdminDashboard />
-        </LazyWrapper>
-      )} />
+      <Route path="/teams" component={() => {
+        // Development environment detection
+        const isDevelopment = process.env.NODE_ENV === 'development' || 
+                             window.location.hostname === 'localhost' ||
+                             window.location.hostname.includes('replit');
+        
+        // Check if we're likely in Teams app context (iframe + development)
+        const isLikelyTeamsApp = isDevelopment && window.self !== window.top;
+        
+        // Redirect Teams app in development to /?teams=true
+        if (isLikelyTeamsApp) {
+          window.location.href = '/?teams=true';
+          return null;
+        }
+        
+        // For browser users, show normal Teams route (with security warning)
+        return (
+          <LazyWrapper>
+            <LazyAdminDashboard />
+          </LazyWrapper>
+        );
+      }} />
 
       <Route path="/training" component={() => (
         <LazyWrapper>

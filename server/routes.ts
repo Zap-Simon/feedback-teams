@@ -1,4 +1,5 @@
-import type { Express, Request, Response, NextFunction } from "express";
+import type { Express, Response, NextFunction } from "express";
+import { Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertFeedbackSchema, updateFeedbackSchema, insertCommentSchema, insertShapeTrainingSchema } from "@shared/schema";
@@ -9,6 +10,12 @@ import {
 } from "./objectStorage";
 import { authenticateToken } from "./auth/auth-middleware";
 import { setupTeamsAuth, initializeTeamsSSO, validateTeamsContext } from "./teams-sso";
+import multer from "multer";
+
+// Extend Request type to include file property
+interface RequestWithFile extends Request {
+  file?: Express.Multer.File;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Teams integration uses existing Azure authentication - no additional SSO setup needed
@@ -145,6 +152,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error getting upload URL:', error);
       res.status(500).json({ error: 'Failed to get upload URL' });
+    }
+  });
+
+  // Direct file upload endpoint  
+  const upload = multer({ storage: multer.memoryStorage() });
+  
+  app.post("/api/upload", upload.single('file'), async (req: RequestWithFile, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file provided' });
+      }
+      
+      const objectStorageService = new ObjectStorageService();
+      const fileExtension = req.file.originalname.split('.').pop() || 'png';
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExtension}`;
+      
+      // Upload file to object storage using uploadObjectEntityFile method
+      const objectFile = await objectStorageService.uploadObjectEntityFile(fileName, req.file.buffer);
+      const fileUrl = `/objects/${objectFile.path}`;
+      
+      console.log('File uploaded successfully:', fileUrl);
+      res.json({ url: fileUrl, path: objectFile.path });
+    } catch (error) {
+      console.error('Upload endpoint error:', error);
+      res.status(500).json({ error: 'Failed to upload file to storage' });
     }
   });
 

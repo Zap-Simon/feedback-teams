@@ -24,33 +24,76 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
     
-    files.forEach(file => {
+    for (const file of files) {
       if (file.type.startsWith("image/") && images.length < maxImages) {
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
+          const previewUrl = e.target?.result as string;
           const newImage: ImageWithData = {
             id: Date.now().toString() + Math.random(),
             file,
-            preview: e.target?.result as string,
+            preview: previewUrl,
           };
+          
+          // Add image to state first for immediate UI feedback
           setImages(prev => [...prev, newImage]);
+          
+          // Upload to object storage in the background
+          try {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const uploadResponse = await fetch('/api/upload', {
+              method: 'POST',
+              body: formData,
+            });
+            
+            if (uploadResponse.ok) {
+              const uploadResult = await uploadResponse.json();
+              const uploadedUrl = uploadResult.url;
+              
+              console.log('Image uploaded successfully:', uploadedUrl);
+              
+              // Update the image with the uploaded URL
+              setImages(prev => prev.map(img => 
+                img.id === newImage.id 
+                  ? { ...img, preview: uploadedUrl, savedUrl: uploadedUrl }
+                  : img
+              ));
+              
+              // Update the URLs for form submission
+              const updatedUrls = [...images.map(img => img.savedUrl || img.preview), uploadedUrl];
+              onImagesChange(updatedUrls.filter(Boolean));
+            } else {
+              console.error('Failed to upload image:', await uploadResponse.text());
+            }
+          } catch (error) {
+            console.error('Error uploading image:', error);
+            // Keep the blob URL as fallback
+          }
         };
         reader.readAsDataURL(file);
       }
-    });
+    }
     
     // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  }, [images.length, maxImages]);
+  }, [images.length, maxImages, onImagesChange]);
 
   const removeImage = useCallback((id: string) => {
-    setImages(prev => prev.filter(img => img.id !== id));
-  }, []);
+    setImages(prev => {
+      const filteredImages = prev.filter(img => img.id !== id);
+      // Update the URLs for form submission
+      const updatedUrls = filteredImages.map(img => img.savedUrl || img.preview).filter(Boolean);
+      onImagesChange(updatedUrls);
+      return filteredImages;
+    });
+  }, [onImagesChange]);
 
   const handleLongPressStart = useCallback((image: ImageWithData) => {
     // Clear any existing timer
@@ -75,33 +118,75 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
   const handleSaveEditedImage = useCallback(async (editedBlob: Blob, drawingsData: any[]) => {
     if (!editingImage) return;
     
-    console.log('Saving edited image - blob size:', editedBlob.size);
+    console.log('Saving edited image - uploading to object storage...');
     
-    // SIMPLE APPROACH: Just replace the image with the edited blob
-    // Create blob URL for the edited image
-    const editedBlobUrl = URL.createObjectURL(editedBlob);
-    
-    // Replace the image entirely - use blob for both display and form submission
-    setImages(prev => prev.map(img => 
-      img.id === editingImage.id 
-        ? { 
-            ...img, 
-            preview: editedBlobUrl,  // Show edited version in thumbnail
-            file: new File([editedBlob], `edited-${img.file.name}`, { type: editedBlob.type }), // Replace file
-            isEdited: true,
-            originalUrl: img.originalUrl || img.preview, // Store original if not already stored
-            drawingsData: drawingsData // Store drawings data for re-editing
-          }
-        : img
-    ));
-    
-    // Update the URLs for form submission - use blob URLs directly
-    const currentUrls = images.map(img => 
-      img.id === editingImage.id ? editedBlobUrl : img.preview
-    );
-    
-    console.log('Updated image URLs:', currentUrls);
-    onImagesChange(currentUrls);
+    try {
+      // Upload edited image to object storage
+      const formData = new FormData();
+      const editedFile = new File([editedBlob], `edited-${editingImage.file.name}`, { type: editedBlob.type });
+      formData.append('file', editedFile);
+      
+      const uploadResponse = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload edited image');
+      }
+      
+      const uploadResult = await uploadResponse.json();
+      const uploadedUrl = uploadResult.url;
+      
+      console.log('Image uploaded successfully:', uploadedUrl);
+      
+      // Update the image with the uploaded URL
+      setImages(prev => prev.map(img => 
+        img.id === editingImage.id 
+          ? { 
+              ...img, 
+              preview: uploadedUrl,  // Show uploaded version
+              savedUrl: uploadedUrl, // Store the saved URL
+              file: editedFile, // Replace file
+              isEdited: true,
+              originalUrl: img.originalUrl || img.preview, // Store original if not already stored
+              drawingsData: drawingsData // Store drawings data for re-editing
+            }
+          : img
+      ));
+      
+      // Update the URLs for form submission - use uploaded URLs
+      const updatedUrls = images.map(img => 
+        img.id === editingImage.id ? uploadedUrl : (img.savedUrl || img.preview)
+      );
+      
+      console.log('Updated image URLs:', updatedUrls);
+      onImagesChange(updatedUrls);
+      
+    } catch (error) {
+      console.error('Failed to upload edited image:', error);
+      // Fallback to blob URL for now
+      const editedBlobUrl = URL.createObjectURL(editedBlob);
+      
+      setImages(prev => prev.map(img => 
+        img.id === editingImage.id 
+          ? { 
+              ...img, 
+              preview: editedBlobUrl,
+              file: new File([editedBlob], `edited-${img.file.name}`, { type: editedBlob.type }),
+              isEdited: true,
+              originalUrl: img.originalUrl || img.preview,
+              drawingsData: drawingsData
+            }
+          : img
+      ));
+      
+      const currentUrls = images.map(img => 
+        img.id === editingImage.id ? editedBlobUrl : img.preview
+      );
+      
+      onImagesChange(currentUrls);
+    }
     
     setEditingImage(null);
   }, [editingImage, images, onImagesChange]);

@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
@@ -141,6 +142,7 @@ export default function AdminDashboard() {
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [newComments, setNewComments] = useState<Record<string, string>>({});
   const [commenterNames, setCommenterNames] = useState<Record<string, string>>({});
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -752,7 +754,7 @@ export default function AdminDashboard() {
                                         src={url} 
                                         alt={`Feedback screenshot ${index + 1}`} 
                                         className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
-                                        onClick={() => window.open(url, '_blank')}
+                                        onClick={() => setLightboxImage(url)}
                                         onError={(e) => {
                                           const img = e.target as HTMLImageElement;
                                           img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE2MCIgdmlld0JveD0iMCAwIDIwMCAxNjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNmM2Y0ZjYiLz48cGF0aCBkPSJNNjAgODBMMTAwIDQwTDE0MCA4MEwxNjAgNjBMMTIwIDEwMEw4MCA2MEw2MCA4MFoiIGZpbGw9IiM5Y2EzYWYiLz48dGV4dCB4PSIxMDAiIHk9IjkwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjM3MzgwIiBmb250LXNpemU9IjEyIj5JbWFnZSBub3QgYXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPg==';
@@ -882,6 +884,33 @@ export default function AdminDashboard() {
           )}
         </Card>
       </div>
+      
+      {/* Lightbox Modal */}
+      <Dialog open={!!lightboxImage} onOpenChange={() => setLightboxImage(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] p-2">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Screenshot</DialogTitle>
+          </DialogHeader>
+          {lightboxImage && (
+            <div className="relative flex items-center justify-center">
+              <img 
+                src={lightboxImage} 
+                alt="Screenshot" 
+                className="max-w-full max-h-[80vh] object-contain rounded"
+                onClick={() => setLightboxImage(null)}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="absolute top-2 right-2 bg-white/90 hover:bg-white"
+                onClick={() => setLightboxImage(null)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

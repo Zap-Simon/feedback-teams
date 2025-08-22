@@ -38,41 +38,13 @@ import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useEffect } from "react";
 
-// Mood description helper
+// Mood description helper - using exact labels from MoodSelector component
 function getMoodDescription(emoji: string): string {
   const moodMap: { [key: string]: string } = {
     "😊": "Happy",
-    "😍": "Love it",
-    "😎": "Cool",
-    "🤩": "Amazing",
-    "🥳": "Excited",
-    "😄": "Joyful",
-    "😁": "Grinning",
-    "😃": "Cheerful",
-    "😌": "Peaceful",
-    "🙂": "Content",
-    "😐": "Neutral",
-    "😕": "Disappointed",
-    "🙁": "Sad",
-    "😞": "Disappointed",
-    "😔": "Dejected",
-    "😒": "Unamused",
-    "😤": "Frustrated",
-    "😠": "Angry",
-    "😡": "Furious",
-    "🤬": "Enraged",
-    "😫": "Tired",
-    "😩": "Weary",
-    "😖": "Confounded",
-    "😣": "Struggling",
-    "😢": "Crying",
-    "😭": "Sobbing",
-    "🤔": "Thinking",
-    "😵": "Confused",
-    "🤷": "Unsure",
-    "🤨": "Skeptical",
-    "😏": "Smirking",
-    "💡": "Brilliant",
+    "😤": "Frustrated", 
+    "🤔": "Confused",
+    "💡": "Inspired",
     "🔥": "Excited"
   };
   

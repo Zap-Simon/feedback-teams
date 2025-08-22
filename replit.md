@@ -16,6 +16,7 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Fixed Authentication**: Made Teams validation more permissive for production domain with `?teams=true`
 - **Added Debugging**: Enhanced logging to track Teams authentication flow
 - **Updated Manifest**: Changed URLs to `/submissions?teams=true` for direct admin dashboard access
+- **Secured Routes**: `/submissions` now ONLY accessible with `?teams=true` - browser users redirected to `/admin`
 - **New Package**: Created `feedback-hub-teams-v1.4.0.zip` with submissions URLs
 
 ✅ **Teams Manifest Updated for Correct Data Access (v1.3.0)**

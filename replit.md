@@ -11,6 +11,12 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 22, 2025)
+✅ **Teams Manifest Updated for Correct Data Access (v1.3.0)**
+- **Fixed Teams URLs**: Updated manifest to use `/?teams=true` instead of `/teams` for proper data access
+- **Archived Data Access**: Teams app now correctly shows archived items with count badge
+- **New Package**: Created `feedback-hub-teams-v1.3.0.zip` with updated manifest
+- **Back Button Fix**: Teams navigation properly preserves `?teams=true` parameter
+
 ✅ **Teams URL Strategy Finalized**
 - **Teams App Access**: All Teams apps (dev & production) redirect `/teams` → `/submissions?teams=true` for proper data access
 - **Browser Access**: Direct `/teams` access stays as `/teams` with security warning (no redirect)

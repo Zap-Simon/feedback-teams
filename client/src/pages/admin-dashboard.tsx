@@ -131,7 +131,7 @@ export default function AdminDashboard() {
   const canAccessData = isAuthenticated || isTeamsMode;
   
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: isTeamsMode ? ["/api/feedback/stats", "teams=true"] : ["/api/feedback/stats"],
+    queryKey: isTeamsMode ? ["/api/feedback/stats?teams=true"] : ["/api/feedback/stats"],
     enabled: canAccessData,
   });
 
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
       if (isTeamsMode) {
         params.push("teams=true");
       }
-      return params.length > 0 ? [baseKey, params.join("&")] : [baseKey];
+      return params.length > 0 ? [`${baseKey}?${params.join("&")}`] : [baseKey];
     })(),
     enabled: canAccessData,
   });

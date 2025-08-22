@@ -107,9 +107,9 @@ function CommentsSection({ feedbackId }: { feedbackId: string }) {
 }
 
 export default function AdminDashboard() {
-  // Check if we're in Teams mode
+  // Check if we're in Teams mode - prioritize /teams path over query parameter
   const isTeamsMode = typeof window !== 'undefined' && 
-    (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+    (window.location.pathname === '/teams' || window.location.search.includes('teams=true'));
   
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -399,7 +399,7 @@ export default function AdminDashboard() {
               </Button>
             )}
             <Button variant="outline" size="sm" asChild>
-              <Link href={isTeamsMode ? "/?teams=true" : "/"}>
+              <Link href={isTeamsMode ? "/teams" : "/"}>
                 <ArrowLeft className="w-3 h-3 mr-1" />
                 Back
               </Link>

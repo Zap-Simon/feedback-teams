@@ -135,7 +135,7 @@ export default function FeedbackForm() {
             {/* Teams Mode - Subtle Submissions Link */}
             {isTeamsMode && (
               <div className="mb-6">
-                <Link href="/submissions?teams=true">
+                <Link href="/teams">
                   <div className="bg-gray-50 hover:bg-gray-100 border border-gray-200 hover:border-gray-300 rounded-lg p-3 transition-all duration-200 cursor-pointer group">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">

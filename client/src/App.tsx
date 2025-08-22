@@ -30,6 +30,11 @@ function Router() {
           <LazyAdminDashboard />
         </LazyWrapper>
       )} />
+      <Route path="/teams" component={() => (
+        <LazyWrapper>
+          <LazyAdminDashboard />
+        </LazyWrapper>
+      )} />
 
       <Route path="/training" component={() => (
         <LazyWrapper>

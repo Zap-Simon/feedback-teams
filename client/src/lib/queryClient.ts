@@ -15,9 +15,9 @@ export async function apiRequest(
 ): Promise<Response> {
   const headers: Record<string, string> = data ? { "Content-Type": "application/json" } : {};
   
-  // Check if we're in Teams mode
+  // Check if we're in Teams mode - prioritize /teams path
   const isTeamsMode = typeof window !== 'undefined' && 
-    (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+    (window.location.pathname === '/teams' || window.location.search.includes('teams=true'));
   
   // Add Teams context parameter if in Teams mode
   let finalUrl = url;
@@ -56,9 +56,9 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const headers: Record<string, string> = {};
     
-    // Check if we're in Teams mode
+    // Check if we're in Teams mode - prioritize /teams path
     const isTeamsMode = typeof window !== 'undefined' && 
-      (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+      (window.location.pathname === '/teams' || window.location.search.includes('teams=true'));
     
     // Build URL with Teams context if needed
     let url = queryKey.join("/") as string;

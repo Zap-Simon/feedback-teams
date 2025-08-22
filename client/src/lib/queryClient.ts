@@ -21,9 +21,9 @@ export async function apiRequest(
   
   // Add Teams context parameter if in Teams mode
   let finalUrl = url;
-  if (isTeamsMode && !url.includes('fromTeams=true')) {
+  if (isTeamsMode && !url.includes('teams=true')) {
     const separator = url.includes('?') ? '&' : '?';
-    finalUrl = `${url}${separator}fromTeams=true`;
+    finalUrl = `${url}${separator}teams=true`;
   }
   
   // Add authorization header if user is authenticated (skip in Teams mode)
@@ -62,9 +62,9 @@ export const getQueryFn: <T>(options: {
     
     // Build URL with Teams context if needed
     let url = queryKey.join("/") as string;
-    if (isTeamsMode && !url.includes('fromTeams=true')) {
+    if (isTeamsMode && !url.includes('teams=true')) {
       const separator = url.includes('?') ? '&' : '?';
-      url = `${url}${separator}fromTeams=true`;
+      url = `${url}${separator}teams=true`;
     }
     
     // Add authorization header if user is authenticated (skip in Teams mode)

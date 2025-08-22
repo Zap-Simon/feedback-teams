@@ -918,13 +918,18 @@ export default function AdminDashboard() {
     </div>
   );
 
-  // For Teams mode with teams=true parameter, require Teams-only access
+  // For Teams mode with teams=true parameter, require Teams-only access first
   if (isTeamsMode) {
     return (
       <TeamsGuard allowBrowserAccess={false}>
         {adminContent}
       </TeamsGuard>
     );
+  }
+
+  // If not authenticated for regular admin access, redirect to login
+  if (!isAuthenticated) {
+    return <LoginComponent />;
   }
 
   // For regular admin access, allow browser access

@@ -747,35 +747,39 @@ export default function AdminDashboard() {
                               Attached Screenshot{item.screenshotUrls.length > 1 ? 's' : ''}:
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {item.screenshotUrls
-                                .filter(url => url && !url.includes('example.com')) // Filter out test URLs
-                                .map((url, index) => (
+                              {item.screenshotUrls.map((url, index) => (
                                 <div key={index} className="group relative">
-                                  <img 
-                                    src={url} 
-                                    alt={`Feedback screenshot ${index + 1}`} 
-                                    className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
-                                    onClick={() => window.open(url, '_blank')}
-                                    onError={(e) => {
-                                      const img = e.target as HTMLImageElement;
-                                      img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE2MCIgdmlld0JveD0iMCAwIDIwMCAxNjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNmM2Y0ZjYiLz48cGF0aCBkPSJNNjAgODBMMTAwIDQwTDE0MCA4MEwxNjAgNjBMMTIwIDEwMEw4MCA2MEw2MCA4MFoiIGZpbGw9IiM5Y2EzYWYiLz48dGV4dCB4PSIxMDAiIHk9IjkwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjM3MzgwIiBmb250LXNpemU9IjEyIj5JbWFnZSBub3QgYXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPg==';
-                                      img.className = "w-full h-40 object-contain rounded border bg-gray-100";
-                                    }}
-                                  />
-                                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
-                                    <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                      Click to view full size
-                                    </span>
-                                  </div>
+                                  {url && !url.includes('example.com') ? (
+                                    // Real screenshot
+                                    <>
+                                      <img 
+                                        src={url} 
+                                        alt={`Feedback screenshot ${index + 1}`} 
+                                        className="w-full h-40 object-cover rounded border cursor-pointer hover:shadow-md transition-shadow group-hover:opacity-90"
+                                        onClick={() => window.open(url, '_blank')}
+                                        onError={(e) => {
+                                          const img = e.target as HTMLImageElement;
+                                          img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE2MCIgdmlld0JveD0iMCAwIDIwMCAxNjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiNmM2Y0ZjYiLz48cGF0aCBkPSJNNjAgODBMMTAwIDQwTDE0MCA4MEwxNjAgNjBMMTIwIDEwMEw4MCA2MEw2MCA4MFoiIGZpbGw9IiM5Y2EzYWYiLz48dGV4dCB4PSIxMDAiIHk9IjkwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjM3MzgwIiBmb250LXNpemU9IjEyIj5JbWFnZSBub3QgYXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPg==';
+                                          img.className = "w-full h-40 object-contain rounded border bg-gray-100";
+                                        }}
+                                      />
+                                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
+                                        <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                          Click to view full size
+                                        </span>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    // Test/placeholder URL
+                                    <div className="w-full h-40 rounded border bg-gray-100 flex items-center justify-center text-gray-500">
+                                      <div className="text-center">
+                                        <p className="text-sm">📸 Test screenshot placeholder</p>
+                                        <p className="text-xs mt-1">{url}</p>
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
                               ))}
-                              {/* Show message when only test URLs exist */}
-                              {item.screenshotUrls.every(url => !url || url.includes('example.com')) && (
-                                <div className="col-span-full text-center py-6 text-gray-500">
-                                  <p className="text-sm">📸 Screenshots were mentioned but contain placeholder URLs</p>
-                                  <p className="text-xs mt-1">Real screenshots will appear here when uploaded through the feedback form</p>
-                                </div>
-                              )}
                             </div>
                           </div>
                         )}

@@ -532,10 +532,11 @@ export class DatabaseStorage implements IStorage {
     issues: number;
     archived: number;
   }> {
-    const totalResult = await db.select({ count: count() }).from(feedback);
-    const ideasResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'ideas'));
-    const confusionResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'confusion'));
-    const issuesResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.category, 'issues'));
+    // Count only active (non-archived) feedback for total and categories
+    const totalResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.isArchived, false));
+    const ideasResult = await db.select({ count: count() }).from(feedback).where(and(eq(feedback.category, 'ideas'), eq(feedback.isArchived, false)));
+    const confusionResult = await db.select({ count: count() }).from(feedback).where(and(eq(feedback.category, 'confusion'), eq(feedback.isArchived, false)));
+    const issuesResult = await db.select({ count: count() }).from(feedback).where(and(eq(feedback.category, 'issues'), eq(feedback.isArchived, false)));
     const archivedResult = await db.select({ count: count() }).from(feedback).where(eq(feedback.isArchived, true));
 
     return {

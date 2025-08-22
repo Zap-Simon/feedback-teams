@@ -37,6 +37,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useEffect } from "react";
+import { TeamsGuard } from "@/components/TeamsGuard";
 
 // Mood description helper - using exact labels from MoodSelector component
 function getMoodDescription(emoji: string): string {
@@ -381,7 +382,7 @@ export default function AdminDashboard() {
     window.URL.revokeObjectURL(url);
   };
 
-  return (
+  const adminContent = (
     <div className="min-h-screen bg-gray-50">
       {/* Lighter Header */}
       <header className="bg-white border-b border-gray-200">
@@ -914,4 +915,16 @@ export default function AdminDashboard() {
       </Dialog>
     </div>
   );
+
+  // For Teams mode with teams=true parameter, require Teams-only access
+  if (isTeamsMode) {
+    return (
+      <TeamsGuard allowBrowserAccess={false}>
+        {adminContent}
+      </TeamsGuard>
+    );
+  }
+
+  // For regular admin access, allow browser access
+  return adminContent;
 }

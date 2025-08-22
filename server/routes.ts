@@ -37,20 +37,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams-specific middleware for submissions access
-  const teamsSubmissionsAuth = (req: Request, res: Response, next: NextFunction) => {
+  // Strict Teams-only validation middleware
+  const validateTeamsOnly = (req: Request, res: Response, next: NextFunction) => {
     const userAgent = req.get('User-Agent') || '';
     const referer = req.get('Referer') || '';
-    const isTeamsContext = 
-      userAgent.includes('Teams') || 
-      userAgent.includes('Microsoft') ||
-      referer.includes('teams.microsoft.com') ||
-      referer.includes('teams.live.com') ||
-      req.query.fromTeams === 'true';
+    const origin = req.get('Origin') || '';
+    const xFrameOptions = req.get('X-Frame-Options') || '';
+    const secFetchSite = req.get('Sec-Fetch-Site') || '';
+    const secFetchMode = req.get('Sec-Fetch-Mode') || '';
+    
+    // Check for genuine Teams environment indicators
+    const isGenuineTeams = 
+      // Teams user agent patterns
+      (userAgent.includes('Teams/') && userAgent.includes('Microsoft')) ||
+      // Teams iframe context
+      (referer.includes('teams.microsoft.com') || referer.includes('teams.live.com')) ||
+      // Teams origin validation
+      (origin.includes('teams.microsoft.com') || origin.includes('teams.live.com')) ||
+      // Teams-specific headers
+      (secFetchSite === 'cross-origin' && secFetchMode === 'navigate' && userAgent.includes('Edge'));
 
-    // For Teams context, bypass normal auth and allow access
-    if (isTeamsContext) {
-      return next();
+    // Additional security: check for iframe embedding from Teams
+    const isEmbeddedInTeams = 
+      req.get('Sec-Fetch-Dest') === 'iframe' ||
+      req.get('Sec-Fetch-Mode') === 'navigate' ||
+      xFrameOptions.includes('teams.microsoft.com');
+
+    if (!isGenuineTeams && !isEmbeddedInTeams) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied. This resource is only available within Microsoft Teams.',
+        code: 'TEAMS_ONLY_ACCESS'
+      });
+    }
+    
+    next();
+  };
+
+  // Teams-specific middleware combining Teams validation with auth bypass
+  const teamsSubmissionsAuth = (req: Request, res: Response, next: NextFunction) => {
+    // First validate Teams context for Teams URLs
+    if (req.query.teams === 'true' || req.path.includes('teams=true')) {
+      return validateTeamsOnly(req, res, next);
     }
     
     // For non-Teams access, require standard authentication

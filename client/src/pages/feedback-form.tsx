@@ -15,6 +15,7 @@ import { insertFeedbackSchema, type InsertFeedback } from "@shared/schema";
 import { MultiImageUpload } from "@/components/MultiImageUpload";
 import { MoodSelector } from "@/components/MoodSelector";
 import { AuthButton } from "@/components/auth/AuthButton";
+import { TeamsGuard } from "@/components/TeamsGuard";
 
 declare global {
   interface Window {
@@ -105,7 +106,7 @@ export default function FeedbackForm() {
     }
   };
 
-  return (
+  const feedbackContent = (
     <div className={`min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50`}>
       {/* Compact Blue Header - Hidden in Teams mode since Teams provides its own title */}
       {!isTeamsMode && (
@@ -280,4 +281,16 @@ export default function FeedbackForm() {
       />
     </div>
   );
+
+  // For Teams mode with teams=true parameter, require Teams-only access
+  if (isTeamsMode) {
+    return (
+      <TeamsGuard allowBrowserAccess={false}>
+        {feedbackContent}
+      </TeamsGuard>
+    );
+  }
+
+  // For regular feedback form access, allow browser access
+  return feedbackContent;
 }

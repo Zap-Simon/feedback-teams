@@ -252,8 +252,8 @@ export default function AdminDashboard() {
   // Like mutation for admin
   const likeMutation = useMutation<{ count: number; liked: boolean }, Error, string>({
     mutationFn: async (feedbackId: string) => {
-      const result = await apiRequest('POST', `/api/feedback/${feedbackId}/like`);
-      return result as unknown as { count: number; liked: boolean };
+      const response = await apiRequest('POST', `/api/feedback/${feedbackId}/like`);
+      return await response.json();
     },
     onSuccess: (data: { count: number; liked: boolean }, feedbackId: string) => {
       queryClient.setQueryData(['/api/feedback', categoryFilter], (old: Feedback[] | undefined) => 
@@ -268,8 +268,10 @@ export default function AdminDashboard() {
 
   // Comment mutation for admin
   const commentMutation = useMutation({
-    mutationFn: async ({ feedbackId, comment, commenterName }: { feedbackId: string; comment: string; commenterName?: string }) => 
-      await apiRequest(`/api/feedback/${feedbackId}/comments`, 'POST', { comment, commenterName }),
+    mutationFn: async ({ feedbackId, comment, commenterName }: { feedbackId: string; comment: string; commenterName?: string }) => {
+      const response = await apiRequest('POST', `/api/feedback/${feedbackId}/comments`, { comment, commenterName });
+      return await response.json();
+    },
     onSuccess: (data, { feedbackId }) => {
       queryClient.invalidateQueries({ queryKey: ['/api/feedback', feedbackId, 'comments'] });
       queryClient.invalidateQueries({ queryKey: ['/api/feedback'] });

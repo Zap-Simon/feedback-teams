@@ -34,16 +34,18 @@ function Router() {
         </LazyWrapper>
       )} />
       <Route path="/teams" component={() => {
-        // Check if we're in Teams app context (iframe detection)
+        // Check if we're in Teams app context and mobile
         const isInTeamsApp = window.self !== window.top;
+        const isMobile = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent);
         
-        // Redirect Teams app (both dev and production) to /submissions?teams=true for proper data access
-        if (isInTeamsApp) {
+        // Only redirect mobile Teams app to /submissions?teams=true
+        // Desktop Teams and browsers stay on /teams with warning
+        if (isInTeamsApp && isMobile) {
           window.location.href = '/submissions?teams=true';
           return null;
         }
         
-        // For browser users, show normal Teams route (with security warning)
+        // For desktop Teams and browser users, show normal Teams route (with security warning)
         return (
           <LazyWrapper>
             <LazyAdminDashboard />

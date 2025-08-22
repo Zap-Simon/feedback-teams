@@ -108,9 +108,10 @@ function CommentsSection({ feedbackId }: { feedbackId: string }) {
 }
 
 export default function AdminDashboard() {
-  // Check if we're in Teams mode - prioritize query parameter (development), then path (production)
+  // Check if we're in Teams mode - ONLY use query parameter, not path
+  // Path-based detection was causing browser users on /teams to be treated as Teams mode
   const isTeamsMode = typeof window !== 'undefined' && 
-    (window.location.search.includes('teams=true') || window.location.pathname === '/teams');
+    window.location.search.includes('teams=true');
   
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");

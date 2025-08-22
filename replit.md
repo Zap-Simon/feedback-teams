@@ -19,6 +19,7 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Secured Routes**: `/submissions` protected by TeamsGuard - browser users see "Access Restricted" message
 - **Mobile Teams Fix**: Enhanced TeamsGuard validation to support mobile Teams apps alongside desktop
 - **Teams Route Behavior**: Desktop Teams and browsers stay on `/teams` with warning, only mobile Teams redirects to `/submissions?teams=true`
+- **Teams Mode Detection Fix**: Fixed browser redirect issue - only `?teams=true` parameter triggers Teams mode, not `/teams` path
 - **New Package**: Created `feedback-hub-teams-v1.4.0.zip` with submissions URLs
 
 ✅ **Teams Manifest Updated for Correct Data Access (v1.3.0)**

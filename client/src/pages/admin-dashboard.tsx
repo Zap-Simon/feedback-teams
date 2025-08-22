@@ -106,6 +106,10 @@ function CommentsSection({ feedbackId }: { feedbackId: string }) {
 }
 
 export default function AdminDashboard() {
+  // Check if we're in Teams mode
+  const isTeamsMode = typeof window !== 'undefined' && 
+    (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+  
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [currentView, setCurrentView] = useState<string>("dashboard"); // "dashboard", "ideas", "confusion", "issues", "archived", "recent"
@@ -121,9 +125,12 @@ export default function AdminDashboard() {
   const queryClient = useQueryClient();
 
   // ALL useQuery hooks must be called before any conditional returns
+  // Enable queries if authenticated OR in Teams mode
+  const canAccessData = isAuthenticated || isTeamsMode;
+  
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/feedback/stats"],
-    enabled: isAuthenticated, // Only run query when authenticated
+    enabled: canAccessData,
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({
@@ -137,7 +144,7 @@ export default function AdminDashboard() {
       if (!response.ok) throw new Error("Failed to fetch feedback");
       return response.json();
     },
-    enabled: isAuthenticated, // Only run query when authenticated
+    enabled: canAccessData,
   });
 
   // Filter feedback based on current view and archived status

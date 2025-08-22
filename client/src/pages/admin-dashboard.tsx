@@ -134,16 +134,9 @@ export default function AdminDashboard() {
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({
-    queryKey: ["/api/feedback", categoryFilter],
-    queryFn: async () => {
-      const response = await fetch(
-        categoryFilter && categoryFilter !== "all"
-          ? `/api/feedback?category=${categoryFilter}`
-          : "/api/feedback"
-      );
-      if (!response.ok) throw new Error("Failed to fetch feedback");
-      return response.json();
-    },
+    queryKey: categoryFilter && categoryFilter !== "all" 
+      ? ["/api/feedback", `category=${categoryFilter}`]
+      : ["/api/feedback"],
     enabled: canAccessData,
   });
 

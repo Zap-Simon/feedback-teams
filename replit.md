@@ -11,6 +11,13 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 22, 2025)
+✅ **Submissions Display & Lightbox Enhancement Complete**
+- **Authentication Fix**: Fixed Teams authentication query that was preventing submission display
+- **Data Access**: Modified feedback query to use Teams-aware authentication with `fromTeams=true` parameter  
+- **Submissions Resolution**: All 4-5 feedback items now display correctly instead of "No active feedback"
+- **Lightbox Optimization**: Removed double close button and enhanced full-width viewing experience
+- **UI Polish**: Improved lightbox with 95% viewport coverage, dark overlay, and better image scaling
+
 ✅ **Teams Security & Universal Access Implementation Complete**
 - **Universal Access**: Changed authentication from specific users to all @cranfield.co.nz domain users
 - **Teams Security**: Implemented secure Teams route access with header validation and context detection

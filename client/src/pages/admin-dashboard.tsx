@@ -864,22 +864,22 @@ export default function AdminDashboard() {
       
       {/* Lightbox Modal */}
       <Dialog open={!!lightboxImage} onOpenChange={() => setLightboxImage(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] p-2">
+        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 border-0 bg-black/90 [&>button]:hidden">
           <DialogHeader className="sr-only">
             <DialogTitle>Screenshot</DialogTitle>
           </DialogHeader>
           {lightboxImage && (
-            <div className="relative flex items-center justify-center">
+            <div className="relative w-full h-full min-h-[50vh] flex items-center justify-center p-4">
               <img 
                 src={lightboxImage} 
                 alt="Screenshot" 
-                className="max-w-full max-h-[80vh] object-contain rounded"
+                className="max-w-full max-h-[90vh] object-contain rounded cursor-pointer"
                 onClick={() => setLightboxImage(null)}
               />
               <Button
                 variant="outline"
                 size="sm"
-                className="absolute top-2 right-2 bg-white/90 hover:bg-white"
+                className="absolute top-4 right-4 bg-white/20 hover:bg-white/30 text-white border-white/30 hover:border-white/50"
                 onClick={() => setLightboxImage(null)}
               >
                 <X className="w-4 h-4" />

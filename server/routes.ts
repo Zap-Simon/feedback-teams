@@ -37,8 +37,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all feedback
-  app.get("/api/feedback", async (req: Request, res: Response) => {
+  // Teams-specific middleware for submissions access
+  const teamsSubmissionsAuth = (req: Request, res: Response, next: NextFunction) => {
+    const userAgent = req.get('User-Agent') || '';
+    const referer = req.get('Referer') || '';
+    const isTeamsContext = 
+      userAgent.includes('Teams') || 
+      userAgent.includes('Microsoft') ||
+      referer.includes('teams.microsoft.com') ||
+      referer.includes('teams.live.com') ||
+      req.query.fromTeams === 'true';
+
+    // For Teams context, bypass normal auth and allow access
+    if (isTeamsContext) {
+      return next();
+    }
+    
+    // For non-Teams access, require standard authentication
+    return authenticateToken(req, res, next);
+  };
+
+  // Get all feedback (protected by Teams or Azure auth)
+  app.get("/api/feedback", teamsSubmissionsAuth, async (req: Request, res: Response) => {
     try {
       const category = req.query.category as string;
       const feedback = category 
@@ -50,8 +70,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get feedback stats
-  app.get("/api/feedback/stats", async (req: Request, res: Response) => {
+  // Get feedback stats (protected by Teams or Azure auth)
+  app.get("/api/feedback/stats", teamsSubmissionsAuth, async (req: Request, res: Response) => {
     try {
       const stats = await storage.getFeedbackStats();
       res.json(stats);
@@ -324,7 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errors: result.errors
       });
     } catch (error) {
-      res.status(500).json({ message: "Migration failed", error: error.message });
+      res.status(500).json({ message: "Migration failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

@@ -15,18 +15,29 @@ export async function apiRequest(
 ): Promise<Response> {
   const headers: Record<string, string> = data ? { "Content-Type": "application/json" } : {};
   
-  // Add authorization header if user is authenticated
+  // Check if we're in Teams mode
+  const isTeamsMode = typeof window !== 'undefined' && 
+    (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+  
+  // Add Teams context parameter if in Teams mode
+  let finalUrl = url;
+  if (isTeamsMode && !url.includes('fromTeams=true')) {
+    const separator = url.includes('?') ? '&' : '?';
+    finalUrl = `${url}${separator}fromTeams=true`;
+  }
+  
+  // Add authorization header if user is authenticated (skip in Teams mode)
   try {
-    if (authService.isAuthenticated()) {
+    if (!isTeamsMode && authService.isAuthenticated()) {
       const token = await authService.getAccessToken();
       headers.Authorization = `Bearer ${token}`;
     }
   } catch (error) {
     console.error("Failed to get access token:", error);
-    // Continue without token for public endpoints
+    // Continue without token for public endpoints or Teams mode
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(finalUrl, {
     method,
     headers,
     body: data ? JSON.stringify(data) : undefined,
@@ -45,18 +56,29 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const headers: Record<string, string> = {};
     
-    // Add authorization header if user is authenticated
+    // Check if we're in Teams mode
+    const isTeamsMode = typeof window !== 'undefined' && 
+      (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+    
+    // Build URL with Teams context if needed
+    let url = queryKey.join("/") as string;
+    if (isTeamsMode && !url.includes('fromTeams=true')) {
+      const separator = url.includes('?') ? '&' : '?';
+      url = `${url}${separator}fromTeams=true`;
+    }
+    
+    // Add authorization header if user is authenticated (skip in Teams mode)
     try {
-      if (authService.isAuthenticated()) {
+      if (!isTeamsMode && authService.isAuthenticated()) {
         const token = await authService.getAccessToken();
         headers.Authorization = `Bearer ${token}`;
       }
     } catch (error) {
       console.error("Failed to get access token:", error);
-      // Continue without token for public endpoints
+      // Continue without token for public endpoints or Teams mode
     }
 
-    const res = await fetch(queryKey.join("/") as string, {
+    const res = await fetch(url, {
       headers,
       credentials: "include",
     });

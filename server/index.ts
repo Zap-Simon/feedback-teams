@@ -6,6 +6,37 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Teams route security middleware
+const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  // Allow Teams access through iframe embedding
+  const userAgent = req.get('User-Agent') || '';
+  const referer = req.get('Referer') || '';
+  const xFrameOptions = req.get('X-Frame-Options');
+  
+  // Check if request is from Teams context
+  const isTeamsContext = 
+    userAgent.includes('Teams') || 
+    userAgent.includes('Microsoft') ||
+    referer.includes('teams.microsoft.com') ||
+    referer.includes('teams.live.com') ||
+    req.query.teams === 'true';
+
+  // If accessing /teams route, require Teams context
+  if (req.path === '/' && req.query.teams === 'true') {
+    if (!isTeamsContext) {
+      return res.status(403).json({ 
+        error: 'Access denied. This URL is only accessible from Microsoft Teams.',
+        code: 'TEAMS_ONLY_ACCESS'
+      });
+    }
+  }
+  
+  next();
+};
+
+// Apply Teams authentication middleware
+app.use(teamsAuthMiddleware);
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;

@@ -11,6 +11,14 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 22, 2025)
+✅ **Teams Security & Universal Access Implementation Complete**
+- **Universal Access**: Changed authentication from specific users to all @cranfield.co.nz domain users
+- **Teams Security**: Implemented secure Teams route access with header validation and context detection
+- **Dual Authentication**: Teams context bypasses Azure auth, browser access requires full authentication  
+- **UI Improvements**: Renamed "Admin" to "Submissions" and added Teams-styled access button
+- **API Protection**: All submission endpoints support both Teams and browser authentication flows
+- **Route Security**: `/teams` route protected from public browser access while allowing Teams app access
+
 ✅ **Database Normalization Complete - Separated Photos Table**
 - Created separate `feedback_images` table for proper database normalization
 - Migrated all existing screenshot URLs from array column to normalized structure

@@ -201,11 +201,7 @@ export default function AdminDashboard() {
 
   const updateFeedbackMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: UpdateFeedback }) => {
-      const response = await fetch(`/api/feedback/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
+      const response = await apiRequest(`/api/feedback/${id}`, "PATCH", updates);
       if (!response.ok) throw new Error("Failed to update feedback");
       return response.json();
     },
@@ -237,7 +233,7 @@ export default function AdminDashboard() {
 
   const mergeFeedbackMutation = useMutation({
     mutationFn: async ({ targetId, sourceId }: { targetId: string; sourceId: string }) => {
-      const response = await fetch(`/api/feedback/${targetId}/merge/${sourceId}`, { method: "POST" });
+      const response = await apiRequest(`/api/feedback/${targetId}/merge/${sourceId}`, "POST");
       if (!response.ok) throw new Error("Failed to merge feedback");
       return response.json();
     },

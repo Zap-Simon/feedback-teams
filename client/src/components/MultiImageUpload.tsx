@@ -58,15 +58,19 @@ export function MultiImageUpload({ onImagesChange, maxImages = 5 }: MultiImageUp
               console.log('Image uploaded successfully:', uploadedUrl);
               
               // Update the image with the uploaded URL
-              setImages(prev => prev.map(img => 
-                img.id === newImage.id 
-                  ? { ...img, preview: uploadedUrl, savedUrl: uploadedUrl }
-                  : img
-              ));
-              
-              // Update the URLs for form submission
-              const updatedUrls = [...images.map(img => img.savedUrl || img.preview), uploadedUrl];
-              onImagesChange(updatedUrls.filter(Boolean));
+              setImages(prev => {
+                const updated = prev.map(img => 
+                  img.id === newImage.id 
+                    ? { ...img, preview: uploadedUrl, savedUrl: uploadedUrl }
+                    : img
+                );
+                
+                // Update the URLs for form submission using the updated state
+                const updatedUrls = updated.map(img => img.savedUrl || img.preview).filter(Boolean);
+                onImagesChange(updatedUrls);
+                
+                return updated;
+              });
             } else {
               console.error('Failed to upload image:', await uploadResponse.text());
             }

@@ -192,7 +192,10 @@ export default function FeedbackForm() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700">Screenshots (optional)</label>
                       <MultiImageUpload
-                        onImagesChange={setScreenshotUrls}
+                        onImagesChange={(urls) => {
+                          console.log('Setting screenshot URLs:', urls);
+                          setScreenshotUrls(urls);
+                        }}
                         maxImages={5}
                       />
                     </div>

@@ -31,16 +31,24 @@ export function TeamsGuard({ children, allowBrowserAccess = false }: TeamsGuardP
           // Check for Teams-specific window properties
           hasTeamsSDK: !!(window as any).microsoftTeams,
           
-          // Check user agent for Teams indicators
-          teamsUserAgent: /Teams|Microsoft/i.test(navigator.userAgent),
+          // Check user agent for Teams indicators - more permissive for mobile
+          teamsUserAgent: /Teams|Microsoft|Mobile|Android|iPhone|iPad/i.test(navigator.userAgent),
           
           // Check for Teams-specific referrer
           teamsReferrer: document.referrer.includes('teams.microsoft.com') || 
-                        document.referrer.includes('teams.live.com'),
+                        document.referrer.includes('teams.live.com') ||
+                        document.referrer.includes('teams.office.com'),
           
           // Check if parent origin is Teams
           parentOrigin: document.referrer.startsWith('https://teams.microsoft.com') ||
-                       document.referrer.startsWith('https://teams.live.com')
+                       document.referrer.startsWith('https://teams.live.com') ||
+                       document.referrer.startsWith('https://teams.office.com'),
+          
+          // For Teams URLs with proper parameter, be more permissive
+          hasTeamsParam: isTeamsUrl,
+          
+          // Mobile-specific checks
+          isMobileTeams: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) && isTeamsUrl
         };
 
         // Development vs Production validation
@@ -50,8 +58,10 @@ export function TeamsGuard({ children, allowBrowserAccess = false }: TeamsGuardP
 
         const passedChecks = Object.values(validationChecks).filter(Boolean).length;
         
-        // More permissive validation in development, strict in production
-        const requiredChecks = isDevelopment ? 1 : 2;
+        // More permissive validation especially for mobile Teams
+        // If it's mobile with teams=true, only require 1 check even in production
+        const isMobile = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent);
+        const requiredChecks = (isDevelopment || (isMobile && isTeamsUrl)) ? 1 : 2;
         const isValid = passedChecks >= requiredChecks;
 
         console.log('Teams validation:', {

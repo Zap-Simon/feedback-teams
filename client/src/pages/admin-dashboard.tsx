@@ -201,7 +201,7 @@ export default function AdminDashboard() {
 
   const updateFeedbackMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: UpdateFeedback }) => {
-      const response = await apiRequest(`/api/feedback/${id}`, "PATCH", updates);
+      const response = await apiRequest("PATCH", `/api/feedback/${id}`, updates);
       if (!response.ok) throw new Error("Failed to update feedback");
       return response.json();
     },
@@ -217,7 +217,7 @@ export default function AdminDashboard() {
 
   const deleteFeedbackMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiRequest(`/api/feedback/${id}`, "DELETE");
+      const response = await apiRequest("DELETE", `/api/feedback/${id}`);
       if (!response.ok) throw new Error("Failed to delete feedback");
       return response.status === 204 ? null : response.json();
     },
@@ -233,7 +233,7 @@ export default function AdminDashboard() {
 
   const mergeFeedbackMutation = useMutation({
     mutationFn: async ({ targetId, sourceId }: { targetId: string; sourceId: string }) => {
-      const response = await apiRequest(`/api/feedback/${targetId}/merge/${sourceId}`, "POST");
+      const response = await apiRequest("POST", `/api/feedback/${targetId}/merge/${sourceId}`);
       if (!response.ok) throw new Error("Failed to merge feedback");
       return response.json();
     },
@@ -252,7 +252,7 @@ export default function AdminDashboard() {
   // Like mutation for admin
   const likeMutation = useMutation<{ count: number; liked: boolean }, Error, string>({
     mutationFn: async (feedbackId: string) => {
-      const result = await apiRequest(`/api/feedback/${feedbackId}/like`, 'POST');
+      const result = await apiRequest('POST', `/api/feedback/${feedbackId}/like`);
       return result as unknown as { count: number; liked: boolean };
     },
     onSuccess: (data: { count: number; liked: boolean }, feedbackId: string) => {

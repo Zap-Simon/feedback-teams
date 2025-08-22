@@ -109,6 +109,13 @@ export default function AdminDashboard() {
   // Check if we're in Teams mode
   const isTeamsMode = typeof window !== 'undefined' && 
     (window.location.search.includes('teams=true') || window.location.pathname.includes('/teams'));
+    
+  // Debug logging for Teams mode detection
+  console.log('Teams mode check:', {
+    isTeamsMode,
+    search: typeof window !== 'undefined' ? window.location.search : 'N/A',
+    pathname: typeof window !== 'undefined' ? window.location.pathname : 'N/A'
+  });
   
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");

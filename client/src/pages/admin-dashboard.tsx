@@ -509,8 +509,8 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* Actions (only show for category views, not recent) */}
-        {currentView !== "dashboard" && currentView !== "recent" && (
+        {/* Actions (only show for category views, not recent, and not in Teams mode) */}
+        {currentView !== "dashboard" && currentView !== "recent" && !isTeamsMode && (
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
             <div className="flex gap-2">
@@ -589,7 +589,7 @@ export default function AdminDashboard() {
                     {/* Header with actions */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
                       <div className="flex items-center space-x-2 flex-wrap">
-                        {mergeMode && (
+                        {mergeMode && !isTeamsMode && (
                           <Checkbox 
                             checked={selectedForMerge.includes(item.id)}
                             onCheckedChange={() => handleMergeToggle(item.id)}
@@ -609,7 +609,7 @@ export default function AdminDashboard() {
                         )}
                       </div>
                       
-                      {!mergeMode && (
+                      {!mergeMode && !isTeamsMode && (
                         <div className="flex items-center space-x-1">
                           <Button 
                             variant="ghost" 

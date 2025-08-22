@@ -131,14 +131,22 @@ export default function AdminDashboard() {
   const canAccessData = isAuthenticated || isTeamsMode;
   
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ["/api/feedback/stats"],
+    queryKey: isTeamsMode ? ["/api/feedback/stats", "teams=true"] : ["/api/feedback/stats"],
     enabled: canAccessData,
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({
-    queryKey: categoryFilter && categoryFilter !== "all" 
-      ? ["/api/feedback", `category=${categoryFilter}`]
-      : ["/api/feedback"],
+    queryKey: (() => {
+      const baseKey = "/api/feedback";
+      const params = [];
+      if (categoryFilter && categoryFilter !== "all") {
+        params.push(`category=${categoryFilter}`);
+      }
+      if (isTeamsMode) {
+        params.push("teams=true");
+      }
+      return params.length > 0 ? [baseKey, params.join("&")] : [baseKey];
+    })(),
     enabled: canAccessData,
   });
 
@@ -400,7 +408,7 @@ export default function AdminDashboard() {
               </Button>
             )}
             <Button variant="outline" size="sm" asChild>
-              <Link href={isTeamsMode ? "/teams" : "/"}>
+              <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <ArrowLeft className="w-3 h-3 mr-1" />
                 Back
               </Link>

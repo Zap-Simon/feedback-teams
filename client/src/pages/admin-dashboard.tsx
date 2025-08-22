@@ -324,9 +324,7 @@ export default function AdminDashboard() {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this feedback?")) {
-      deleteFeedbackMutation.mutate(id);
-    }
+    deleteFeedbackMutation.mutate(id);
   };
 
   const handleMergeToggle = (id: string) => {

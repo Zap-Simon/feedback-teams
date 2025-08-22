@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { MessageSquare, Settings, Send, CheckCircle, Shield } from "lucide-react";
+import { MessageSquare, Settings, Send, CheckCircle, Shield, ClipboardList, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -131,6 +131,28 @@ export default function FeedbackForm() {
       <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'pt-12 pb-16' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
+            {/* Teams Mode - Submissions Button */}
+            {isTeamsMode && (
+              <div className="mb-4">
+                <Link href="/submissions">
+                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-lg p-3 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+                          <ClipboardList className="w-4 h-4 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium text-white">View Submissions</h3>
+                          <p className="text-xs text-blue-100">See all feedback and ideas</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-5 h-5 text-white/80" />
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            )}
+
             {/* Context - Better spacing for Teams */}
             <div className={`text-center space-y-2 ${isTeamsMode ? 'mb-6 mt-0' : 'mb-6 mt-4'}`}>
               <p className="text-sm text-gray-600 leading-relaxed px-2">

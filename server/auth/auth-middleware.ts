@@ -56,20 +56,14 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
       const userInfo = await response.json();
       
-      // Check if user is specifically authorized
+      // Check if user is from authorized domain
       const userEmail = userInfo.mail || userInfo.userPrincipalName || '';
-      const authorizedUsers = [
-        'simon@cranfield.co.nz',
-        'hoani@cranfield.co.nz', 
-        'james@cranfield.co.nz',
-        'debra@cranfield.co.nz',
-        'teresa@cranfield.co.nz'
-      ];
+      const authorizedDomain = '@cranfield.co.nz';
       
-      if (!authorizedUsers.includes(userEmail.toLowerCase())) {
+      if (!userEmail.toLowerCase().endsWith(authorizedDomain)) {
         return res.status(403).json({
           success: false,
-          error: 'Access denied. Only authorized users can access admin features.',
+          error: 'Access denied. Only @cranfield.co.nz users can access submissions.',
           authenticated: false
         });
       }

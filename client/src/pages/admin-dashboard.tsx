@@ -383,7 +383,7 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between p-2">
           <div className="flex items-center space-x-2">
             <ClipboardList className="w-5 h-5 text-primary" />
-            <h1 className="text-sm font-medium text-gray-900">Admin</h1>
+            <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
           </div>
           <div className="flex space-x-1">
             <Button variant="outline" size="sm" onClick={handleExport}>

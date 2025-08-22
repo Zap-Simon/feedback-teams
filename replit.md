@@ -11,6 +11,12 @@ A mobile-first collaborative feedback collection platform with advanced intellig
 - **Deployment**: Docker + PM2 + Nginx ready
 
 ## Recent Changes (August 22, 2025)
+✅ **Teams URL Strategy Finalized**
+- **Teams App Access**: All Teams apps (dev & production) redirect `/teams` → `/?teams=true` for proper data access
+- **Browser Access**: Direct `/teams` access stays as `/teams` with security warning (no redirect)
+- **Universal Teams Authentication**: `/?teams=true` parameter provides Teams-only data access in all environments
+- **Fixed Admin Routes**: `/admin` and `/submissions` routes now properly authenticate instead of showing blank pages
+
 ✅ **Critical Teams Security Implementation Complete**
 - **Server-Side Protection**: Implemented strict Teams-only validation middleware with multiple header checks
 - **Frontend Security Guard**: Created TeamsGuard component with multi-layered validation (iframe, referrer, user agent, Teams SDK)

@@ -31,16 +31,11 @@ function Router() {
         </LazyWrapper>
       )} />
       <Route path="/teams" component={() => {
-        // Development environment detection
-        const isDevelopment = process.env.NODE_ENV === 'development' || 
-                             window.location.hostname === 'localhost' ||
-                             window.location.hostname.includes('replit');
+        // Check if we're in Teams app context (iframe detection)
+        const isInTeamsApp = window.self !== window.top;
         
-        // Check if we're likely in Teams app context (iframe + development)
-        const isLikelyTeamsApp = isDevelopment && window.self !== window.top;
-        
-        // Redirect Teams app in development to /?teams=true
-        if (isLikelyTeamsApp) {
+        // Redirect Teams app (both dev and production) to /?teams=true for proper data access
+        if (isInTeamsApp) {
           window.location.href = '/?teams=true';
           return null;
         }

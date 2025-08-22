@@ -131,22 +131,22 @@ export default function FeedbackForm() {
       <div className={`max-w-md mx-auto px-4 ${isTeamsMode ? 'pt-12 pb-16' : 'py-6'}`}>
         {!isSubmitted ? (
           <>
-            {/* Teams Mode - Submissions Button */}
+            {/* Teams Mode - Subtle Submissions Link */}
             {isTeamsMode && (
-              <div className="mb-4">
+              <div className="mb-6">
                 <Link href="/submissions">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-lg p-3 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
+                  <div className="bg-gray-50 hover:bg-gray-100 border border-gray-200 hover:border-gray-300 rounded-lg p-3 transition-all duration-200 cursor-pointer group">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
-                          <ClipboardList className="w-4 h-4 text-white" />
+                        <div className="w-7 h-7 bg-gray-200 group-hover:bg-gray-300 rounded-md flex items-center justify-center transition-colors">
+                          <ClipboardList className="w-3.5 h-3.5 text-gray-600" />
                         </div>
                         <div>
-                          <h3 className="font-medium text-white">View Submissions</h3>
-                          <p className="text-xs text-blue-100">See all feedback and ideas</p>
+                          <h3 className="text-sm font-medium text-gray-700 group-hover:text-gray-900">View All Submissions</h3>
+                          <p className="text-xs text-gray-500">Browse feedback and ideas</p>
                         </div>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-white/80" />
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
                     </div>
                   </div>
                 </Link>

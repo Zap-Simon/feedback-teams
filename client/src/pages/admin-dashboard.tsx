@@ -735,8 +735,11 @@ export default function AdminDashboard() {
                                           img.className = "w-full h-40 object-contain rounded border bg-gray-100";
                                         }}
                                       />
-                                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center">
-                                        <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <div 
+                                        className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all rounded flex items-center justify-center cursor-pointer"
+                                        onClick={() => setLightboxImage(url)}
+                                      >
+                                        <span className="text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                                           Click to view full size
                                         </span>
                                       </div>

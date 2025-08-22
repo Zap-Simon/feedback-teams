@@ -34,9 +34,9 @@ function Router() {
         // Check if we're in Teams app context (iframe detection)
         const isInTeamsApp = window.self !== window.top;
         
-        // Redirect Teams app (both dev and production) to /?teams=true for proper data access
+        // Redirect Teams app (both dev and production) to /submissions?teams=true for proper data access
         if (isInTeamsApp) {
-          window.location.href = '/?teams=true';
+          window.location.href = '/submissions?teams=true';
           return null;
         }
         

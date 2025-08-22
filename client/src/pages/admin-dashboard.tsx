@@ -38,6 +38,7 @@ import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
 import { useEffect } from "react";
 import { TeamsGuard } from "@/components/TeamsGuard";
+import LoginComponent from "@/auth/LoginComponent";
 
 // Mood description helper - using exact labels from MoodSelector component
 function getMoodDescription(emoji: string): string {
@@ -918,7 +919,19 @@ export default function AdminDashboard() {
     </div>
   );
 
-  // For Teams mode with teams=true parameter, require Teams-only access first
+  // Show loading state during authentication check
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-sm text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // For Teams mode, require Teams-only access first
   if (isTeamsMode) {
     return (
       <TeamsGuard allowBrowserAccess={false}>

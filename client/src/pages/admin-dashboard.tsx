@@ -396,11 +396,13 @@ export default function AdminDashboard() {
                 Back
               </Link>
             </Button>
-            <Button variant="ghost" size="sm" asChild className="opacity-50 hover:opacity-80 ml-2">
-              <Link href="/training">
-                <Settings className="w-3 h-3" />
-              </Link>
-            </Button>
+            {!isTeamsMode && (
+              <Button variant="ghost" size="sm" asChild className="opacity-50 hover:opacity-80 ml-2">
+                <Link href="/training">
+                  <Settings className="w-3 h-3" />
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
       </header>

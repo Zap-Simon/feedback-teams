@@ -396,7 +396,7 @@ export default function AdminDashboard() {
               Export
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/">
+              <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <ArrowLeft className="w-3 h-3 mr-1" />
                 Back
               </Link>

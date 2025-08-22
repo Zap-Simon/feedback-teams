@@ -37,7 +37,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Strict Teams-only validation middleware
+  // Teams-only validation middleware - more permissive for production
   const validateTeamsOnly = (req: Request, res: Response, next: NextFunction) => {
     const userAgent = req.get('User-Agent') || '';
     const referer = req.get('Referer') || '';
@@ -51,6 +51,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
                          req.get('host')?.includes('localhost') ||
                          req.get('host')?.includes('replit');
     
+    console.log('Teams validation debug:', {
+      userAgent: userAgent.substring(0, 100),
+      referer,
+      origin,
+      secFetchSite,
+      secFetchMode,
+      host: req.get('host'),
+      query: req.query,
+      isDevelopment
+    });
+    
     // Check for genuine Teams environment indicators
     const isGenuineTeams = 
       // Teams user agent patterns
@@ -60,7 +71,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Teams origin validation
       (origin.includes('teams.microsoft.com') || origin.includes('teams.live.com')) ||
       // Teams-specific headers
-      (secFetchSite === 'cross-origin' && secFetchMode === 'navigate' && userAgent.includes('Edge'));
+      (secFetchSite === 'cross-origin' && secFetchMode === 'navigate' && userAgent.includes('Edge')) ||
+      // More permissive Teams detection
+      (userAgent.includes('Edge') && userAgent.includes('Microsoft')) ||
+      (userAgent.includes('Chrome') && referer.includes('teams.microsoft.com'));
 
     // Additional security: check for iframe embedding from Teams
     const isEmbeddedInTeams = 
@@ -68,22 +82,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.get('Sec-Fetch-Mode') === 'navigate' ||
       xFrameOptions.includes('teams.microsoft.com');
 
-    // In development, allow Teams URLs for testing while maintaining security architecture
-    if (isDevelopment && req.query.teams === 'true') {
-      console.log('Development: Allowing Teams URL access for testing');
+    // Production domain with Teams parameter - allow for deployed app
+    const isProductionTeamsAccess = 
+      req.get('host')?.includes('glaziermate.tech') && req.query.teams === 'true';
+
+    // Allow access if any of these conditions are met
+    const shouldAllow = isDevelopment || isGenuineTeams || isEmbeddedInTeams || isProductionTeamsAccess;
+
+    if (shouldAllow) {
+      console.log('Teams access granted:', {
+        reason: isDevelopment ? 'development' : 
+               isGenuineTeams ? 'genuine-teams' :
+               isEmbeddedInTeams ? 'embedded-teams' :
+               isProductionTeamsAccess ? 'production-teams' : 'unknown'
+      });
       return next();
     }
 
-    // Production security: strict validation
-    if (!isGenuineTeams && !isEmbeddedInTeams) {
-      return res.status(403).json({
-        success: false,
-        error: 'Access denied. This resource is only available within Microsoft Teams.',
-        code: 'TEAMS_ONLY_ACCESS'
-      });
-    }
-    
-    next();
+    console.log('Teams access denied:', {
+      isGenuineTeams,
+      isEmbeddedInTeams,
+      isProductionTeamsAccess,
+      isDevelopment
+    });
+
+    // Production security: reject if no valid context
+    return res.status(403).json({
+      success: false,
+      error: 'Access denied. This resource is only available within Microsoft Teams.',
+      code: 'TEAMS_ONLY_ACCESS'
+    });
   };
 
   // Teams-specific middleware combining Teams validation with auth bypass

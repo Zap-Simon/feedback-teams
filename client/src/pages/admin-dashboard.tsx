@@ -232,7 +232,12 @@ export default function AdminDashboard() {
       return await response.json();
     },
     onSuccess: (data: { count: number; liked: boolean }, feedbackId: string) => {
-      queryClient.setQueryData(['/api/feedback', categoryFilter], (old: Feedback[] | undefined) => 
+      // Update all relevant query keys
+      queryClient.invalidateQueries({ queryKey: ['/api/feedback'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/feedback/stats'] });
+      
+      // Also update the cache directly for immediate UI response
+      queryClient.setQueryData(['/api/feedback'], (old: Feedback[] | undefined) => 
         old?.map((item: Feedback) => 
           item.id === feedbackId 
             ? { ...item, likesCount: data.count }
@@ -785,12 +790,14 @@ export default function AdminDashboard() {
                             <div className="flex items-center space-x-2 mb-2">
                               <Heart 
                                 className={`w-5 h-5 cursor-pointer transition-colors ${
+                                  likeMutation.isPending ? 'text-gray-300 animate-pulse' :
                                   item.likesCount > 0 ? 'text-red-500 fill-current' : 'text-gray-400 hover:text-red-500'
                                 }`}
-                                onClick={() => handleLike(item.id)}
+                                onClick={() => !likeMutation.isPending && handleLike(item.id)}
                               />
                               <span className="text-sm text-gray-600">
-                                {item.likesCount > 0 ? `${item.likesCount} ${item.likesCount === 1 ? 'person likes' : 'people like'} this` : 'Be the first to like this'}
+                                {likeMutation.isPending ? 'Processing...' :
+                                 item.likesCount > 0 ? `${item.likesCount} ${item.likesCount === 1 ? 'person likes' : 'people like'} this` : 'Be the first to like this'}
                               </span>
                             </div>
                             

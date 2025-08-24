@@ -35,9 +35,7 @@ function Router() {
       )} />
       <Route path="/teams" component={() => (
         <LazyWrapper>
-          <TeamsGuard allowBrowserAccess={true}>
-            <LazyAdminDashboard />
-          </TeamsGuard>
+          <LazyFeedbackForm />
         </LazyWrapper>
       )} />
 

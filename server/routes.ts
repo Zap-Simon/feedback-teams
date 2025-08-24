@@ -417,11 +417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Microsoft Teams Integration Routes
-  // Teams Tab Route - redirect to main app with Teams parameter
-  app.get('/teams', (req: Request, res: Response) => {
-    // Redirect to main app with Teams flag
-    res.redirect('/?teams=true');
-  });
+  // Note: /teams route is handled by frontend routing - no server redirect needed
 
   // Teams configuration API endpoint
   app.get('/api/teams/config', (req: Request, res: Response) => {

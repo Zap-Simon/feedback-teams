@@ -16,11 +16,22 @@ import { TeamsGuard } from "@/components/TeamsGuard";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={() => (
-        <LazyWrapper>
-          <LazyFeedbackForm />
-        </LazyWrapper>
-      )} />
+      <Route path="/" component={() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const isTeamsUrl = urlParams.get('teams') === 'true';
+        
+        return (
+          <LazyWrapper>
+            {isTeamsUrl ? (
+              <TeamsGuard allowBrowserAccess={false}>
+                <LazyAdminDashboard />
+              </TeamsGuard>
+            ) : (
+              <LazyFeedbackForm />
+            )}
+          </LazyWrapper>
+        );
+      }} />
       <Route path="/admin" component={() => (
         <LazyWrapper>
           <LazyAdminDashboard />

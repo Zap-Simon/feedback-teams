@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { format } from "date-fns";
@@ -37,7 +37,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
-import { useEffect } from "react";
 import { TeamsGuard } from "@/components/TeamsGuard";
 import LoginComponent from "@/auth/LoginComponent";
 
@@ -127,6 +126,45 @@ export default function AdminDashboard() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Integrate with Teams' built-in refresh functionality
+  useEffect(() => {
+    if (!isTeamsMode) return;
+
+    // Listen for Teams refresh events (when user clicks refresh in Teams menu)
+    const handleTeamsRefresh = () => {
+      handleRefresh();
+    };
+
+    // Listen for window focus events (Teams built-in refresh triggers this)
+    const handleWindowFocus = () => {
+      if (document.visibilityState === 'visible') {
+        // Force immediate refresh when Teams tab becomes visible
+        queryClient.refetchQueries({ queryKey: ["/api/feedback"] });
+        queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] });
+      }
+    };
+
+    // Teams SDK event listener for refresh (if Teams SDK is available)
+    if (typeof window !== 'undefined' && (window as any).microsoftTeams) {
+      try {
+        (window as any).microsoftTeams.initialize();
+        // Listen for Teams refresh events
+        (window as any).microsoftTeams.registerOnThemeChangeHandler(handleTeamsRefresh);
+      } catch (error) {
+        console.log('Teams SDK not fully available:', error);
+      }
+    }
+
+    // Listen for visibility change (when Teams refreshes the iframe)
+    document.addEventListener('visibilitychange', handleWindowFocus);
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleWindowFocus);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, [isTeamsMode, queryClient]);
 
   // ALL useQuery hooks must be called before any conditional returns
   // Enable queries if authenticated OR in Teams mode
@@ -369,13 +407,17 @@ export default function AdminDashboard() {
   };
 
   const handleRefresh = () => {
-    // Invalidate all feedback-related queries to force refresh
-    queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+    // Force refetch by removing from cache and refetching
+    queryClient.removeQueries({ queryKey: ["/api/feedback"] });
+    queryClient.removeQueries({ queryKey: ["/api/feedback/stats"] });
+    
+    // Then refetch immediately
+    queryClient.refetchQueries({ queryKey: ["/api/feedback"] });
+    queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] });
     
     toast({ 
       title: "Refreshing submissions...",
-      description: "Latest feedback is being loaded."
+      description: "Loading latest feedback data."
     });
   };
 

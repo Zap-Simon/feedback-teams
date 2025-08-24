@@ -96,8 +96,8 @@ export const queryClient = new QueryClient({
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
+      refetchOnWindowFocus: true, // Enable refetch on focus for Teams refresh
+      staleTime: 5 * 60 * 1000, // 5 minutes - make data stale after 5 minutes
       retry: false,
     },
     mutations: {

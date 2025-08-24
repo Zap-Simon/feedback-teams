@@ -22,6 +22,7 @@ import {
   Send,
   ChevronDown,
   ChevronUp,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -367,6 +368,17 @@ export default function AdminDashboard() {
     mergeFeedbackMutation.mutate({ targetId, sourceId });
   };
 
+  const handleRefresh = () => {
+    // Invalidate all feedback-related queries to force refresh
+    queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+    
+    toast({ 
+      title: "Refreshing submissions...",
+      description: "Latest feedback is being loaded."
+    });
+  };
+
   const handleExport = () => {
     if (!feedback) return;
     
@@ -402,6 +414,18 @@ export default function AdminDashboard() {
             <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
           </div>
           <div className="flex space-x-1">
+            {isTeamsMode && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleRefresh}
+                disabled={feedbackLoading || statsLoading}
+                data-testid="button-refresh"
+              >
+                <RefreshCw className={`w-3 h-3 mr-1 ${(feedbackLoading || statsLoading) ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+            )}
             {!isTeamsMode && (
               <Button variant="outline" size="sm" onClick={handleExport}>
                 <Download className="w-3 h-3 mr-1" />

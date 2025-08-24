@@ -26,14 +26,14 @@
     {
       "entityId": "feedback-hub-org",
       "name": "Feedback Hub",
-      "contentUrl": "https://feedback.glaziermate.tech/submissions?teams=true",
+      "contentUrl": "https://feedback.glaziermate.tech/teams",
       "websiteUrl": "https://feedback.glaziermate.tech",
       "scopes": ["personal"]
     }
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://feedback.glaziermate.tech/submissions?teams=true",
+      "configurationUrl": "https://feedback.glaziermate.tech/teams",
       "scopes": [
         "team",
         "groupChat"

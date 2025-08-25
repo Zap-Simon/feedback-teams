@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.22/MicrosoftTeams.schema.json",
   "manifestVersion": "1.22",
-  "version": "1.6.0",
+  "version": "1.4.0",
   "id": "8f7e6d5c-4b3a-4291-8756-1234567890ab",
   "developer": {
     "name": "GlazierMate",
@@ -26,14 +26,14 @@
     {
       "entityId": "feedback-hub-org",
       "name": "Feedback Hub",
-      "contentUrl": "https://feedback.glaziermate.tech/?teams=true",
+      "contentUrl": "https://feedback.glaziermate.tech/submissions?teams=true",
       "websiteUrl": "https://feedback.glaziermate.tech",
       "scopes": ["personal"]
     }
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://feedback.glaziermate.tech/teams/config",
+      "configurationUrl": "https://feedback.glaziermate.tech/submissions?teams=true",
       "scopes": [
         "team",
         "groupChat"
@@ -57,7 +57,7 @@
       "resourceSpecific": []
     }
   },
-  "showLoadingIndicator": true,
+  "showLoadingIndicator": false,
   "isFullScreen": false,
   "validDomains": [
     "feedback.glaziermate.tech",

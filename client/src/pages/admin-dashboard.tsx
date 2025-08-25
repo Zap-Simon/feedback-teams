@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { format } from "date-fns";
@@ -22,7 +22,6 @@ import {
   Send,
   ChevronDown,
   ChevronUp,
-  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,6 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
 import { useAzureAuth } from "@/hooks/useAzureAuth";
+import { useEffect } from "react";
 import { TeamsGuard } from "@/components/TeamsGuard";
 import LoginComponent from "@/auth/LoginComponent";
 
@@ -126,45 +126,6 @@ export default function AdminDashboard() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Integrate with Teams' built-in refresh functionality
-  useEffect(() => {
-    if (!isTeamsMode) return;
-
-    // Listen for Teams refresh events (when user clicks refresh in Teams menu)
-    const handleTeamsRefresh = () => {
-      handleRefresh();
-    };
-
-    // Listen for window focus events (Teams built-in refresh triggers this)
-    const handleWindowFocus = () => {
-      if (document.visibilityState === 'visible') {
-        // Force immediate refresh when Teams tab becomes visible
-        queryClient.refetchQueries({ queryKey: ["/api/feedback"] });
-        queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] });
-      }
-    };
-
-    // Teams SDK event listener for refresh (if Teams SDK is available)
-    if (typeof window !== 'undefined' && (window as any).microsoftTeams) {
-      try {
-        (window as any).microsoftTeams.initialize();
-        // Listen for Teams refresh events
-        (window as any).microsoftTeams.registerOnThemeChangeHandler(handleTeamsRefresh);
-      } catch (error) {
-        console.log('Teams SDK not fully available:', error);
-      }
-    }
-
-    // Listen for visibility change (when Teams refreshes the iframe)
-    document.addEventListener('visibilitychange', handleWindowFocus);
-    window.addEventListener('focus', handleWindowFocus);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleWindowFocus);
-      window.removeEventListener('focus', handleWindowFocus);
-    };
-  }, [isTeamsMode, queryClient]);
 
   // ALL useQuery hooks must be called before any conditional returns
   // Enable queries if authenticated OR in Teams mode
@@ -406,41 +367,6 @@ export default function AdminDashboard() {
     mergeFeedbackMutation.mutate({ targetId, sourceId });
   };
 
-  const handleRefresh = async () => {
-    try {
-      // Show loading toast
-      const loadingToast = toast({ 
-        title: "Refreshing submissions...",
-        description: "Loading latest feedback data."
-      });
-
-      // Force refetch by removing from cache and refetching
-      queryClient.removeQueries({ queryKey: ["/api/feedback"] });
-      queryClient.removeQueries({ queryKey: ["/api/feedback/stats"] });
-      
-      // Then refetch immediately and wait for completion
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: ["/api/feedback"] }),
-        queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] })
-      ]);
-
-      // Dismiss loading toast and show success that auto-dismisses
-      loadingToast.dismiss?.();
-      toast({ 
-        title: "Submissions refreshed",
-        description: "Latest feedback data loaded successfully.",
-        duration: 3000 // Auto-dismiss after 3 seconds
-      });
-    } catch (error) {
-      // Show error toast if refresh fails
-      toast({ 
-        title: "Refresh failed",
-        description: "Could not load latest data. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
   const handleExport = () => {
     if (!feedback) return;
     
@@ -476,42 +402,17 @@ export default function AdminDashboard() {
             <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
           </div>
           <div className="flex space-x-1">
-            {isTeamsMode && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleRefresh}
-                disabled={feedbackLoading || statsLoading}
-                data-testid="button-refresh"
-              >
-                <RefreshCw className={`w-3 h-3 mr-1 ${(feedbackLoading || statsLoading) ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
-            )}
             {!isTeamsMode && (
               <Button variant="outline" size="sm" onClick={handleExport}>
                 <Download className="w-3 h-3 mr-1" />
                 Export
               </Button>
             )}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => {
-                if (isTeamsMode) {
-                  // In Teams mode, use relative navigation to stay within Teams context
-                  // Remove teams=true parameter to show feedback form instead of admin dashboard
-                  const currentUrl = new URL(window.location.href);
-                  currentUrl.searchParams.delete('teams');
-                  window.location.href = currentUrl.toString();
-                } else {
-                  window.location.href = "/";
-                }
-              }}
-              data-testid="button-back"
-            >
-              <ArrowLeft className="w-3 h-3 mr-1" />
-              Back
+            <Button variant="outline" size="sm" asChild>
+              <Link href={isTeamsMode ? "/?teams=true" : "/"}>
+                <ArrowLeft className="w-3 h-3 mr-1" />
+                Back
+              </Link>
             </Button>
             {!isTeamsMode && (
               <Button variant="ghost" size="sm" asChild className="opacity-50 hover:opacity-80 ml-2">
@@ -1039,9 +940,13 @@ export default function AdminDashboard() {
     );
   }
 
-  // For Teams mode, bypass all authentication (no auth required for Teams)
+  // For Teams mode, require Teams-only access first
   if (isTeamsMode) {
-    return adminContent;
+    return (
+      <TeamsGuard allowBrowserAccess={false}>
+        {adminContent}
+      </TeamsGuard>
+    );
   }
 
   // If not authenticated for regular admin access, redirect to login

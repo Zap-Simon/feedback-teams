@@ -1,88 +1,24 @@
-# Overview
+# Feedback Collection Platform - Production Ready
 
-This is a collaborative visual feedback platform designed for mobile-first use with intelligent shape recognition and screenshot capabilities. The platform enables teams to collect, manage, and analyze visual feedback through a modern web interface with deep Microsoft Teams integration. The application has been highly optimized for production deployment, reducing from 670MB to 928KB total size while maintaining full functionality.
+## Overview
+A mobile-first collaborative feedback collection platform designed for intelligent shape recognition and screenshot capabilities. The platform has been highly optimized for blazing-fast production deployment and includes seamless Microsoft Teams integration as a personal app tab for enhanced team collaboration. Its purpose is to streamline feedback collection, offering a robust and secure solution for enterprise environments. The project aims for broad adoption within organizations requiring efficient visual feedback tools.
 
-# User Preferences
+## User Preferences
+- Focus on production performance and blazing fast speeds
+- Optimize for minimal bundle sizes and quick loading
+- Maintain all functionality while maximizing efficiency
 
-Preferred communication style: Simple, everyday language.
+## System Architecture
+The platform is built with a modern technology stack.
+- **Frontend**: React, TypeScript, and Tailwind CSS, optimized with lazy loading for performance. It features a Snapchat-style interface with consistent tool sizing and placement, a universal status indicator, and mobile optimizations including dynamic viewport height support and fullscreen API integration. The comment interface is redesigned for always-visible comments with like functionality.
+- **Backend**: Express.js with Drizzle ORM and PostgreSQL for robust data management.
+- **Authentication**: Microsoft Azure MSAL 2.0 with Bearer token validation, supporting both browser and Microsoft Teams authentication flows.
+- **Build & Deployment**: Vite for production optimizations, Docker for containerization, PM2 for process management, and Nginx for static asset caching and compression.
+- **Database**: PostgreSQL with a normalized schema, including a separate `feedback_images` table for screenshots, ensuring data integrity and efficient querying.
+- **Security**: Comprehensive server-side and frontend security measures, including strict Teams-only validation middleware, TeamsGuard component with multi-layered validation, and access control for sensitive data. Azure authentication ensures secure access to all protected routes.
+- **Integration**: Deep integration with Microsoft Teams, providing a dedicated `/teams` route, Teams SDK 2.0 context awareness, and Azure SSO for seamless user experience within Teams.
 
-# System Architecture
-
-## Frontend Architecture
-The client is built with React, TypeScript, and Tailwind CSS using a component-based architecture. The application uses Vite for build optimization and implements lazy loading for performance. Key features include:
-
-- **Component Structure**: Uses shadcn/ui components with Radix UI primitives for accessibility
-- **State Management**: TanStack Query for server state management with optimistic updates
-- **Routing**: Wouter for lightweight client-side routing
-- **Performance Optimization**: React.lazy() for code splitting, reducing initial bundle size
-- **Mobile-First Design**: Responsive design optimized for mobile devices with touch interactions
-
-## Backend Architecture
-The server is built with Express.js following a modular API design pattern:
-
-- **API Routes**: RESTful endpoints for feedback, comments, images, and administrative functions
-- **Database Layer**: Drizzle ORM with PostgreSQL for type-safe database operations
-- **File Storage**: Google Cloud Storage integration for image uploads and management
-- **Authentication**: Microsoft Azure MSAL 2.0 with Bearer token validation
-
-## Database Schema
-PostgreSQL database with normalized schema design:
-
-- **Core Tables**: `feedback`, `feedback_images`, `feedback_comments`, `feedback_likes`, `users`
-- **Relationships**: Proper foreign key constraints with cascade deletions
-- **Indexing**: Optimized for query performance on frequently accessed fields
-- **Migration Support**: Drizzle Kit for schema migrations and database pushes
-
-## Authentication & Authorization
-Microsoft Azure Active Directory integration with domain restrictions:
-
-- **Frontend Authentication**: MSAL 2.0 browser library with popup authentication flow
-- **Backend Validation**: Bearer token middleware validating against Microsoft Graph API
-- **Domain Restrictions**: Limited to cranfield.co.nz domain for organizational security
-- **Teams Integration**: Seamless SSO within Microsoft Teams environment
-
-## Microsoft Teams Integration
-Deep integration with Microsoft Teams platform:
-
-- **Teams Tab**: Dedicated `/teams` route with Teams-specific UI optimizations
-- **Context Awareness**: Teams SDK 2.0 for theme detection and user context
-- **Security**: Teams-only validation middleware with multi-layered access control
-- **Manifest Configuration**: Complete Teams app package with proper scoping
-
-## Performance Optimizations
-Production-ready optimizations achieving 99.86% size reduction:
-
-- **Bundle Splitting**: Strategic code splitting with vendor, UI, and feature-specific chunks
-- **Build Process**: Vite for frontend optimization, esbuild for server bundling
-- **Caching Strategy**: Proper cache headers and static asset optimization
-- **Memory Management**: PM2 configuration with memory limits and auto-restart
-
-# External Dependencies
-
-## Microsoft Services
-- **Azure Active Directory**: Authentication and user management via `@azure/msal-browser` and `@azure/msal-node`
-- **Microsoft Graph API**: User profile data and organizational information
-- **Microsoft Teams SDK**: Teams integration for context awareness and embedding
-- **SharePoint**: Optional integration for additional data storage capabilities
-
-## Database & Storage
-- **Neon Database**: PostgreSQL hosting via `@neondatabase/serverless`
-- **Google Cloud Storage**: Image storage and management via `@google-cloud/storage`
-- **Drizzle ORM**: Type-safe database operations and migrations
-
-## UI & Frontend Libraries
-- **Radix UI**: Comprehensive component primitives for accessibility and interactions
-- **Tailwind CSS**: Utility-first CSS framework for responsive design
-- **React Konva**: Canvas-based drawing and image editing capabilities
-- **TanStack Query**: Server state management and caching
-
-## File Upload & Processing
-- **Uppy**: File upload with AWS S3 compatibility and compression via `@uppy/core`, `@uppy/aws-s3`, `@uppy/compressor`
-- **Multer**: Server-side multipart form handling for image uploads
-- **html2canvas**: Client-side screenshot generation capabilities
-
-## Development & Build Tools
-- **Vite**: Frontend build tool with optimization plugins
-- **TypeScript**: Type safety across frontend and backend
-- **PM2**: Production process management with clustering support
-- **ESBuild**: Fast server-side bundling for production builds
+## External Dependencies
+- **Microsoft Azure**: For MSAL 2.0 authentication, including client-side and Node.js libraries (`@azure/msal-browser`, `@azure/msal-node`).
+- **PostgreSQL**: As the primary database for persistent storage, managed via Drizzle ORM.
+- **Microsoft Teams SDK 2.0**: For integrating the application within the Microsoft Teams environment, enabling features like context awareness and theme support.

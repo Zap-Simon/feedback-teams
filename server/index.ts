@@ -16,7 +16,7 @@ const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
   // Allow Teams access through iframe embedding
   const userAgent = req.get('User-Agent') || '';
   const referer = req.get('Referer') || '';
-  const xFrameOptions = req.get('X-Frame-Options');
+  const isDevelopment = process.env.NODE_ENV === 'development';
   
   // Check if request is from Teams context
   const isTeamsContext = 
@@ -24,10 +24,11 @@ const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
     userAgent.includes('Microsoft') ||
     referer.includes('teams.microsoft.com') ||
     referer.includes('teams.live.com') ||
-    req.query.teams === 'true';
+    req.query.teams === 'true' ||
+    isDevelopment; // Allow all access in development mode
 
-  // If accessing /teams route, require Teams context
-  if (req.path === '/' && req.query.teams === 'true') {
+  // Only apply restrictions in production for Teams-specific routes
+  if (req.path === '/' && req.query.teams === 'true' && !isDevelopment) {
     if (!isTeamsContext) {
       return res.status(403).json({ 
         error: 'Access denied. This URL is only accessible from Microsoft Teams.',

@@ -35,7 +35,7 @@ function Router() {
         return (
           <LazyWrapper>
             {isTeamsUrl ? (
-              <TeamsGuard allowBrowserAccess={false}>
+              <TeamsGuard allowBrowserAccess={true}>
                 {showSubmissions ? <LazyAdminDashboard /> : <LazyFeedbackForm />}
               </TeamsGuard>
             ) : (

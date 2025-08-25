@@ -26,16 +26,16 @@ function Router() {
           <LazyAdminDashboard />
         </LazyWrapper>
       )} />
+      <Route path="/teams" component={() => (
+        <LazyWrapper>
+          <LazyFeedbackForm />
+        </LazyWrapper>
+      )} />
       <Route path="/submissions" component={() => (
         <LazyWrapper>
           <TeamsGuard allowBrowserAccess={false}>
             <LazyAdminDashboard />
           </TeamsGuard>
-        </LazyWrapper>
-      )} />
-      <Route path="/teams" component={() => (
-        <LazyWrapper>
-          <LazyFeedbackForm />
         </LazyWrapper>
       )} />
 

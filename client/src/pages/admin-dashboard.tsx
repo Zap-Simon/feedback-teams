@@ -424,11 +424,12 @@ export default function AdminDashboard() {
         queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] })
       ]);
 
-      // Dismiss loading toast and show success
+      // Dismiss loading toast and show success that auto-dismisses
       loadingToast.dismiss?.();
       toast({ 
         title: "Submissions refreshed",
-        description: "Latest feedback data loaded successfully."
+        description: "Latest feedback data loaded successfully.",
+        duration: 3000 // Auto-dismiss after 3 seconds
       });
     } catch (error) {
       // Show error toast if refresh fails
@@ -497,8 +498,10 @@ export default function AdminDashboard() {
               variant="outline" 
               size="sm" 
               onClick={() => {
+                // For Teams mode, go to feedback form without teams=true to show the form
+                // For regular mode, go to regular home page
                 if (isTeamsMode) {
-                  window.location.href = "/?teams=true";
+                  window.location.href = "https://feedback.glaziermate.tech/";
                 } else {
                   window.location.href = "/";
                 }

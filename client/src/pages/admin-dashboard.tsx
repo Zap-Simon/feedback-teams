@@ -1039,13 +1039,9 @@ export default function AdminDashboard() {
     );
   }
 
-  // For Teams mode, require Teams-only access first
+  // For Teams mode, bypass all authentication (no auth required for Teams)
   if (isTeamsMode) {
-    return (
-      <TeamsGuard allowBrowserAccess={false}>
-        {adminContent}
-      </TeamsGuard>
-    );
+    return adminContent;
   }
 
   // If not authenticated for regular admin access, redirect to login

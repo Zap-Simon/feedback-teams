@@ -19,13 +19,13 @@ function Router() {
       <Route path="/" component={() => {
         const urlParams = new URLSearchParams(window.location.search);
         const isTeamsUrl = urlParams.get('teams') === 'true';
-        const showForm = urlParams.get('view') === 'form';
+        const showSubmissions = urlParams.get('view') === 'submissions';
         
         return (
           <LazyWrapper>
             {isTeamsUrl ? (
               <TeamsGuard allowBrowserAccess={false}>
-                {showForm ? <LazyFeedbackForm /> : <LazyAdminDashboard />}
+                {showSubmissions ? <LazyAdminDashboard /> : <LazyFeedbackForm />}
               </TeamsGuard>
             ) : (
               <LazyFeedbackForm />

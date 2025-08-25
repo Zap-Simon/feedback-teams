@@ -500,7 +500,7 @@ export default function AdminDashboard() {
               onClick={() => {
                 if (isTeamsMode) {
                   // In Teams mode, navigate to feedback form while keeping Teams context
-                  window.location.href = "/?teams=true&view=form";
+                  window.location.href = "/?teams=true";
                 } else {
                   window.location.href = "/";
                 }

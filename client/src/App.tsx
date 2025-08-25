@@ -21,6 +21,17 @@ function Router() {
         const isTeamsUrl = urlParams.get('teams') === 'true';
         const showSubmissions = urlParams.get('view') === 'submissions';
         
+        // Debug logging for Teams routing (remove this later)
+        if (isTeamsUrl) {
+          console.log('TEAMS ROUTE DEBUG:', {
+            url: window.location.href,
+            search: window.location.search,
+            isTeamsUrl,
+            showSubmissions,
+            shouldShowForm: isTeamsUrl && !showSubmissions
+          });
+        }
+        
         return (
           <LazyWrapper>
             {isTeamsUrl ? (

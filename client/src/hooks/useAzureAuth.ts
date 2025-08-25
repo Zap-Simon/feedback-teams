@@ -55,12 +55,8 @@ export function useAzureAuth() {
       setIsAuthenticated(authService.isAuthenticated());
       if (authService.isAuthenticated()) {
         setUser(authService.getCurrentUser());
-        // Check if we're in Teams mode - if so, stay on current page, otherwise redirect to admin
-        const isTeamsMode = window.location.search.includes('teams=true');
-        if (!isTeamsMode) {
-          window.location.href = "/admin";
-        }
-        // Teams users stay on their current page (feedback form or submissions as intended)
+        // Redirect to admin page after successful login
+        window.location.href = "/admin";
       }
     } catch (error) {
       console.error('Sign in failed:', error);

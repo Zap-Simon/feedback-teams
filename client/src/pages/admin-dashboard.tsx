@@ -499,8 +499,11 @@ export default function AdminDashboard() {
               size="sm" 
               onClick={() => {
                 if (isTeamsMode) {
-                  // In Teams mode, navigate to feedback form while keeping Teams context
-                  window.location.href = "/?teams=true";
+                  // In Teams mode, use relative navigation to stay within Teams context
+                  // Remove teams=true parameter to show feedback form instead of admin dashboard
+                  const currentUrl = new URL(window.location.href);
+                  currentUrl.searchParams.delete('teams');
+                  window.location.href = currentUrl.toString();
                 } else {
                   window.location.href = "/";
                 }

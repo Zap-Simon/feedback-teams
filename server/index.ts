@@ -6,17 +6,12 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Teams route security middleware (allow health checks to pass through)
+// Teams route security middleware
 const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  // Allow health check endpoints to bypass authentication
-  if (req.path === '/health' || req.path === '/api/health') {
-    return next();
-  }
-  
   // Allow Teams access through iframe embedding
   const userAgent = req.get('User-Agent') || '';
   const referer = req.get('Referer') || '';
-  const isDevelopment = process.env.NODE_ENV === 'development';
+  const xFrameOptions = req.get('X-Frame-Options');
   
   // Check if request is from Teams context
   const isTeamsContext = 
@@ -24,11 +19,10 @@ const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
     userAgent.includes('Microsoft') ||
     referer.includes('teams.microsoft.com') ||
     referer.includes('teams.live.com') ||
-    req.query.teams === 'true' ||
-    isDevelopment; // Allow all access in development mode
+    req.query.teams === 'true';
 
-  // Only apply restrictions in production for Teams-specific routes
-  if (req.path === '/' && req.query.teams === 'true' && !isDevelopment) {
+  // If accessing /teams route, require Teams context
+  if (req.path === '/' && req.query.teams === 'true') {
     if (!isTeamsContext) {
       return res.status(403).json({ 
         error: 'Access denied. This URL is only accessible from Microsoft Teams.',
@@ -39,25 +33,6 @@ const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
   
   next();
 };
-
-// Health check endpoints (must be before other middleware to work in both dev and production)
-app.get('/health', (req, res) => {
-  res.status(200).json({ 
-    status: 'healthy', 
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    environment: process.env.NODE_ENV || 'development'
-  });
-});
-
-app.get('/api/health', (req, res) => {
-  res.status(200).json({ 
-    status: 'healthy', 
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    environment: process.env.NODE_ENV || 'development'
-  });
-});
 
 // Apply Teams authentication middleware
 app.use(teamsAuthMiddleware);

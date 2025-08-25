@@ -6,8 +6,13 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Teams route security middleware
+// Teams route security middleware (allow health checks to pass through)
 const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  // Allow health check endpoints to bypass authentication
+  if (req.path === '/health' || req.path === '/api/health') {
+    return next();
+  }
+  
   // Allow Teams access through iframe embedding
   const userAgent = req.get('User-Agent') || '';
   const referer = req.get('Referer') || '';
@@ -33,6 +38,25 @@ const teamsAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
   
   next();
 };
+
+// Health check endpoints (must be before other middleware to work in both dev and production)
+app.get('/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'healthy', 
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'healthy', 
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
 
 // Apply Teams authentication middleware
 app.use(teamsAuthMiddleware);

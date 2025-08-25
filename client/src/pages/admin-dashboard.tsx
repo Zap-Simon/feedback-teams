@@ -498,10 +498,12 @@ export default function AdminDashboard() {
               variant="outline" 
               size="sm" 
               onClick={() => {
-                // For Teams mode, go to feedback form without teams=true to show the form
-                // For regular mode, go to regular home page
                 if (isTeamsMode) {
-                  window.location.href = "https://feedback.glaziermate.tech/";
+                  // In Teams mode, use relative navigation to stay within Teams context
+                  // Remove teams=true parameter to show feedback form instead of admin dashboard
+                  const currentUrl = new URL(window.location.href);
+                  currentUrl.searchParams.delete('teams');
+                  window.location.href = currentUrl.toString();
                 } else {
                   window.location.href = "/";
                 }

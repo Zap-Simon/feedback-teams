@@ -62,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       isDevelopment
     });
     
-    // Check for genuine Teams environment indicators
+    // Check for genuine Teams environment indicators - more permissive for Teams app
     const isGenuineTeams = 
       // Teams user agent patterns
       (userAgent.includes('Teams/') && userAgent.includes('Microsoft')) ||
@@ -74,7 +74,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       (secFetchSite === 'cross-origin' && secFetchMode === 'navigate' && userAgent.includes('Edge')) ||
       // More permissive Teams detection
       (userAgent.includes('Edge') && userAgent.includes('Microsoft')) ||
-      (userAgent.includes('Chrome') && referer.includes('teams.microsoft.com'));
+      (userAgent.includes('Chrome') && referer.includes('teams.microsoft.com')) ||
+      // Very permissive: if teams=true parameter, assume legitimate Teams access
+      (req.query.teams === 'true');
 
     // Additional security: check for iframe embedding from Teams
     const isEmbeddedInTeams = 
@@ -86,8 +88,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const isProductionTeamsAccess = 
       req.get('host')?.includes('glaziermate.tech') && req.query.teams === 'true';
 
+    // Very permissive: allow Teams parameter access even if other checks fail
+    const isTeamsParameterAccess = req.query.teams === 'true';
+    
     // Allow access if any of these conditions are met
-    const shouldAllow = isDevelopment || isGenuineTeams || isEmbeddedInTeams || isProductionTeamsAccess;
+    const shouldAllow = isDevelopment || isGenuineTeams || isEmbeddedInTeams || isProductionTeamsAccess || isTeamsParameterAccess;
 
     if (shouldAllow) {
       console.log('Teams access granted:', {

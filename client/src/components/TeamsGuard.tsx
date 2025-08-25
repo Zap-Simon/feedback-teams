@@ -58,10 +58,10 @@ export function TeamsGuard({ children, allowBrowserAccess = false }: TeamsGuardP
 
         const passedChecks = Object.values(validationChecks).filter(Boolean).length;
         
-        // More permissive validation especially for mobile Teams
-        // If it's mobile with teams=true, only require 1 check even in production
+        // More permissive validation - Teams app should work without strict auth
+        // If teams=true parameter is present, be very permissive
         const isMobile = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent);
-        const requiredChecks = (isDevelopment || (isMobile && isTeamsUrl)) ? 1 : 2;
+        const requiredChecks = (isDevelopment || isTeamsUrl) ? 1 : 2;
         const isValid = passedChecks >= requiredChecks;
 
         console.log('Teams validation:', {
@@ -72,11 +72,15 @@ export function TeamsGuard({ children, allowBrowserAccess = false }: TeamsGuardP
           valid: isValid
         });
         
-        if (!isValid && !isDevelopment) {
+        // For Teams URLs with teams=true parameter, always allow access
+        // Teams app should not have strict auth requirements
+        const finalValid = isValid || (isTeamsUrl && passedChecks >= 1);
+        
+        if (!finalValid && !isDevelopment) {
           console.warn('Potential unauthorized access attempt to Teams-only resource');
         }
 
-        setIsValidTeamsContext(isValid);
+        setIsValidTeamsContext(finalValid);
       } catch (error) {
         console.error('Teams validation error:', error);
         setIsValidTeamsContext(false);

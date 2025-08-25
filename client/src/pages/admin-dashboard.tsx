@@ -406,19 +406,38 @@ export default function AdminDashboard() {
     mergeFeedbackMutation.mutate({ targetId, sourceId });
   };
 
-  const handleRefresh = () => {
-    // Force refetch by removing from cache and refetching
-    queryClient.removeQueries({ queryKey: ["/api/feedback"] });
-    queryClient.removeQueries({ queryKey: ["/api/feedback/stats"] });
-    
-    // Then refetch immediately
-    queryClient.refetchQueries({ queryKey: ["/api/feedback"] });
-    queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] });
-    
-    toast({ 
-      title: "Refreshing submissions...",
-      description: "Loading latest feedback data."
-    });
+  const handleRefresh = async () => {
+    try {
+      // Show loading toast
+      const loadingToast = toast({ 
+        title: "Refreshing submissions...",
+        description: "Loading latest feedback data."
+      });
+
+      // Force refetch by removing from cache and refetching
+      queryClient.removeQueries({ queryKey: ["/api/feedback"] });
+      queryClient.removeQueries({ queryKey: ["/api/feedback/stats"] });
+      
+      // Then refetch immediately and wait for completion
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["/api/feedback"] }),
+        queryClient.refetchQueries({ queryKey: ["/api/feedback/stats"] })
+      ]);
+
+      // Dismiss loading toast and show success
+      loadingToast.dismiss?.();
+      toast({ 
+        title: "Submissions refreshed",
+        description: "Latest feedback data loaded successfully."
+      });
+    } catch (error) {
+      // Show error toast if refresh fails
+      toast({ 
+        title: "Refresh failed",
+        description: "Could not load latest data. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleExport = () => {
@@ -474,11 +493,20 @@ export default function AdminDashboard() {
                 Export
               </Button>
             )}
-            <Button variant="outline" size="sm" asChild>
-              <Link href={isTeamsMode ? "/?teams=true" : "/"}>
-                <ArrowLeft className="w-3 h-3 mr-1" />
-                Back
-              </Link>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                if (isTeamsMode) {
+                  window.location.href = "/?teams=true";
+                } else {
+                  window.location.href = "/";
+                }
+              }}
+              data-testid="button-back"
+            >
+              <ArrowLeft className="w-3 h-3 mr-1" />
+              Back
             </Button>
             {!isTeamsMode && (
               <Button variant="ghost" size="sm" asChild className="opacity-50 hover:opacity-80 ml-2">

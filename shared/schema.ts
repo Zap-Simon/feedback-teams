@@ -23,6 +23,12 @@ export const feedback = pgTable("feedback", {
   likesCount: integer("likes_count").default(0).notNull(),
   commentsCount: integer("comments_count").default(0).notNull(),
   
+  // Assignment fields
+  assignedTo: text("assigned_to"), // Person/user assigned to handle this feedback
+  assignedAt: timestamp("assigned_at"), // When assignment was made
+  dueDate: timestamp("due_date"), // Expected completion date
+  assignmentStatus: text("assignment_status").default("unassigned"), // unassigned, assigned, in_progress, completed
+  
   // Keep temporarily for migration - will be removed after data migration
   screenshotUrls: text("screenshot_urls").array(),
 });
@@ -151,6 +157,9 @@ export const updateFeedbackSchema = z.object({
   adminComment: z.string().optional(),
   isArchived: z.boolean().optional(),
   mergedWithId: z.string().optional(),
+  assignedTo: z.string().optional(),
+  dueDate: z.string().transform((str) => str ? new Date(str) : undefined).optional(),
+  assignmentStatus: z.enum(["unassigned", "assigned", "in_progress", "completed"]).optional(),
 });
 
 // Like schema

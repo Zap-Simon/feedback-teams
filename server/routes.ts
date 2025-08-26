@@ -326,6 +326,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Assignment API routes (admin only)
+  
+  // Assign feedback to someone
+  app.post("/api/feedback/:id/assign", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { assignedTo, dueDate } = req.body;
+      
+      const updateData = {
+        assignedTo,
+        assignedAt: new Date(),
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+        assignmentStatus: "assigned" as const
+      };
+      
+      const feedback = await storage.updateFeedback(id, updateData);
+      
+      if (!feedback) {
+        return res.status(404).json({ message: "Feedback not found" });
+      }
+      
+      res.json(feedback);
+    } catch (error) {
+      console.error("Error assigning feedback:", error);
+      res.status(500).json({ message: "Failed to assign feedback" });
+    }
+  });
+  
+  // Update assignment status
+  app.patch("/api/feedback/:id/assignment", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { assignmentStatus, dueDate } = req.body;
+      
+      const updateData: any = {};
+      if (assignmentStatus) updateData.assignmentStatus = assignmentStatus;
+      if (dueDate) updateData.dueDate = new Date(dueDate);
+      
+      const feedback = await storage.updateFeedback(id, updateData);
+      
+      if (!feedback) {
+        return res.status(404).json({ message: "Feedback not found" });
+      }
+      
+      res.json(feedback);
+    } catch (error) {
+      console.error("Error updating assignment:", error);
+      res.status(500).json({ message: "Failed to update assignment" });
+    }
+  });
+  
+  // Get assigned feedback (filtered by assignee or status)
+  app.get("/api/feedback/assigned", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const { assignedTo, status } = req.query;
+      const feedback = await storage.getAssignedFeedback(assignedTo as string, status as string);
+      res.json(feedback);
+    } catch (error) {
+      console.error("Error fetching assigned feedback:", error);
+      res.status(500).json({ message: "Failed to fetch assigned feedback" });
+    }
+  });
+  
+  // Get assignment statistics
+  app.get("/api/assignments/stats", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const stats = await storage.getAssignmentStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching assignment stats:", error);
+      res.status(500).json({ message: "Failed to fetch assignment stats" });
+    }
+  });
+
   // Handle screenshot URL normalization
   app.post("/api/feedback/normalize-screenshot", async (req: Request, res: Response) => {
     try {

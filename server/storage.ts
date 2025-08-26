@@ -77,6 +77,17 @@ export interface IStorage {
     improvements: Record<string, number>;
     newThresholds: Record<string, any>;
   }>;
+  
+  // Assignment methods
+  getAssignedFeedback(assignedTo?: string, status?: string): Promise<Feedback[]>;
+  getAssignmentStats(): Promise<{
+    total: number;
+    assigned: number;
+    inProgress: number;
+    completed: number;
+    overdue: number;
+    byAssignee: Record<string, number>;
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -145,6 +156,11 @@ export class MemStorage implements IStorage {
       commentsCount: 0,
       submitterName: insertFeedback.submitterName || null,
       mood: insertFeedback.mood || null,
+      // Assignment fields
+      assignedTo: null,
+      assignedAt: null,
+      dueDate: null,
+      assignmentStatus: "unassigned",
     };
     this.feedbackList.set(id, feedback);
     return feedback;
@@ -476,6 +492,68 @@ export class MemStorage implements IStorage {
       message: `Detection rules updated for ${shapeType} with threshold ${threshold}`
     };
   }
+  
+  // Assignment methods
+  async getAssignedFeedback(assignedTo?: string, status?: string): Promise<Feedback[]> {
+    const allFeedback = await this.getFeedback();
+    return allFeedback.filter(item => {
+      if (assignedTo && item.assignedTo !== assignedTo) return false;
+      if (status && item.assignmentStatus !== status) return false;
+      if (!assignedTo && !status && (item.assignmentStatus === 'unassigned' || !item.assignmentStatus)) return false;
+      return true;
+    });
+  }
+  
+  async getAssignmentStats(): Promise<{
+    total: number;
+    assigned: number;
+    inProgress: number;
+    completed: number;
+    overdue: number;
+    byAssignee: Record<string, number>;
+  }> {
+    const allFeedback = await this.getFeedback();
+    const now = new Date();
+    
+    const stats = {
+      total: 0,
+      assigned: 0,
+      inProgress: 0,
+      completed: 0,
+      overdue: 0,
+      byAssignee: {} as Record<string, number>
+    };
+    
+    allFeedback.forEach(item => {
+      if (item.assignmentStatus && item.assignmentStatus !== 'unassigned') {
+        stats.total++;
+        
+        switch (item.assignmentStatus) {
+          case 'assigned':
+            stats.assigned++;
+            break;
+          case 'in_progress':
+            stats.inProgress++;
+            break;
+          case 'completed':
+            stats.completed++;
+            break;
+        }
+        
+        // Check if overdue
+        if (item.dueDate && new Date(item.dueDate) < now && item.assignmentStatus !== 'completed') {
+          stats.overdue++;
+        }
+        
+        // Count by assignee
+        if (item.assignedTo) {
+          stats.byAssignee[item.assignedTo] = (stats.byAssignee[item.assignedTo] || 0) + 1;
+        }
+      }
+    });
+    
+    return stats;
+  }
 }
 
 // Database storage implementation using PostgreSQL
@@ -772,6 +850,73 @@ export class DatabaseStorage implements IStorage {
       success: true,
       message: `Detection rules updated for ${shapeType} with threshold ${threshold}`
     };
+  }
+  
+  // Assignment methods
+  async getAssignedFeedback(assignedTo?: string, status?: string): Promise<Feedback[]> {
+    let query = db.select().from(feedback);
+    
+    if (assignedTo) {
+      query = query.where(eq(feedback.assignedTo, assignedTo)) as any;
+    } else if (status) {
+      query = query.where(eq(feedback.assignmentStatus, status)) as any;
+    } else {
+      // Get all assigned feedback (not unassigned)
+      query = query.where(sql`${feedback.assignmentStatus} != 'unassigned' AND ${feedback.assignmentStatus} IS NOT NULL`) as any;
+    }
+    
+    return await query.orderBy(desc(feedback.submittedAt));
+  }
+  
+  async getAssignmentStats(): Promise<{
+    total: number;
+    assigned: number;
+    inProgress: number;
+    completed: number;
+    overdue: number;
+    byAssignee: Record<string, number>;
+  }> {
+    const allFeedback = await db.select().from(feedback);
+    const now = new Date();
+    
+    const stats = {
+      total: 0,
+      assigned: 0,
+      inProgress: 0,
+      completed: 0,
+      overdue: 0,
+      byAssignee: {} as Record<string, number>
+    };
+    
+    allFeedback.forEach(item => {
+      if (item.assignmentStatus && item.assignmentStatus !== 'unassigned') {
+        stats.total++;
+        
+        switch (item.assignmentStatus) {
+          case 'assigned':
+            stats.assigned++;
+            break;
+          case 'in_progress':
+            stats.inProgress++;
+            break;
+          case 'completed':
+            stats.completed++;
+            break;
+        }
+        
+        // Check if overdue
+        if (item.dueDate && new Date(item.dueDate) < now && item.assignmentStatus !== 'completed') {
+          stats.overdue++;
+        }
+        
+        // Count by assignee
+        if (item.assignedTo) {
+          stats.byAssignee[item.assignedTo] = (stats.byAssignee[item.assignedTo] || 0) + 1;
+        }
+      }
+    });
+    
+    return stats;
   }
 }
 

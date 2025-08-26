@@ -22,6 +22,10 @@ import {
   Send,
   ChevronDown,
   ChevronUp,
+  UserPlus,
+  Calendar,
+  Clock,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -58,6 +62,11 @@ interface EditingFeedback {
   title: string;
   adminComment: string;
   isArchived: boolean;
+}
+
+interface AssignmentForm {
+  assignedTo: string;
+  dueDate: string;
 }
 
 // Comments component for displaying feedback comments
@@ -124,6 +133,8 @@ export default function AdminDashboard() {
   const [newComments, setNewComments] = useState<Record<string, string>>({});
   const [commenterNames, setCommenterNames] = useState<Record<string, string>>({});
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [assignmentForms, setAssignmentForms] = useState<Record<string, AssignmentForm>>({});
+  const [showAssignmentForm, setShowAssignmentForm] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -134,6 +145,12 @@ export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: isTeamsMode ? ["/api/feedback/stats?teams=true"] : ["/api/feedback/stats"],
     enabled: canAccessData,
+  });
+  
+  // Assignment stats (only for admin, not Teams mode)
+  const { data: assignmentStats, isLoading: assignmentStatsLoading } = useQuery({
+    queryKey: ["/api/assignments/stats"],
+    enabled: canAccessData && !isTeamsMode,
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({
@@ -170,6 +187,13 @@ export default function AdminDashboard() {
         break;
       case "archived":
         filtered = feedback.filter(item => item.isArchived);
+        break;
+      case "assigned":
+        filtered = feedback.filter(item => 
+          item.assignmentStatus && 
+          item.assignmentStatus !== "unassigned" && 
+          !item.isArchived
+        );
         break;
       case "recent":
         filtered = feedback.filter(item => !item.isArchived)
@@ -233,6 +257,29 @@ export default function AdminDashboard() {
     },
     onError: () => {
       toast({ title: "Failed to merge feedback", variant: "destructive" });
+    },
+  });
+  
+  // Assignment mutation
+  const assignFeedbackMutation = useMutation({
+    mutationFn: async ({ id, assignedTo, dueDate }: { id: string; assignedTo: string; dueDate?: string }) => {
+      const response = await apiRequest("POST", `/api/feedback/${id}/assign`, {
+        assignedTo,
+        dueDate: dueDate || null,
+      });
+      if (!response.ok) throw new Error("Failed to assign feedback");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/assignments/stats"] });
+      setShowAssignmentForm({});
+      setAssignmentForms({});
+      toast({ title: "Feedback assigned successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to assign feedback", variant: "destructive" });
     },
   });
 
@@ -366,6 +413,50 @@ export default function AdminDashboard() {
     const [targetId, sourceId] = selectedForMerge;
     mergeFeedbackMutation.mutate({ targetId, sourceId });
   };
+  
+  // Assignment handlers
+  const toggleAssignmentForm = (feedbackId: string) => {
+    setShowAssignmentForm(prev => ({
+      ...prev,
+      [feedbackId]: !prev[feedbackId]
+    }));
+    
+    // Initialize form with current assignment data if exists
+    if (!assignmentForms[feedbackId]) {
+      const item = filteredFeedback.find(f => f.id === feedbackId);
+      setAssignmentForms(prev => ({
+        ...prev,
+        [feedbackId]: {
+          assignedTo: item?.assignedTo || '',
+          dueDate: item?.dueDate ? format(new Date(item.dueDate), 'yyyy-MM-dd') : ''
+        }
+      }));
+    }
+  };
+  
+  const updateAssignmentForm = (feedbackId: string, field: keyof AssignmentForm, value: string) => {
+    setAssignmentForms(prev => ({
+      ...prev,
+      [feedbackId]: {
+        ...prev[feedbackId],
+        [field]: value
+      }
+    }));
+  };
+  
+  const handleAssign = (feedbackId: string) => {
+    const form = assignmentForms[feedbackId];
+    if (!form?.assignedTo.trim()) {
+      toast({ title: "Please enter a person to assign to", variant: "destructive" });
+      return;
+    }
+    
+    assignFeedbackMutation.mutate({
+      id: feedbackId,
+      assignedTo: form.assignedTo.trim(),
+      dueDate: form.dueDate || undefined
+    });
+  };
 
   const handleExport = () => {
     if (!feedback) return;
@@ -464,6 +555,7 @@ export default function AdminDashboard() {
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
             {[
               { id: "recent", label: "Recent" },
+              { id: "assigned", label: "Assigned", count: (assignmentStats as any)?.total || 0 },
               { id: "archived", label: "Archived", count: (stats as any)?.archived },
             ].map((tab) => (
               <Button
@@ -695,7 +787,102 @@ export default function AdminDashboard() {
                           </Button>
                         </div>
                       </div>
-                    ) : (
+                    ) : null}
+                    
+                    {/* Assignment Controls - only show for admin, not Teams mode */}
+                    {!isTeamsMode && !editingFeedback && (
+                      <div className="border-t pt-3">
+                        {/* Current Assignment Display */}
+                        {item.assignmentStatus && item.assignmentStatus !== 'unassigned' && (
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            <Badge variant="outline" className="text-xs">
+                              <User className="w-3 h-3 mr-1" />
+                              {item.assignedTo || 'Unassigned'}
+                            </Badge>
+                            <Badge 
+                              variant={item.assignmentStatus === 'completed' ? 'default' : 
+                                     item.assignmentStatus === 'in_progress' ? 'secondary' : 'outline'} 
+                              className="text-xs"
+                            >
+                              {item.assignmentStatus?.replace('_', ' ')}
+                            </Badge>
+                            {item.dueDate && (
+                              <Badge variant="outline" className="text-xs">
+                                <Calendar className="w-3 h-3 mr-1" />
+                                Due: {format(new Date(item.dueDate), 'MMM d, yyyy')}
+                              </Badge>
+                            )}
+                            {item.dueDate && new Date(item.dueDate) < new Date() && item.assignmentStatus !== 'completed' && (
+                              <Badge variant="destructive" className="text-xs">
+                                <Clock className="w-3 h-3 mr-1" />
+                                Overdue
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                        
+                        {/* Assignment Form Toggle */}
+                        <div className="flex items-center justify-between">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => toggleAssignmentForm(item.id)}
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          >
+                            <UserPlus className="w-4 h-4 mr-1" />
+                            {item.assignmentStatus === 'unassigned' || !item.assignmentStatus ? 'Assign' : 'Reassign'}
+                          </Button>
+                        </div>
+                        
+                        {/* Assignment Form */}
+                        {showAssignmentForm[item.id] && (
+                          <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="text-sm font-medium text-gray-700">Assign to</label>
+                                <Input
+                                  placeholder="Enter person name..."
+                                  value={assignmentForms[item.id]?.assignedTo || ''}
+                                  onChange={(e) => updateAssignmentForm(item.id, 'assignedTo', e.target.value)}
+                                  className="mt-1"
+                                  data-testid={`input-assign-person-${item.id}`}
+                                />
+                              </div>
+                              <div>
+                                <label className="text-sm font-medium text-gray-700">Due Date</label>
+                                <Input
+                                  type="date"
+                                  value={assignmentForms[item.id]?.dueDate || ''}
+                                  onChange={(e) => updateAssignmentForm(item.id, 'dueDate', e.target.value)}
+                                  className="mt-1"
+                                  data-testid={`input-due-date-${item.id}`}
+                                />
+                              </div>
+                            </div>
+                            <div className="flex space-x-2 mt-3">
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleAssign(item.id)}
+                                disabled={assignFeedbackMutation.isPending}
+                                data-testid={`button-assign-${item.id}`}
+                              >
+                                <UserPlus className="w-4 h-4 mr-1" />
+                                {assignFeedbackMutation.isPending ? 'Assigning...' : 'Assign'}
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => setShowAssignmentForm(prev => ({ ...prev, [item.id]: false }))}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {!editingFeedback && (
                       <div className="space-y-3">
                         {/* Title */}
                         {item.title && (

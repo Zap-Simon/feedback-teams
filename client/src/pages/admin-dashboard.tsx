@@ -410,8 +410,8 @@ export default function AdminDashboard() {
             )}
             <Button variant="outline" size="sm" asChild>
               <Link href={isTeamsMode ? "/?teams=true" : "/"}>
-                <ArrowLeft className="w-3 h-3 mr-1" />
-                Back
+                <MessageSquare className="w-3 h-3 mr-1" />
+                Submit Feedback
               </Link>
             </Button>
             {!isTeamsMode && (

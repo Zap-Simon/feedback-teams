@@ -408,7 +408,7 @@ export default function AdminDashboard() {
                 Export
               </Button>
             )}
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="default" size="sm" asChild className="bg-blue-600 hover:bg-blue-700 text-white">
               <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <MessageSquare className="w-3 h-3 mr-1" />
                 Submit Feedback

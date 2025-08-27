@@ -569,14 +569,9 @@ export default function AdminDashboard() {
             className="whitespace-nowrap"
           >
             Overview
-            <div className="ml-1 flex flex-col items-center">
-              <Badge variant="secondary" className="text-xs">
-                {(stats as any)?.total || 0}
-              </Badge>
-              <span className="text-[10px] text-gray-500">
-                {categoryAssignmentCounts.all.assigned}/{categoryAssignmentCounts.all.total} assigned
-              </span>
-            </div>
+            <Badge variant="secondary" className="ml-1 text-xs">
+              {(stats as any)?.total || 0}
+            </Badge>
           </Button>
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
@@ -595,14 +590,9 @@ export default function AdminDashboard() {
                   className="whitespace-nowrap"
                 >
                   {tab.label}
-                  <div className="ml-1 flex flex-col items-center">
-                    <Badge variant="secondary" className="text-xs">
-                      {tab.count || 0}
-                    </Badge>
-                    <span className="text-[10px] text-gray-500">
-                      {assignmentCount?.assigned || 0}/{assignmentCount?.total || 0} assigned
-                    </span>
-                  </div>
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {tab.count || 0}
+                  </Badge>
                 </Button>
               );
             })}
@@ -625,16 +615,9 @@ export default function AdminDashboard() {
                 >
                   {tab.label}
                   {tab.count !== null && tab.count !== undefined && (
-                    <div className="ml-1 flex flex-col items-center">
-                      <Badge variant="secondary" className="text-xs">
-                        {tab.count}
-                      </Badge>
-                      {assignmentCount && (
-                        <span className="text-[10px] text-gray-500">
-                          {assignmentCount.assigned}/{assignmentCount.total} assigned
-                        </span>
-                      )}
-                    </div>
+                    <Badge variant="secondary" className="ml-1 text-xs">
+                      {tab.count}
+                    </Badge>
                   )}
                 </Button>
               );
@@ -688,7 +671,20 @@ export default function AdminDashboard() {
         {/* Actions (only show for category views, not recent, and not in Teams mode) */}
         {currentView !== "dashboard" && currentView !== "recent" && !isTeamsMode && (
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
+              {(() => {
+                const assignmentCount = categoryAssignmentCounts[currentView as keyof typeof categoryAssignmentCounts];
+                if (assignmentCount) {
+                  return (
+                    <Badge variant="outline" className="text-xs">
+                      {assignmentCount.assigned}/{assignmentCount.total} assigned
+                    </Badge>
+                  );
+                }
+                return null;
+              })()}
+            </div>
             <div className="flex gap-2">
               {currentView !== "archived" && (
                 <Button 

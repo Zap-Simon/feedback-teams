@@ -238,13 +238,22 @@ export default function AdminDashboard() {
           !item.isArchived
         );
         break;
+      case "needs_assignment":
+        filtered = feedback.filter(item => 
+          (!item.assignmentStatus || item.assignmentStatus === "unassigned") && 
+          !item.isArchived
+        );
+        break;
       case "recent":
         filtered = feedback.filter(item => !item.isArchived)
           .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
           .slice(0, 10); // Recent 10 items
         break;
-      default: // dashboard view
-        filtered = feedback.filter(item => !item.isArchived);
+      default: // needs_assignment view
+        filtered = feedback.filter(item => 
+          (!item.assignmentStatus || item.assignmentStatus === "unassigned") && 
+          !item.isArchived
+        );
         break;
     }
     
@@ -563,14 +572,14 @@ export default function AdminDashboard() {
         {/* Navigation Tabs */}
         <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
           <Button
-            variant={currentView === "dashboard" ? "default" : "outline"}
+            variant={currentView === "needs_assignment" ? "default" : "outline"}
             size="sm"
-            onClick={() => setCurrentView("dashboard")}
+            onClick={() => setCurrentView("needs_assignment")}
             className="whitespace-nowrap"
           >
-            Overview
+            Needs Assignment
             <Badge variant="secondary" className="ml-1 text-xs">
-              {(stats as any)?.total || 0}
+              {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
             </Badge>
           </Button>
           
@@ -669,7 +678,7 @@ export default function AdminDashboard() {
         )}
 
         {/* Actions (only show for category views, not recent, and not in Teams mode) */}
-        {currentView !== "dashboard" && currentView !== "recent" && !isTeamsMode && (
+        {currentView !== "dashboard" && currentView !== "recent" && currentView !== "needs_assignment" && !isTeamsMode && (
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-semibold capitalize">{currentView}</h2>

@@ -172,6 +172,46 @@ export default function AdminDashboard() {
   });
 
   // Filter feedback based on current view and archived status
+  // Calculate assignment counts for each category
+  const getCategoryAssignmentCounts = () => {
+    if (!feedback) return {};
+    
+    const counts = {
+      ideas: { total: 0, assigned: 0 },
+      confusion: { total: 0, assigned: 0 },
+      issues: { total: 0, assigned: 0 },
+      archived: { total: 0, assigned: 0 },
+      all: { total: 0, assigned: 0 }
+    };
+    
+    feedback.forEach(item => {
+      const isAssigned = item.assignmentStatus && item.assignmentStatus !== 'unassigned';
+      
+      if (item.isArchived) {
+        counts.archived.total++;
+        if (isAssigned) counts.archived.assigned++;
+      } else {
+        counts.all.total++;
+        if (isAssigned) counts.all.assigned++;
+        
+        if (item.category === 'ideas') {
+          counts.ideas.total++;
+          if (isAssigned) counts.ideas.assigned++;
+        } else if (item.category === 'confusion') {
+          counts.confusion.total++;
+          if (isAssigned) counts.confusion.assigned++;
+        } else if (item.category === 'issues') {
+          counts.issues.total++;
+          if (isAssigned) counts.issues.assigned++;
+        }
+      }
+    });
+    
+    return counts;
+  };
+  
+  const categoryAssignmentCounts = getCategoryAssignmentCounts();
+
   const getFilteredFeedback = () => {
     if (!feedback) return [];
     
@@ -529,9 +569,14 @@ export default function AdminDashboard() {
             className="whitespace-nowrap"
           >
             Overview
-            <Badge variant="secondary" className="ml-1 text-xs">
-              {(stats as any)?.total || 0}
-            </Badge>
+            <div className="ml-1 flex flex-col items-center">
+              <Badge variant="secondary" className="text-xs">
+                {(stats as any)?.total || 0}
+              </Badge>
+              <span className="text-[10px] text-gray-500">
+                {categoryAssignmentCounts.all.assigned}/{categoryAssignmentCounts.all.total} assigned
+              </span>
+            </div>
           </Button>
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
@@ -539,20 +584,28 @@ export default function AdminDashboard() {
               { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
               { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
               { id: "issues", label: "Issues", count: (stats as any)?.issues },
-            ].map((tab) => (
-              <Button
-                key={tab.id}
-                variant={currentView === tab.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCurrentView(tab.id)}
-                className="whitespace-nowrap"
-              >
-                {tab.label}
-                <Badge variant="secondary" className="ml-1 text-xs">
-                  {tab.count || 0}
-                </Badge>
-              </Button>
-            ))}
+            ].map((tab) => {
+              const assignmentCount = categoryAssignmentCounts[tab.id as keyof typeof categoryAssignmentCounts];
+              return (
+                <Button
+                  key={tab.id}
+                  variant={currentView === tab.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentView(tab.id)}
+                  className="whitespace-nowrap"
+                >
+                  {tab.label}
+                  <div className="ml-1 flex flex-col items-center">
+                    <Badge variant="secondary" className="text-xs">
+                      {tab.count || 0}
+                    </Badge>
+                    <span className="text-[10px] text-gray-500">
+                      {assignmentCount?.assigned || 0}/{assignmentCount?.total || 0} assigned
+                    </span>
+                  </div>
+                </Button>
+              );
+            })}
           </div>
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
@@ -560,22 +613,32 @@ export default function AdminDashboard() {
               { id: "recent", label: "Recent" },
               { id: "assigned", label: "Assigned", count: (assignmentStats as any)?.total || 0 },
               { id: "archived", label: "Archived", count: (stats as any)?.archived },
-            ].map((tab) => (
-              <Button
-                key={tab.id}
-                variant={currentView === tab.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCurrentView(tab.id)}
-                className="whitespace-nowrap"
-              >
-                {tab.label}
-                {tab.count !== null && tab.count !== undefined && (
-                  <Badge variant="secondary" className="ml-1 text-xs">
-                    {tab.count}
-                  </Badge>
-                )}
-              </Button>
-            ))}
+            ].map((tab) => {
+              const assignmentCount = tab.id === 'archived' ? categoryAssignmentCounts.archived : null;
+              return (
+                <Button
+                  key={tab.id}
+                  variant={currentView === tab.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentView(tab.id)}
+                  className="whitespace-nowrap"
+                >
+                  {tab.label}
+                  {tab.count !== null && tab.count !== undefined && (
+                    <div className="ml-1 flex flex-col items-center">
+                      <Badge variant="secondary" className="text-xs">
+                        {tab.count}
+                      </Badge>
+                      {assignmentCount && (
+                        <span className="text-[10px] text-gray-500">
+                          {assignmentCount.assigned}/{assignmentCount.total} assigned
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </Button>
+              );
+            })}
           </div>
         </div>
 

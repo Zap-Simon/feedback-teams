@@ -750,12 +750,14 @@ export default function AdminDashboard() {
               </div>
             ) : (
               filteredFeedback.map((item) => (
-                <div key={item.id} className={`p-3 sm:p-4 hover:bg-gray-50 transition-colors border-l-4 ${
+                <div key={item.id} className={`p-3 sm:p-4 transition-colors border-l-4 ${
                   mergeMode && selectedForMerge.includes(item.id) 
                     ? "border-l-blue-500 bg-blue-50" 
                     : item.isArchived 
-                      ? "border-l-gray-400" 
-                      : "border-l-transparent hover:border-l-primary"
+                      ? "border-l-gray-400 hover:bg-gray-50" 
+                      : item.assignmentStatus && item.assignmentStatus !== 'unassigned'
+                        ? "border-l-green-500 bg-green-50 hover:bg-green-100"
+                        : "border-l-transparent hover:border-l-primary hover:bg-gray-50"
                 }`}>
                   <div className="space-y-3">
                     {/* Header with actions */}

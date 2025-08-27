@@ -135,6 +135,9 @@ export default function AdminDashboard() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [assignmentForms, setAssignmentForms] = useState<Record<string, AssignmentForm>>({});
   const [showAssignmentForm, setShowAssignmentForm] = useState<Record<string, boolean>>({});
+  
+  // Team members for assignment
+  const teamMembers = ['Simon Hubbard', 'Teresa Poole', 'James Waites', 'Hoani Hunt'];
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -837,16 +840,24 @@ export default function AdminDashboard() {
                         {/* Assignment Form */}
                         {showAssignmentForm[item.id] && (
                           <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-3">
                               <div>
-                                <label className="text-sm font-medium text-gray-700">Assign to</label>
-                                <Input
-                                  placeholder="Enter person name..."
-                                  value={assignmentForms[item.id]?.assignedTo || ''}
-                                  onChange={(e) => updateAssignmentForm(item.id, 'assignedTo', e.target.value)}
-                                  className="mt-1"
-                                  data-testid={`input-assign-person-${item.id}`}
-                                />
+                                <label className="text-sm font-medium text-gray-700 mb-2 block">Assign to</label>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {teamMembers.map((member) => (
+                                    <Button
+                                      key={member}
+                                      variant={assignmentForms[item.id]?.assignedTo === member ? "default" : "outline"}
+                                      size="sm"
+                                      onClick={() => updateAssignmentForm(item.id, 'assignedTo', member)}
+                                      className="text-left justify-start h-auto py-2 px-3"
+                                      data-testid={`button-assign-${member.toLowerCase().replace(' ', '-')}-${item.id}`}
+                                    >
+                                      <User className="w-4 h-4 mr-2" />
+                                      {member}
+                                    </Button>
+                                  ))}
+                                </div>
                               </div>
                               <div>
                                 <label className="text-sm font-medium text-gray-700">Due Date</label>

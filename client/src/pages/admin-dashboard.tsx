@@ -673,7 +673,7 @@ export default function AdminDashboard() {
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
-              {(() => {
+              {(['ideas', 'confusion', 'issues'].includes(currentView)) && (() => {
                 const assignmentCount = categoryAssignmentCounts[currentView as keyof typeof categoryAssignmentCounts];
                 if (assignmentCount) {
                   return (

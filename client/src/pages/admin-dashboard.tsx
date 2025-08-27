@@ -765,7 +765,9 @@ export default function AdminDashboard() {
                     : item.isArchived 
                       ? "border-l-gray-400 hover:bg-gray-50" 
                       : item.assignmentStatus && item.assignmentStatus !== 'unassigned'
-                        ? "border-l-green-500 bg-green-50 hover:bg-green-100"
+                        ? (item.dueDate && new Date(item.dueDate) < new Date() && item.assignmentStatus !== 'completed'
+                          ? "border-l-red-500 bg-red-50 hover:bg-red-100"
+                          : "border-l-green-500 bg-green-50 hover:bg-green-100")
                         : "border-l-transparent hover:border-l-primary hover:bg-gray-50"
                 }`}>
                   <div className="space-y-3">

@@ -642,7 +642,7 @@ export default function AdminDashboard() {
 
           {/* Admin workflow tabs - right side on desktop, below on mobile */}
           {!isTeamsMode && (
-            <div className="flex space-x-1 bg-gray-50 rounded-md p-1 w-fit">
+            <div className="flex space-x-1 bg-gray-50 rounded-md p-1 w-fit mx-auto lg:mx-0">
               <div className="flex">
                 <Button
                   variant={currentView === "needs_assignment" ? "default" : "ghost"}

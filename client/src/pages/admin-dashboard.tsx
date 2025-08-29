@@ -765,35 +765,44 @@ export default function AdminDashboard() {
                 ).length;
                 
                 return (
-                  <ToggleGroup 
-                    type="single" 
-                    value={assignedFilter} 
-                    onValueChange={(value) => value && setAssignedFilter(value as 'all' | 'overdue' | 'completed')}
-                    className="bg-gray-100 p-1 rounded-md"
-                  >
-                    <ToggleGroupItem 
-                      value="all" 
-                      className="text-xs data-[state=on]:bg-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm"
-                    >
-                      All ({allAssigned.length})
-                    </ToggleGroupItem>
-                    {overdue > 0 && (
-                      <ToggleGroupItem 
-                        value="overdue" 
-                        className="text-xs data-[state=on]:bg-red-500 data-[state=on]:text-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm text-red-600 hover:bg-red-50"
+                  <div className="flex items-center">
+                    <div className="inline-flex bg-gray-50 border border-gray-200 rounded-md p-0.5">
+                      <button
+                        onClick={() => setAssignedFilter('all')}
+                        className={`text-xs px-2 py-0.5 rounded transition-colors ${
+                          assignedFilter === 'all'
+                            ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                        }`}
                       >
-                        Overdue ({overdue})
-                      </ToggleGroupItem>
-                    )}
-                    {completed > 0 && (
-                      <ToggleGroupItem 
-                        value="completed" 
-                        className="text-xs data-[state=on]:bg-green-500 data-[state=on]:text-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm text-green-600 hover:bg-green-50"
-                      >
-                        Done ({completed})
-                      </ToggleGroupItem>
-                    )}
-                  </ToggleGroup>
+                        All ({allAssigned.length})
+                      </button>
+                      {overdue > 0 && (
+                        <button
+                          onClick={() => setAssignedFilter('overdue')}
+                          className={`text-xs px-2 py-0.5 rounded ml-0.5 transition-colors ${
+                            assignedFilter === 'overdue'
+                              ? 'bg-red-500 text-white shadow-sm'
+                              : 'text-red-600 hover:bg-red-50'
+                          }`}
+                        >
+                          Overdue ({overdue})
+                        </button>
+                      )}
+                      {completed > 0 && (
+                        <button
+                          onClick={() => setAssignedFilter('completed')}
+                          className={`text-xs px-2 py-0.5 rounded ml-0.5 transition-colors ${
+                            assignedFilter === 'completed'
+                              ? 'bg-green-500 text-white shadow-sm'
+                              : 'text-green-600 hover:bg-green-50'
+                          }`}
+                        >
+                          Done ({completed})
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 );
               })()}
             </div>

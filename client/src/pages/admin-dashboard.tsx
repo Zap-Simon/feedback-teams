@@ -124,7 +124,7 @@ export default function AdminDashboard() {
   
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [currentView, setCurrentView] = useState<string>("needs_assignment"); // "needs_assignment", "ideas", "confusion", "issues", "archived", "recent"
+  const [currentView, setCurrentView] = useState<string>("recent"); // "recent", "ideas", "confusion", "issues", "needs_assignment", "assigned", "archived"
   const [showArchived, setShowArchived] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<EditingFeedback | null>(null);
   const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);
@@ -572,15 +572,12 @@ export default function AdminDashboard() {
         {/* Navigation Tabs */}
         <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
           <Button
-            variant={currentView === "needs_assignment" ? "default" : "outline"}
+            variant={currentView === "recent" ? "default" : "outline"}
             size="sm"
-            onClick={() => setCurrentView("needs_assignment")}
+            onClick={() => setCurrentView("recent")}
             className="whitespace-nowrap"
           >
-            Needs Assignment
-            <Badge variant="secondary" className="ml-1 text-xs">
-              {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
-            </Badge>
+            Recent
           </Button>
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
@@ -609,7 +606,7 @@ export default function AdminDashboard() {
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
             {[
-              { id: "recent", label: "Recent" },
+              { id: "needs_assignment", label: "Needs Assignment", count: categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0 },
               { id: "assigned", label: "Assigned", count: (assignmentStats as any)?.total || 0 },
               { id: "archived", label: "Archived", count: (stats as any)?.archived },
             ].map((tab) => {

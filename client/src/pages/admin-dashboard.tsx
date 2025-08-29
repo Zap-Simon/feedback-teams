@@ -236,7 +236,12 @@ export default function AdminDashboard() {
           item.assignmentStatus && 
           item.assignmentStatus !== "unassigned" && 
           !item.isArchived
-        );
+        ).sort((a, b) => {
+          // Sort by due date - earliest first, no due date goes to end
+          const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+          const bDate = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+          return aDate - bDate;
+        });
         break;
       case "needs_assignment":
         filtered = feedback.filter(item => 

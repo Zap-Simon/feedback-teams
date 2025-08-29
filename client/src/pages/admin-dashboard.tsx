@@ -696,6 +696,8 @@ export default function AdminDashboard() {
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-semibold capitalize">{currentView}</h2>
+              
+              {/* Category assignment counts */}
               {(['ideas', 'confusion', 'issues'].includes(currentView)) && (() => {
                 const assignmentCount = categoryAssignmentCounts[currentView as keyof typeof categoryAssignmentCounts];
                 if (assignmentCount) {
@@ -707,6 +709,43 @@ export default function AdminDashboard() {
                 }
                 return null;
               })()}
+              
+              {/* Assigned page status badges */}
+              {currentView === "assigned" && (
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-xs">
+                    {filteredFeedback.length} total
+                  </Badge>
+                  {(() => {
+                    const overdue = filteredFeedback.filter(item => 
+                      item.dueDate && 
+                      new Date(item.dueDate) < new Date() && 
+                      item.assignmentStatus !== 'completed'
+                    ).length;
+                    if (overdue > 0) {
+                      return (
+                        <Badge variant="destructive" className="text-xs">
+                          {overdue} overdue
+                        </Badge>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {(() => {
+                    const completed = filteredFeedback.filter(item => 
+                      item.assignmentStatus === 'completed'
+                    ).length;
+                    if (completed > 0) {
+                      return (
+                        <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
+                          {completed} completed
+                        </Badge>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+              )}
             </div>
             <div className="flex gap-2">
               {currentView !== "archived" && (

@@ -1071,9 +1071,6 @@ export default function AdminDashboard() {
                               {item.submitterName && (
                                 <span>By: {item.submitterName}</span>
                               )}
-                            </div>
-                            
-                            <div className="flex items-center space-x-3">
                               <button
                                 className="flex items-center space-x-1 text-gray-500 hover:text-red-500 transition-colors"
                                 onClick={() => !likeMutation.isPending && handleLike(item.id)}
@@ -1082,7 +1079,9 @@ export default function AdminDashboard() {
                                 <Heart className={`w-4 h-4 ${item.likesCount > 0 ? 'text-red-500 fill-current' : ''}`} />
                                 <span>{item.likesCount || 0}</span>
                               </button>
-                              
+                            </div>
+                            
+                            <div className="flex items-center space-x-3">
                               {item.commentsCount > 0 && (
                                 <Button 
                                   variant="ghost" 

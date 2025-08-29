@@ -124,7 +124,7 @@ export default function AdminDashboard() {
   
   const { isAuthenticated, isLoading, signIn } = useAzureAuth();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [currentView, setCurrentView] = useState<string>("dashboard"); // "dashboard", "ideas", "confusion", "issues", "archived", "recent"
+  const [currentView, setCurrentView] = useState<string>("needs_assignment"); // "needs_assignment", "ideas", "confusion", "issues", "archived", "recent"
   const [showArchived, setShowArchived] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<EditingFeedback | null>(null);
   const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);

@@ -601,45 +601,55 @@ export default function AdminDashboard() {
               </Button>
             );
           })}
-          
-          {/* Assignment workflow - visually merged buttons */}
-          <div className="flex">
-            <Button
-              variant={currentView === "needs_assignment" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentView("needs_assignment")}
-              className="whitespace-nowrap rounded-r-none border-r-0"
-            >
-              Unassigned
-              <Badge variant="secondary" className="ml-1 text-xs">
-                {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
-              </Badge>
-            </Button>
-            <Button
-              variant={currentView === "assigned" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentView("assigned")}
-              className="whitespace-nowrap rounded-l-none"
-            >
-              Assigned
-              <Badge variant="secondary" className="ml-1 text-xs">
-                {(assignmentStats as any)?.total || 0}
-              </Badge>
-            </Button>
-          </div>
-          
-          <Button
-            variant={currentView === "archived" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setCurrentView("archived")}
-            className="whitespace-nowrap"
-          >
-            Archived
-            <Badge variant="secondary" className="ml-1 text-xs">
-              {(stats as any)?.archived || 0}
-            </Badge>
-          </Button>
         </div>
+
+        {/* Admin Workflow Tabs - Only show for admin, not Teams */}
+        {!isTeamsMode && (
+          <div className="border-t pt-3">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-sm font-medium text-gray-600">Assignment Workflow:</span>
+            </div>
+            <div className="flex space-x-1">
+              {/* Assignment workflow - visually merged buttons */}
+              <div className="flex">
+                <Button
+                  variant={currentView === "needs_assignment" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentView("needs_assignment")}
+                  className="whitespace-nowrap rounded-r-none border-r-0"
+                >
+                  Unassigned
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
+                  </Badge>
+                </Button>
+                <Button
+                  variant={currentView === "assigned" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentView("assigned")}
+                  className="whitespace-nowrap rounded-l-none"
+                >
+                  Assigned
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {(assignmentStats as any)?.total || 0}
+                  </Badge>
+                </Button>
+              </div>
+              
+              <Button
+                variant={currentView === "archived" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCurrentView("archived")}
+                className="whitespace-nowrap"
+              >
+                Archived
+                <Badge variant="secondary" className="ml-1 text-xs">
+                  {(stats as any)?.archived || 0}
+                </Badge>
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Stats Overview (only show on dashboard view) */}
         {currentView === "dashboard" && (

@@ -574,6 +574,17 @@ export default function AdminDashboard() {
             <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
           </div>
           <div className="flex space-x-1">
+            {!isTeamsMode && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleExport}
+                className="text-xs p-2"
+                title="Export all feedback to CSV (includes archived items)"
+              >
+                <Download className="w-3 h-3" />
+              </Button>
+            )}
             <Button variant="default" size="sm" asChild className="bg-blue-600 hover:bg-blue-700 text-white">
               <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <MessageSquare className="w-3 h-3 mr-1" />
@@ -808,42 +819,27 @@ export default function AdminDashboard() {
               </h3>
               
               {/* Content actions */}
-              {!isTeamsMode && (
+              {/* Merge mode controls - content-specific actions */}
+              {currentView !== "archived" && !isTeamsMode && (
                 <div className="flex items-center gap-1">
-                  {/* Export button - exports all feedback including archived */}
                   <Button 
-                    variant="ghost" 
+                    variant={mergeMode ? "default" : "ghost"} 
                     size="sm" 
-                    onClick={handleExport}
-                    className="text-xs p-2"
-                    title="Export all feedback to CSV (includes archived items)"
+                    onClick={() => {
+                      setMergeMode(!mergeMode);
+                      setSelectedForMerge([]);
+                    }}
+                    className="text-xs"
                   >
-                    <Download className="w-3 h-3" />
+                    <Merge className="w-3 h-3 mr-1" />
+                    {mergeMode ? "Cancel" : "Merge"}
                   </Button>
                   
-                  {/* Merge mode controls */}
-                  {currentView !== "archived" && (
-                    <>
-                      <Button 
-                        variant={mergeMode ? "default" : "ghost"} 
-                        size="sm" 
-                        onClick={() => {
-                          setMergeMode(!mergeMode);
-                          setSelectedForMerge([]);
-                        }}
-                        className="text-xs"
-                      >
-                        <Merge className="w-3 h-3 mr-1" />
-                        {mergeMode ? "Cancel" : "Merge"}
-                      </Button>
-                      
-                      {mergeMode && selectedForMerge.length === 2 && (
-                        <Button size="sm" onClick={handleMerge} className="text-xs">
-                          <Check className="w-3 h-3 mr-1" />
-                          Merge
-                        </Button>
-                      )}
-                    </>
+                  {mergeMode && selectedForMerge.length === 2 && (
+                    <Button size="sm" onClick={handleMerge} className="text-xs">
+                      <Check className="w-3 h-3 mr-1" />
+                      Merge
+                    </Button>
                   )}
                 </div>
               )}

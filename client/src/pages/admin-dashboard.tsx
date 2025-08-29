@@ -812,6 +812,14 @@ export default function AdminDashboard() {
                         <div className="flex items-center space-x-1">
                           <Button 
                             variant="ghost" 
+                            size="sm"
+                            onClick={() => toggleAssignmentForm(item.id)}
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          >
+                            <UserPlus className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
                             size="sm" 
                             onClick={() => handleEdit(item)}
                             disabled={editingFeedback?.id === item.id}
@@ -910,18 +918,6 @@ export default function AdminDashboard() {
                           </div>
                         )}
                         
-                        {/* Assignment Form Toggle */}
-                        <div className="flex items-center justify-between">
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => toggleAssignmentForm(item.id)}
-                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                          >
-                            <UserPlus className="w-4 h-4 mr-1" />
-                            {item.assignmentStatus === 'unassigned' || !item.assignmentStatus ? 'Assign' : 'Reassign'}
-                          </Button>
-                        </div>
                         
                         {/* Assignment Form */}
                         {showAssignmentForm[item.id] && (

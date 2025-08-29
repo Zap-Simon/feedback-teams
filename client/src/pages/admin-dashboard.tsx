@@ -605,7 +605,7 @@ export default function AdminDashboard() {
 
       <div className="p-3 space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
           {/* Main content tabs */}
           <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
             <Button
@@ -640,9 +640,9 @@ export default function AdminDashboard() {
             })}
           </div>
 
-          {/* Admin workflow tabs - right side, subtle */}
+          {/* Admin workflow tabs - right side on desktop, below on mobile */}
           {!isTeamsMode && (
-            <div className="flex space-x-1 bg-gray-50 rounded-md p-1">
+            <div className="flex space-x-1 bg-gray-50 rounded-md p-1 w-fit">
               <div className="flex">
                 <Button
                   variant={currentView === "needs_assignment" ? "default" : "ghost"}

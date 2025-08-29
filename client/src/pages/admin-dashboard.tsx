@@ -613,7 +613,7 @@ export default function AdminDashboard() {
                 onClick={() => setCurrentView("needs_assignment")}
                 className="whitespace-nowrap rounded-r-none border-r-0"
               >
-                Needs Assignment
+                Unassigned
                 <Badge variant="secondary" className="ml-1 text-xs">
                   {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
                 </Badge>

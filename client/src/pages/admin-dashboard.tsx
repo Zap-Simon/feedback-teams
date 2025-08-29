@@ -605,29 +605,44 @@ export default function AdminDashboard() {
           </div>
           
           <div className="flex space-x-1 border-l border-gray-200 pl-1 ml-1">
-            {[
-              { id: "needs_assignment", label: "Needs Assignment", count: categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0 },
-              { id: "assigned", label: "Assigned", count: (assignmentStats as any)?.total || 0 },
-              { id: "archived", label: "Archived", count: (stats as any)?.archived },
-            ].map((tab) => {
-              const assignmentCount = tab.id === 'archived' ? categoryAssignmentCounts.archived : null;
-              return (
-                <Button
-                  key={tab.id}
-                  variant={currentView === tab.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setCurrentView(tab.id)}
-                  className="whitespace-nowrap"
-                >
-                  {tab.label}
-                  {tab.count !== null && tab.count !== undefined && (
-                    <Badge variant="secondary" className="ml-1 text-xs">
-                      {tab.count}
-                    </Badge>
-                  )}
-                </Button>
-              );
-            })}
+            {/* Assignment workflow - visually merged buttons */}
+            <div className="flex">
+              <Button
+                variant={currentView === "needs_assignment" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCurrentView("needs_assignment")}
+                className="whitespace-nowrap rounded-r-none border-r-0"
+              >
+                Needs Assignment
+                <Badge variant="secondary" className="ml-1 text-xs">
+                  {categoryAssignmentCounts.all.total - categoryAssignmentCounts.all.assigned || 0}
+                </Badge>
+              </Button>
+              <Button
+                variant={currentView === "assigned" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCurrentView("assigned")}
+                className="whitespace-nowrap rounded-l-none"
+              >
+                Assigned
+                <Badge variant="secondary" className="ml-1 text-xs">
+                  {(assignmentStats as any)?.total || 0}
+                </Badge>
+              </Button>
+            </div>
+            
+            {/* Archived as separate button */}
+            <Button
+              variant={currentView === "archived" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setCurrentView("archived")}
+              className="whitespace-nowrap"
+            >
+              Archived
+              <Badge variant="secondary" className="ml-1 text-xs">
+                {(stats as any)?.archived || 0}
+              </Badge>
+            </Button>
           </div>
         </div>
 

@@ -573,19 +573,19 @@ export default function AdminDashboard() {
           <div className="flex items-center space-x-2">
             <ClipboardList className="w-5 h-5 text-primary" />
             <h1 className="text-sm font-medium text-gray-900">Submissions</h1>
-          </div>
-          <div className="flex space-x-1">
             {!isTeamsMode && (
               <Button 
                 variant="ghost" 
                 size="sm" 
                 onClick={handleExport}
-                className="text-xs p-2"
+                className="text-xs p-1.5 ml-1"
                 title="Export all feedback to CSV (includes archived items)"
               >
                 <Download className="w-3 h-3" />
               </Button>
             )}
+          </div>
+          <div className="flex space-x-1">
             <Button variant="default" size="sm" asChild className="bg-blue-600 hover:bg-blue-700 text-white">
               <Link href={isTeamsMode ? "/?teams=true" : "/"}>
                 <MessageSquare className="w-3 h-3 mr-1" />

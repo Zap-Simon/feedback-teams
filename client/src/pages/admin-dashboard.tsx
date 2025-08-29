@@ -174,8 +174,6 @@ export default function AdminDashboard() {
   // Filter feedback based on current view and archived status
   // Calculate assignment counts for each category
   const getCategoryAssignmentCounts = () => {
-    if (!feedback) return {};
-    
     const counts = {
       ideas: { total: 0, assigned: 0 },
       confusion: { total: 0, assigned: 0 },
@@ -183,6 +181,8 @@ export default function AdminDashboard() {
       archived: { total: 0, assigned: 0 },
       all: { total: 0, assigned: 0 }
     };
+    
+    if (!feedback) return counts;
     
     feedback.forEach(item => {
       const isAssigned = item.assignmentStatus && item.assignmentStatus !== 'unassigned';

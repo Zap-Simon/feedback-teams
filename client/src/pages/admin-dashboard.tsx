@@ -1064,104 +1064,69 @@ export default function AdminDashboard() {
                         )}
 
                         {/* Community Features - Likes and Comments */}
-                        <div className="border-t pt-3 mt-3 space-y-3">
-                          {/* Submitter and Community Stats */}
-                          <div className="flex items-center justify-between text-sm text-gray-600">
-                            <div className="flex items-center space-x-4">
+                        <div className="border-t pt-3 mt-3">
+                          {/* Submitter and interaction row */}
+                          <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center space-x-4 text-gray-600">
                               {item.submitterName && (
-                                <span className="font-medium">By: {item.submitterName}</span>
+                                <span>By: {item.submitterName}</span>
                               )}
-                              <span className="flex items-center space-x-1">
-                                <Heart className="w-4 h-4 text-red-500" />
-                                <span>{item.likesCount || 0}</span>
-                              </span>
-                              <span className="flex items-center space-x-1">
-                                <MessageSquare className="w-4 h-4 text-blue-500" />
-                                <span>{item.commentsCount || 0}</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Quick Comment Input - Always Visible */}
-                          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-3 space-y-2">
-                            <div className="flex items-center space-x-2 mb-2">
-                              <Heart 
-                                className={`w-5 h-5 cursor-pointer transition-colors ${
-                                  likeMutation.isPending ? 'text-gray-300 animate-pulse' :
-                                  item.likesCount > 0 ? 'text-red-500 fill-current' : 'text-gray-400 hover:text-red-500'
-                                }`}
-                                onClick={() => !likeMutation.isPending && handleLike(item.id)}
-                              />
-                              <span className="text-sm text-gray-600">
-                                {likeMutation.isPending ? 'Processing...' :
-                                 item.likesCount > 0 ? `${item.likesCount} ${item.likesCount === 1 ? 'person likes' : 'people like'} this` : 'Be the first to like this'}
-                              </span>
                             </div>
                             
-                            <div className="space-y-2">
-                              <Input
-                                placeholder="Your name (optional)"
-                                value={commenterNames[item.id] || ''}
-                                onChange={(e) => setCommenterNames(prev => ({ 
-                                  ...prev, 
-                                  [item.id]: e.target.value 
-                                }))}
-                                className="text-sm bg-white"
-                              />
-                              <div className="flex space-x-2">
-                                <Input
-                                  placeholder="Share your thoughts on this feedback..."
-                                  value={newComments[item.id] || ''}
-                                  onChange={(e) => setNewComments(prev => ({ 
-                                    ...prev, 
-                                    [item.id]: e.target.value 
-                                  }))}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleAddComment(item.id);
-                                    }
-                                  }}
-                                  className="flex-1 bg-white"
-                                />
+                            <div className="flex items-center space-x-3">
+                              <button
+                                className="flex items-center space-x-1 text-gray-500 hover:text-red-500 transition-colors"
+                                onClick={() => !likeMutation.isPending && handleLike(item.id)}
+                                disabled={likeMutation.isPending}
+                              >
+                                <Heart className={`w-4 h-4 ${item.likesCount > 0 ? 'text-red-500 fill-current' : ''}`} />
+                                <span>{item.likesCount || 0}</span>
+                              </button>
+                              
+                              {item.commentsCount > 0 && (
                                 <Button 
+                                  variant="ghost" 
                                   size="sm"
-                                  onClick={() => handleAddComment(item.id)}
-                                  disabled={commentMutation.isPending || !newComments[item.id]?.trim()}
-                                  className="bg-blue-600 hover:bg-blue-700"
+                                  onClick={() => toggleComments(item.id)}
+                                  className="text-gray-500 hover:text-blue-500 p-1 h-auto"
                                 >
-                                  <Send className="w-4 h-4" />
+                                  <MessageSquare className="w-4 h-4 mr-1" />
+                                  <span>{item.commentsCount}</span>
                                 </Button>
-                              </div>
+                              )}
                             </div>
                           </div>
 
-                          {/* Comments Section with Toggle */}
-                          {item.commentsCount > 0 && (
-                            <div>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                onClick={() => toggleComments(item.id)}
-                                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0 h-auto font-normal"
-                              >
-                                {expandedComments.has(item.id) ? (
-                                  <>
-                                    <ChevronUp className="w-4 h-4 mr-1" />
-                                    Hide {item.commentsCount} {item.commentsCount === 1 ? 'comment' : 'comments'}
-                                  </>
-                                ) : (
-                                  <>
-                                    <ChevronDown className="w-4 h-4 mr-1" />
-                                    View {item.commentsCount} {item.commentsCount === 1 ? 'comment' : 'comments'}
-                                  </>
-                                )}
-                              </Button>
-                              
-                              {expandedComments.has(item.id) && (
-                                <div className="mt-3">
-                                  <CommentsSection feedbackId={item.id} />
-                                </div>
-                              )}
+                          {/* Simple comment input */}
+                          <div className="mt-3 flex space-x-2">
+                            <Input
+                              placeholder="Add a comment..."
+                              value={newComments[item.id] || ''}
+                              onChange={(e) => setNewComments(prev => ({ 
+                                ...prev, 
+                                [item.id]: e.target.value 
+                              }))}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleAddComment(item.id);
+                                }
+                              }}
+                              className="flex-1 text-sm"
+                            />
+                            <Button 
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleAddComment(item.id)}
+                              disabled={commentMutation.isPending || !newComments[item.id]?.trim()}
+                            >
+                              <Send className="w-4 h-4" />
+                            </Button>
+                          </div>
+
+                          {/* Comments Section */}
+                          {expandedComments.has(item.id) && (
+                            <div className="mt-3 border-t pt-3">
+                              <CommentsSection feedbackId={item.id} />
                             </div>
                           )}
                         </div>

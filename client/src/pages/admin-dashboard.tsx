@@ -1114,9 +1114,9 @@ export default function AdminDashboard() {
                             />
                             <Button 
                               size="sm"
-                              variant="ghost"
                               onClick={() => handleAddComment(item.id)}
                               disabled={commentMutation.isPending || !newComments[item.id]?.trim()}
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                             >
                               <Send className="w-4 h-4" />
                             </Button>

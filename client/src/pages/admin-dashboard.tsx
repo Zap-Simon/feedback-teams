@@ -605,7 +605,7 @@ export default function AdminDashboard() {
 
       <div className="p-3 space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+        <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2">
           {/* Main content tabs */}
           <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
             <Button

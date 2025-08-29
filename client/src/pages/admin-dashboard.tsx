@@ -752,42 +752,47 @@ export default function AdminDashboard() {
                 </div>
               )}
             </div>
-            <div className="flex gap-2">
-              {currentView !== "archived" && (
-                <Button 
-                  variant={mergeMode ? "default" : "outline"} 
-                  size="sm" 
-                  onClick={() => {
-                    setMergeMode(!mergeMode);
-                    setSelectedForMerge([]);
-                  }}
-                >
-                  <Merge className="w-4 h-4 mr-1" />
-                  {mergeMode ? "Cancel Merge" : "Merge Mode"}
-                </Button>
-              )}
-            
-              {mergeMode && selectedForMerge.length === 2 && (
-                <Button size="sm" onClick={handleMerge}>
-                  <Check className="w-4 h-4 mr-1" />
-                  Merge Selected
-                </Button>
-              )}
-            </div>
           </div>
         )}
 
         {/* Feedback List */}
         <Card>
           <div className="p-4 border-b border-gray-200">
-            <h3 className="font-medium text-gray-900">
-              {showArchived ? "Archived Feedback" : "Active Feedback"}
-              {mergeMode && (
-                <span className="ml-2 text-sm text-blue-600">
-                  (Select 2 items to merge - {selectedForMerge.length}/2 selected)
-                </span>
+            <div className="flex items-center justify-between">
+              <h3 className="font-medium text-gray-900">
+                {showArchived ? "Archived Feedback" : "Active Feedback"}
+                {mergeMode && (
+                  <span className="ml-2 text-sm text-blue-600">
+                    (Select 2 items to merge - {selectedForMerge.length}/2 selected)
+                  </span>
+                )}
+              </h3>
+              
+              {/* Merge mode controls - closer to content */}
+              {currentView !== "archived" && !isTeamsMode && (
+                <div className="flex items-center gap-2">
+                  <Button 
+                    variant={mergeMode ? "default" : "ghost"} 
+                    size="sm" 
+                    onClick={() => {
+                      setMergeMode(!mergeMode);
+                      setSelectedForMerge([]);
+                    }}
+                    className="text-xs"
+                  >
+                    <Merge className="w-3 h-3 mr-1" />
+                    {mergeMode ? "Cancel" : "Merge"}
+                  </Button>
+                  
+                  {mergeMode && selectedForMerge.length === 2 && (
+                    <Button size="sm" onClick={handleMerge} className="text-xs">
+                      <Check className="w-3 h-3 mr-1" />
+                      Merge
+                    </Button>
+                  )}
+                </div>
               )}
-            </h3>
+            </div>
           </div>
           
           <div className="divide-y divide-gray-200">

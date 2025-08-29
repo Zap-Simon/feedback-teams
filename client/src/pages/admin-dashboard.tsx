@@ -570,53 +570,50 @@ export default function AdminDashboard() {
 
       <div className="p-3 space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
-          <Button
-            variant={currentView === "recent" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setCurrentView("recent")}
-            className="whitespace-nowrap"
-          >
-            Recent
-          </Button>
-          
-          {[
-            { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
-            { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
-            { id: "issues", label: "Issues", count: (stats as any)?.issues },
-          ].map((tab) => {
-            const assignmentCount = categoryAssignmentCounts[tab.id as keyof typeof categoryAssignmentCounts];
-            return (
-              <Button
-                key={tab.id}
-                variant={currentView === tab.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCurrentView(tab.id)}
-                className="whitespace-nowrap"
-              >
-                {tab.label}
-                <Badge variant="secondary" className="ml-1 text-xs">
-                  {tab.count || 0}
-                </Badge>
-              </Button>
-            );
-          })}
-        </div>
+        <div className="flex justify-between items-center">
+          {/* Main content tabs */}
+          <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
+            <Button
+              variant={currentView === "recent" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setCurrentView("recent")}
+              className="whitespace-nowrap"
+            >
+              Recent
+            </Button>
+            
+            {[
+              { id: "ideas", label: "Ideas", count: (stats as any)?.ideas },
+              { id: "confusion", label: "Confusion", count: (stats as any)?.confusion },
+              { id: "issues", label: "Issues", count: (stats as any)?.issues },
+            ].map((tab) => {
+              const assignmentCount = categoryAssignmentCounts[tab.id as keyof typeof categoryAssignmentCounts];
+              return (
+                <Button
+                  key={tab.id}
+                  variant={currentView === tab.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentView(tab.id)}
+                  className="whitespace-nowrap"
+                >
+                  {tab.label}
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {tab.count || 0}
+                  </Badge>
+                </Button>
+              );
+            })}
+          </div>
 
-        {/* Admin Workflow Tabs - Only show for admin, not Teams */}
-        {!isTeamsMode && (
-          <div className="border-t pt-3">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-sm font-medium text-gray-600">Assignment Workflow:</span>
-            </div>
-            <div className="flex space-x-1">
-              {/* Assignment workflow - visually merged buttons */}
+          {/* Admin workflow tabs - right side, subtle */}
+          {!isTeamsMode && (
+            <div className="flex space-x-1 bg-gray-50 rounded-md p-1">
               <div className="flex">
                 <Button
-                  variant={currentView === "needs_assignment" ? "default" : "outline"}
+                  variant={currentView === "needs_assignment" ? "default" : "ghost"}
                   size="sm"
                   onClick={() => setCurrentView("needs_assignment")}
-                  className="whitespace-nowrap rounded-r-none border-r-0"
+                  className="whitespace-nowrap rounded-r-none border-r-0 text-xs"
                 >
                   Unassigned
                   <Badge variant="secondary" className="ml-1 text-xs">
@@ -624,10 +621,10 @@ export default function AdminDashboard() {
                   </Badge>
                 </Button>
                 <Button
-                  variant={currentView === "assigned" ? "default" : "outline"}
+                  variant={currentView === "assigned" ? "default" : "ghost"}
                   size="sm"
                   onClick={() => setCurrentView("assigned")}
-                  className="whitespace-nowrap rounded-l-none"
+                  className="whitespace-nowrap rounded-l-none text-xs"
                 >
                   Assigned
                   <Badge variant="secondary" className="ml-1 text-xs">
@@ -637,10 +634,10 @@ export default function AdminDashboard() {
               </div>
               
               <Button
-                variant={currentView === "archived" ? "default" : "outline"}
+                variant={currentView === "archived" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setCurrentView("archived")}
-                className="whitespace-nowrap"
+                className="whitespace-nowrap text-xs"
               >
                 Archived
                 <Badge variant="secondary" className="ml-1 text-xs">
@@ -648,8 +645,8 @@ export default function AdminDashboard() {
                 </Badge>
               </Button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Stats Overview (only show on dashboard view) */}
         {currentView === "dashboard" && (

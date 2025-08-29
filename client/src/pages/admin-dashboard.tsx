@@ -135,11 +135,20 @@ export default function AdminDashboard() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [assignmentForms, setAssignmentForms] = useState<Record<string, AssignmentForm>>({});
   const [showAssignmentForm, setShowAssignmentForm] = useState<Record<string, boolean>>({});
+  const [assignedFilter, setAssignedFilter] = useState<'all' | 'overdue' | 'completed'>('all');
   
   // Team members for assignment
   const teamMembers = ['Simon Hubbard', 'Teresa Poole', 'James Waites', 'Hoani Hunt'];
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Helper function to handle view changes and reset filters
+  const handleViewChange = (view: string) => {
+    setCurrentView(view);
+    setAssignedFilter('all'); // Reset assignment filter when changing views
+    setMergeMode(false);
+    setSelectedForMerge([]);
+  };
 
   // ALL useQuery hooks must be called before any conditional returns
   // Enable queries if authenticated OR in Teams mode
@@ -236,8 +245,23 @@ export default function AdminDashboard() {
           item.assignmentStatus && 
           item.assignmentStatus !== "unassigned" && 
           !item.isArchived
-        ).sort((a, b) => {
-          // Sort by due date - earliest first, no due date goes to end
+        );
+        
+        // Apply sub-filter based on assignedFilter state
+        if (assignedFilter === 'overdue') {
+          filtered = filtered.filter(item => 
+            item.dueDate && 
+            new Date(item.dueDate) < new Date() && 
+            item.assignmentStatus !== 'completed'
+          );
+        } else if (assignedFilter === 'completed') {
+          filtered = filtered.filter(item => 
+            item.assignmentStatus === 'completed'
+          );
+        }
+        
+        // Sort by due date - earliest first, no due date goes to end
+        filtered = filtered.sort((a, b) => {
           const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
           const bDate = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
           return aDate - bDate;
@@ -575,7 +599,7 @@ export default function AdminDashboard() {
             <Button
               variant={currentView === "recent" ? "default" : "outline"}
               size="sm"
-              onClick={() => setCurrentView("recent")}
+              onClick={() => handleViewChange("recent")}
               className="whitespace-nowrap"
             >
               Recent
@@ -592,7 +616,7 @@ export default function AdminDashboard() {
                   key={tab.id}
                   variant={currentView === tab.id ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setCurrentView(tab.id)}
+                  onClick={() => handleViewChange(tab.id)}
                   className="whitespace-nowrap"
                 >
                   {tab.label}
@@ -611,7 +635,7 @@ export default function AdminDashboard() {
                 <Button
                   variant={currentView === "needs_assignment" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setCurrentView("needs_assignment")}
+                  onClick={() => handleViewChange("needs_assignment")}
                   className="whitespace-nowrap rounded-r-none border-r-0 text-xs"
                 >
                   Unassigned
@@ -622,7 +646,7 @@ export default function AdminDashboard() {
                 <Button
                   variant={currentView === "assigned" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setCurrentView("assigned")}
+                  onClick={() => handleViewChange("assigned")}
                   className="whitespace-nowrap rounded-l-none text-xs"
                 >
                   Assigned
@@ -635,7 +659,7 @@ export default function AdminDashboard() {
               <Button
                 variant={currentView === "archived" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => setCurrentView("archived")}
+                onClick={() => handleViewChange("archived")}
                 className="whitespace-nowrap text-xs"
               >
                 Archived
@@ -652,7 +676,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {statsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i} className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView(["ideas", "confusion", "issues", "archived"][i])}>
+                <Card key={i} className="cursor-pointer hover:bg-gray-50" onClick={() => handleViewChange(["ideas", "confusion", "issues", "archived"][i])}>
                   <CardContent className="p-3">
                     <Skeleton className="h-6 w-full mb-1" />
                     <Skeleton className="h-3 w-12" />
@@ -661,25 +685,25 @@ export default function AdminDashboard() {
               ))
             ) : (
               <>
-                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("ideas")}>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => handleViewChange("ideas")}>
                   <CardContent className="p-3">
                     <div className="text-lg font-bold text-blue-600">{(stats as any)?.ideas || 0}</div>
                     <p className="text-xs text-gray-600">Ideas</p>
                   </CardContent>
                 </Card>
-                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("confusion")}>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => handleViewChange("confusion")}>
                   <CardContent className="p-3">
                     <div className="text-lg font-bold text-yellow-600">{(stats as any)?.confusion || 0}</div>
                     <p className="text-xs text-gray-600">Confusion</p>
                   </CardContent>
                 </Card>
-                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("issues")}>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => handleViewChange("issues")}>
                   <CardContent className="p-3">
                     <div className="text-lg font-bold text-red-600">{(stats as any)?.issues || 0}</div>
                     <p className="text-xs text-gray-600">Issues</p>
                   </CardContent>
                 </Card>
-                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => setCurrentView("archived")}>
+                <Card className="cursor-pointer hover:bg-gray-50" onClick={() => handleViewChange("archived")}>
                   <CardContent className="p-3">
                     <div className="text-lg font-bold text-gray-600">{(stats as any)?.archived || 0}</div>
                     <p className="text-xs text-gray-600">Archived</p>
@@ -709,42 +733,63 @@ export default function AdminDashboard() {
                 return null;
               })()}
               
-              {/* Assigned page status badges */}
-              {currentView === "assigned" && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs">
-                    {filteredFeedback.length} total
-                  </Badge>
-                  {(() => {
-                    const overdue = filteredFeedback.filter(item => 
-                      item.dueDate && 
-                      new Date(item.dueDate) < new Date() && 
-                      item.assignmentStatus !== 'completed'
-                    ).length;
-                    if (overdue > 0) {
-                      return (
-                        <Badge variant="destructive" className="text-xs">
-                          {overdue} overdue
-                        </Badge>
-                      );
-                    }
-                    return null;
-                  })()}
-                  {(() => {
-                    const completed = filteredFeedback.filter(item => 
-                      item.assignmentStatus === 'completed'
-                    ).length;
-                    if (completed > 0) {
-                      return (
-                        <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
-                          {completed} completed
-                        </Badge>
-                      );
-                    }
-                    return null;
-                  })()}
-                </div>
-              )}
+              {/* Assigned page status badges - clickable filters */}
+              {currentView === "assigned" && (() => {
+                // Calculate counts from all assigned items (before sub-filtering)
+                const allAssigned = feedback ? feedback.filter(item => 
+                  item.assignmentStatus && 
+                  item.assignmentStatus !== "unassigned" && 
+                  !item.isArchived
+                ) : [];
+                
+                const overdue = allAssigned.filter(item => 
+                  item.dueDate && 
+                  new Date(item.dueDate) < new Date() && 
+                  item.assignmentStatus !== 'completed'
+                ).length;
+                
+                const completed = allAssigned.filter(item => 
+                  item.assignmentStatus === 'completed'
+                ).length;
+                
+                return (
+                  <div className="flex items-center gap-2">
+                    <Badge 
+                      variant={assignedFilter === 'all' ? 'default' : 'outline'} 
+                      className="text-xs cursor-pointer hover:bg-gray-100 transition-colors"
+                      onClick={() => setAssignedFilter('all')}
+                    >
+                      {allAssigned.length} total
+                    </Badge>
+                    {overdue > 0 && (
+                      <Badge 
+                        variant={assignedFilter === 'overdue' ? 'destructive' : 'outline'} 
+                        className={`text-xs cursor-pointer transition-colors ${
+                          assignedFilter === 'overdue' 
+                            ? 'bg-red-500 text-white hover:bg-red-600' 
+                            : 'text-red-600 border-red-300 hover:bg-red-50'
+                        }`}
+                        onClick={() => setAssignedFilter('overdue')}
+                      >
+                        {overdue} overdue
+                      </Badge>
+                    )}
+                    {completed > 0 && (
+                      <Badge 
+                        variant={assignedFilter === 'completed' ? 'secondary' : 'outline'} 
+                        className={`text-xs cursor-pointer transition-colors ${
+                          assignedFilter === 'completed'
+                            ? 'bg-green-500 text-white hover:bg-green-600'
+                            : 'text-green-600 border-green-300 hover:bg-green-50'
+                        }`}
+                        onClick={() => setAssignedFilter('completed')}
+                      >
+                        {completed} completed
+                      </Badge>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}

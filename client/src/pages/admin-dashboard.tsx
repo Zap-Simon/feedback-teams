@@ -150,10 +150,10 @@ export default function AdminDashboard() {
     enabled: canAccessData,
   });
   
-  // Assignment stats (only for admin, not Teams mode)
+  // Assignment stats (show counts in Teams mode, but hide assignment controls)
   const { data: assignmentStats, isLoading: assignmentStatsLoading } = useQuery({
     queryKey: ["/api/assignments/stats"],
-    enabled: canAccessData && !isTeamsMode,
+    enabled: canAccessData,
   });
 
   const { data: feedback, isLoading: feedbackLoading } = useQuery<Feedback[]>({

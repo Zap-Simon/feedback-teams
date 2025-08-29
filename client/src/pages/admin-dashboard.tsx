@@ -36,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Feedback, UpdateFeedback, FeedbackComment } from "@shared/schema";
@@ -764,41 +765,35 @@ export default function AdminDashboard() {
                 ).length;
                 
                 return (
-                  <div className="flex items-center gap-2">
-                    <Badge 
-                      variant={assignedFilter === 'all' ? 'default' : 'outline'} 
-                      className="text-xs cursor-pointer hover:bg-gray-100 transition-colors"
-                      onClick={() => setAssignedFilter('all')}
+                  <ToggleGroup 
+                    type="single" 
+                    value={assignedFilter} 
+                    onValueChange={(value) => value && setAssignedFilter(value as 'all' | 'overdue' | 'completed')}
+                    className="bg-gray-100 p-1 rounded-md"
+                  >
+                    <ToggleGroupItem 
+                      value="all" 
+                      className="text-xs data-[state=on]:bg-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm"
                     >
-                      {allAssigned.length} total
-                    </Badge>
+                      All ({allAssigned.length})
+                    </ToggleGroupItem>
                     {overdue > 0 && (
-                      <Badge 
-                        variant={assignedFilter === 'overdue' ? 'destructive' : 'outline'} 
-                        className={`text-xs cursor-pointer transition-colors ${
-                          assignedFilter === 'overdue' 
-                            ? 'bg-red-500 text-white hover:bg-red-600' 
-                            : 'text-red-600 border-red-300 hover:bg-red-50'
-                        }`}
-                        onClick={() => setAssignedFilter('overdue')}
+                      <ToggleGroupItem 
+                        value="overdue" 
+                        className="text-xs data-[state=on]:bg-red-500 data-[state=on]:text-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm text-red-600 hover:bg-red-50"
                       >
-                        {overdue} overdue
-                      </Badge>
+                        Overdue ({overdue})
+                      </ToggleGroupItem>
                     )}
                     {completed > 0 && (
-                      <Badge 
-                        variant={assignedFilter === 'completed' ? 'secondary' : 'outline'} 
-                        className={`text-xs cursor-pointer transition-colors ${
-                          assignedFilter === 'completed'
-                            ? 'bg-green-500 text-white hover:bg-green-600'
-                            : 'text-green-600 border-green-300 hover:bg-green-50'
-                        }`}
-                        onClick={() => setAssignedFilter('completed')}
+                      <ToggleGroupItem 
+                        value="completed" 
+                        className="text-xs data-[state=on]:bg-green-500 data-[state=on]:text-white data-[state=on]:shadow-sm px-3 py-1.5 rounded-sm text-green-600 hover:bg-green-50"
                       >
-                        {completed} completed
-                      </Badge>
+                        Done ({completed})
+                      </ToggleGroupItem>
                     )}
-                  </div>
+                  </ToggleGroup>
                 );
               })()}
             </div>
